@@ -14,7 +14,7 @@ ms.textures_autel()
 y, x = np.mgrid[0:32, 0:32]
 b = np.zeros((32, 32, 4), np.uint8)
 v = 0.8 + 0.2 * np.sin(x / 3 + np.sin(y / 4))
-b[..., 0] = np.clip(255 * v, 0, 255); b[..., 1] = np.clip(90 * v, 0, 255); b[..., 2] = 30; b[..., 3] = 255
+b[..., 0] = np.clip(150 * v, 0, 255); b[..., 1] = np.clip(14 * v, 0, 255); b[..., 2] = np.clip(12 * v, 0, 255); b[..., 3] = 255
 ms.T["braise"] = b
 
 CH = dict(ms.CHEMINS)
