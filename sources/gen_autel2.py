@@ -122,6 +122,7 @@ for k, (dx, dy, dz) in enumerate(dirs):
     parts += (f"scoreboard players set @e[type=item_display,tag=wz_nat_frag_neuf] wz_nat_fx {dx}\n"
               f"scoreboard players set @e[type=item_display,tag=wz_nat_frag_neuf] wz_nat_fy {dy}\n"
               f"scoreboard players set @e[type=item_display,tag=wz_nat_frag_neuf] wz_nat_fz {dz}\n"
+              f"scoreboard players set @e[type=item_display,tag=wz_nat_frag_neuf] wz_nat_fp {(k * 11) % 48}\n"
               f"tag @e[type=item_display,tag=wz_nat_frag_neuf] remove wz_nat_frag_neuf\n")
 fn["autel_parties"] = parts
 fn["autel_completer"] = """# (en tant qu'autel posé avant les fragments) remplace l'ancienne lueur par les fragments
@@ -139,34 +140,38 @@ execute if entity @s[tag=wz_nat_autel_on] if predicate {condition:"minecraft:ran
 execute if entity @s[tag=wz_nat_autel_on] if predicate {condition:"minecraft:random_chance",chance:0.04} run playsound minecraft:block.candle.ambient block @a[distance=..8] ~ ~1 ~ 0.8 0.8
 # respiration (seulement si quelqu'un est assez près pour la voir)
 execute unless entity @a[distance=..40] run return 0
-scoreboard players operation #amp wz_nat = #souffle_amp wz_nat
-execute if score #embrase wz_nat matches 1.. run scoreboard players set #amp wz_nat 85
 execute if score #embrase wz_nat matches 1.. if predicate {condition:"minecraft:random_chance",chance:0.15} run playsound minecraft:block.deepslate.break block @a[distance=..16] ~ ~0.5 ~ 0.6 0.5
 execute as @e[type=item_display,tag=wz_nat_autel_frag,distance=..0.3] run function wz_nature:autel_frag_ecart
 execute store result entity @e[type=item_display,tag=wz_nat_autel_coeur,distance=..0.3,limit=1] brightness.block int 1 run scoreboard players get #lum wz_nat
 execute store result entity @e[type=item_display,tag=wz_nat_autel_coeur,distance=..0.3,limit=1] brightness.sky int 1 run scoreboard players get #lum wz_nat
 """
-fn["autel_frag_ecart"] = """# translation = direction × amplitude (millièmes de bloc), en fondu sur 5 ticks
+fn["autel_frag_ecart"] = """# chaque fragment respire à son rythme (phase décalée) ; translation = direction × amplitude (millièmes de bloc)
+scoreboard players operation #ph wz_nat = #souffle wz_nat
+scoreboard players operation #ph wz_nat += @s wz_nat_fp
+scoreboard players operation #ph wz_nat %= #48 wz_nat
+execute if score #ph wz_nat matches 24.. run scoreboard players operation #ph wz_nat *= #-1 wz_nat
+execute if score #ph wz_nat matches ..-1 run scoreboard players add #ph wz_nat 48
+scoreboard players operation #a wz_nat = #ph wz_nat
+execute if score #embrase wz_nat matches 1.. run scoreboard players set #a wz_nat 85
 scoreboard players operation #t wz_nat = @s wz_nat_fx
-scoreboard players operation #t wz_nat *= #amp wz_nat
+scoreboard players operation #t wz_nat *= #a wz_nat
 execute store result entity @s transformation.translation[0] float 0.000001 run scoreboard players get #t wz_nat
 scoreboard players operation #t wz_nat = @s wz_nat_fy
-scoreboard players operation #t wz_nat *= #amp wz_nat
+scoreboard players operation #t wz_nat *= #a wz_nat
 execute store result entity @s transformation.translation[1] float 0.000001 run scoreboard players get #t wz_nat
 scoreboard players operation #t wz_nat = @s wz_nat_fz
-scoreboard players operation #t wz_nat *= #amp wz_nat
+scoreboard players operation #t wz_nat *= #a wz_nat
 execute store result entity @s transformation.translation[2] float 0.000001 run scoreboard players get #t wz_nat
 data merge entity @s {start_interpolation:0,interpolation_duration:6}
 """
-fn["autel_souffle"] = """# phase commune de la respiration : 0 → 24 → 0 millièmes de bloc en 4 s ; lumière du cœur 9 → 15
+fn["autel_souffle"] = """# horloge commune de la respiration : 48 pas de 5 ticks = 12 s ; lumière du cœur 9 → 14
 scoreboard players add #souffle wz_nat 1
-execute if score #souffle wz_nat matches 16.. run scoreboard players set #souffle wz_nat 0
-scoreboard players operation #souffle_amp wz_nat = #souffle wz_nat
-execute if score #souffle wz_nat matches 9.. run scoreboard players set #souffle_amp wz_nat 16
-execute if score #souffle wz_nat matches 9.. run scoreboard players operation #souffle_amp wz_nat -= #souffle wz_nat
-scoreboard players operation #lum wz_nat = #souffle_amp wz_nat
-scoreboard players operation #souffle_amp wz_nat *= #3 wz_nat
-scoreboard players add #lum wz_nat 8
+execute if score #souffle wz_nat matches 48.. run scoreboard players set #souffle wz_nat 0
+scoreboard players operation #lum wz_nat = #souffle wz_nat
+execute if score #lum wz_nat matches 24.. run scoreboard players operation #lum wz_nat *= #-1 wz_nat
+execute if score #lum wz_nat matches ..-1 run scoreboard players add #lum wz_nat 48
+scoreboard players operation #lum wz_nat /= #5 wz_nat
+scoreboard players add #lum wz_nat 9
 execute if score #embrase wz_nat matches 1.. run scoreboard players set #lum wz_nat 15
 """
 fn["autel_allumer"] = """tag @s add wz_nat_autel_on
@@ -197,5 +202,12 @@ if "wz_nat_fx" not in s:
     s += ("# autel en fragments\nscoreboard objectives add wz_nat_fx dummy\nscoreboard objectives add wz_nat_fy dummy\n"
           "scoreboard objectives add wz_nat_fz dummy\nscoreboard players set #3 wz_nat 3\n"
           "execute as @e[type=item_display,tag=wz_nat_autel] at @s unless entity @e[type=item_display,tag=wz_nat_autel_frag,distance=..0.3] run function wz_nature:autel_completer\n")
+    open(F + "load.mcfunction", "w").write(s)
+s = open(F + "load.mcfunction").read()
+if "wz_nat_fp" not in s:
+    s += ("scoreboard objectives add wz_nat_fp dummy\nscoreboard players set #48 wz_nat 48\nscoreboard players set #5 wz_nat 5\nscoreboard players set #-1 wz_nat -1\n"
+          "# version 2 (14 fragments, respiration désynchronisée) : on refait les fragments des autels déjà posés\n"
+          "execute unless score #autel_v wz_nat matches 2.. as @e[type=item_display,tag=wz_nat_autel] at @s run function wz_nature:autel_completer\n"
+          "scoreboard players set #autel_v wz_nat 2\n")
     open(F + "load.mcfunction", "w").write(s)
 print(len(fn), "fonctions")

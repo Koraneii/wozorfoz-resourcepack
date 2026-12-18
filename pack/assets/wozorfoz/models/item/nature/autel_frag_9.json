@@ -1,0 +1,521 @@
+{
+ "credit": "Empire Consulaire de Wozorfoz",
+ "textures": {
+  "pierre_nue": "wozorfoz:item/sanctuaire/pierre_nue",
+  "particle": "wozorfoz:item/sanctuaire/pierre_nue"
+ },
+ "elements": [
+  {
+   "from": [
+    11.0,
+    10.0,
+    1.0
+   ],
+   "to": [
+    18.0,
+    16.0,
+    4.0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#pierre_nue",
+     "uv": [
+      9.0,
+      0.0,
+      16.0,
+      6.0
+     ]
+    },
+    "south": {
+     "texture": "#pierre_nue",
+     "uv": [
+      9.0,
+      0.0,
+      16.0,
+      6.0
+     ]
+    },
+    "east": {
+     "texture": "#pierre_nue",
+     "uv": [
+      1.0,
+      0.0,
+      4.0,
+      6.0
+     ]
+    },
+    "west": {
+     "texture": "#pierre_nue",
+     "uv": [
+      1.0,
+      0.0,
+      4.0,
+      6.0
+     ]
+    },
+    "up": {
+     "texture": "#pierre_nue",
+     "uv": [
+      9.0,
+      1.0,
+      16.0,
+      4.0
+     ]
+    },
+    "down": {
+     "texture": "#pierre_nue",
+     "uv": [
+      9.0,
+      1.0,
+      16.0,
+      4.0
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    11.0,
+    13.0,
+    0.0
+   ],
+   "to": [
+    19.0,
+    16.0,
+    1.0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#pierre_nue",
+     "uv": [
+      8.0,
+      0.0,
+      16.0,
+      3.0
+     ]
+    },
+    "south": {
+     "texture": "#pierre_nue",
+     "uv": [
+      8.0,
+      0.0,
+      16.0,
+      3.0
+     ]
+    },
+    "east": {
+     "texture": "#pierre_nue",
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      3.0
+     ]
+    },
+    "west": {
+     "texture": "#pierre_nue",
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      3.0
+     ]
+    },
+    "up": {
+     "texture": "#pierre_nue",
+     "uv": [
+      8.0,
+      0.0,
+      16.0,
+      1.0
+     ]
+    },
+    "down": {
+     "texture": "#pierre_nue",
+     "uv": [
+      8.0,
+      0.0,
+      16.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    11.0,
+    13.0,
+    4.0
+   ],
+   "to": [
+    20.0,
+    16.0,
+    7.0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#pierre_nue",
+     "uv": [
+      7.0,
+      0.0,
+      16.0,
+      3.0
+     ]
+    },
+    "south": {
+     "texture": "#pierre_nue",
+     "uv": [
+      7.0,
+      0.0,
+      16.0,
+      3.0
+     ]
+    },
+    "east": {
+     "texture": "#pierre_nue",
+     "uv": [
+      4.0,
+      0.0,
+      7.0,
+      3.0
+     ]
+    },
+    "west": {
+     "texture": "#pierre_nue",
+     "uv": [
+      4.0,
+      0.0,
+      7.0,
+      3.0
+     ]
+    },
+    "up": {
+     "texture": "#pierre_nue",
+     "uv": [
+      7.0,
+      4.0,
+      16.0,
+      7.0
+     ]
+    },
+    "down": {
+     "texture": "#pierre_nue",
+     "uv": [
+      7.0,
+      4.0,
+      16.0,
+      7.0
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    13.0,
+    13.0,
+    7.0
+   ],
+   "to": [
+    19.0,
+    15.0,
+    8.0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#pierre_nue",
+     "uv": [
+      10.0,
+      1.0,
+      16.0,
+      3.0
+     ]
+    },
+    "south": {
+     "texture": "#pierre_nue",
+     "uv": [
+      10.0,
+      1.0,
+      16.0,
+      3.0
+     ]
+    },
+    "east": {
+     "texture": "#pierre_nue",
+     "uv": [
+      7.0,
+      1.0,
+      8.0,
+      3.0
+     ]
+    },
+    "west": {
+     "texture": "#pierre_nue",
+     "uv": [
+      7.0,
+      1.0,
+      8.0,
+      3.0
+     ]
+    },
+    "up": {
+     "texture": "#pierre_nue",
+     "uv": [
+      10.0,
+      7.0,
+      16.0,
+      8.0
+     ]
+    },
+    "down": {
+     "texture": "#pierre_nue",
+     "uv": [
+      10.0,
+      7.0,
+      16.0,
+      8.0
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    14.0,
+    15.0,
+    7.0
+   ],
+   "to": [
+    19.0,
+    16.0,
+    8.0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#pierre_nue",
+     "uv": [
+      11.0,
+      0.0,
+      16.0,
+      1.0
+     ]
+    },
+    "south": {
+     "texture": "#pierre_nue",
+     "uv": [
+      11.0,
+      0.0,
+      16.0,
+      1.0
+     ]
+    },
+    "east": {
+     "texture": "#pierre_nue",
+     "uv": [
+      7.0,
+      0.0,
+      8.0,
+      1.0
+     ]
+    },
+    "west": {
+     "texture": "#pierre_nue",
+     "uv": [
+      7.0,
+      0.0,
+      8.0,
+      1.0
+     ]
+    },
+    "up": {
+     "texture": "#pierre_nue",
+     "uv": [
+      11.0,
+      7.0,
+      16.0,
+      8.0
+     ]
+    },
+    "down": {
+     "texture": "#pierre_nue",
+     "uv": [
+      11.0,
+      7.0,
+      16.0,
+      8.0
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    17.0,
+    13.0,
+    8.0
+   ],
+   "to": [
+    18.0,
+    14.0,
+    9.0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#pierre_nue",
+     "uv": [
+      2.0,
+      2.0,
+      3.0,
+      3.0
+     ]
+    },
+    "south": {
+     "texture": "#pierre_nue",
+     "uv": [
+      2.0,
+      2.0,
+      3.0,
+      3.0
+     ]
+    },
+    "east": {
+     "texture": "#pierre_nue",
+     "uv": [
+      8.0,
+      2.0,
+      9.0,
+      3.0
+     ]
+    },
+    "west": {
+     "texture": "#pierre_nue",
+     "uv": [
+      8.0,
+      2.0,
+      9.0,
+      3.0
+     ]
+    },
+    "up": {
+     "texture": "#pierre_nue",
+     "uv": [
+      2.0,
+      8.0,
+      3.0,
+      9.0
+     ]
+    },
+    "down": {
+     "texture": "#pierre_nue",
+     "uv": [
+      2.0,
+      8.0,
+      3.0,
+      9.0
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    18.0,
+    11.0,
+    1.0
+   ],
+   "to": [
+    20.0,
+    16.0,
+    4.0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#pierre_nue",
+     "uv": [
+      3.0,
+      0.0,
+      5.0,
+      5.0
+     ]
+    },
+    "south": {
+     "texture": "#pierre_nue",
+     "uv": [
+      3.0,
+      0.0,
+      5.0,
+      5.0
+     ]
+    },
+    "east": {
+     "texture": "#pierre_nue",
+     "uv": [
+      1.0,
+      0.0,
+      4.0,
+      5.0
+     ]
+    },
+    "west": {
+     "texture": "#pierre_nue",
+     "uv": [
+      1.0,
+      0.0,
+      4.0,
+      5.0
+     ]
+    },
+    "up": {
+     "texture": "#pierre_nue",
+     "uv": [
+      3.0,
+      1.0,
+      5.0,
+      4.0
+     ]
+    },
+    "down": {
+     "texture": "#pierre_nue",
+     "uv": [
+      3.0,
+      1.0,
+      5.0,
+      4.0
+     ]
+    }
+   }
+  }
+ ],
+ "display": {
+  "fixed": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "gui": {
+   "rotation": [
+    25,
+    45,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.4,
+    0.4,
+    0.4
+   ]
+  }
+ }
+}

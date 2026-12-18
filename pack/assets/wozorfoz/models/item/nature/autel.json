@@ -1,8 +1,8 @@
 {
  "credit": "Empire Consulaire de Wozorfoz",
  "textures": {
-  "pierre_nue": "wozorfoz:item/sanctuaire/pierre_nue",
   "cire": "wozorfoz:item/sanctuaire/cire",
+  "pierre_nue": "wozorfoz:item/sanctuaire/pierre_nue",
   "particle": "wozorfoz:item/sanctuaire/pierre_nue"
  },
  "elements": [

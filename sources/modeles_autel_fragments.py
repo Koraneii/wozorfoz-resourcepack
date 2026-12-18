@@ -3,7 +3,7 @@ import numpy as np
 import modeles_couronne as mc
 import modeles_sanctuaire as ms
 
-def voxels(graine=7, nfrag=8, coque=3):
+def voxels(graine=7, nfrag=14, coque=3):
     X, Y, Z = 32, 16, 16
     occ = np.zeros((X, Y, Z), bool)
     occ[1:31, 3:13, 1:15] = True          # corps
