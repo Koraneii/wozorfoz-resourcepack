@@ -254,28 +254,37 @@ def _pierre(n, g):
 def textures_autel():
     T["pierre_nue"] = _pierre(64, 31)
     n = 128                                   # 128 px pour 32 unités : même finesse que la pierre (4 px / unité)
+
+    def dil(b, k):
+        im = Image.fromarray((b * 255).astype(np.uint8))
+        return np.array(im.filter(ImageFilter.MaxFilter(2 * k + 1))) > 0
+
     for k, g in (("a", 5), ("b", 12), ("c", 23)):
         m = _masque_veines(n, g)
-        trou = np.array(m.resize((n, n), Image.LANCZOS)) > 100
-        levre = np.array(m.filter(ImageFilter.MaxFilter(9)).resize((n, n), Image.LANCZOS)) > 100
+        d0 = np.array(m.resize((n, n), Image.LANCZOS)) > 100      # fond de la fissure
+        d1, d2 = dil(d0, 1), dil(d0, 2)                           # la fente s'évase vers la surface (en V)
+        levre = dil(d2, 1) & ~d2
         f = _pierre(n, 40 + g)
-        f[levre & ~trou, :3] = (f[levre & ~trou, :3] * 0.55).astype(np.uint8)   # lèvres assombries
-        f[trou, 3] = 0                                                          # la fissure est un vide
+        f[levre, :3] = (f[levre, :3] * 0.6).astype(np.uint8)       # arête assombrie
+        f[d2, 3] = 0
         T["fendue_" + k] = f
-        # fond : braise rouge sombre, filet de cœur jaune-orangé
+        rr = np.random.default_rng(g)
+        for nom, anneau, col in (("paroi1_", d2 & ~d1, (58, 18, 16)), ("paroi2_", d1 & ~d0, (112, 26, 16))):
+            p = np.zeros((n, n, 4), np.uint8)
+            c = np.array(col, float)[None, None, :] * (0.85 + 0.3 * rr.random((n, n, 1)))
+            p[..., :3] = np.clip(c, 0, 255)
+            p[..., 3] = np.where(anneau, 255, 0)
+            T[nom + k] = p
         coeur = np.array(m.filter(ImageFilter.MinFilter(5)).resize((n, n), Image.LANCZOS)) > 90
-        large = np.array(m.filter(ImageFilter.MaxFilter(13)).resize((n, n), Image.LANCZOS)) > 60
         l = np.zeros((n, n, 4), np.uint8)
-        l[..., :3] = (120, 12, 8)
-        l[large, :3] = (190, 30, 14)
+        l[..., :3] = (190, 30, 14)
         l[coeur, :3] = (255, 150, 70)
-        l[..., 3] = np.where(large, 255, 0).astype(np.uint8)
+        l[..., 3] = np.where(d1, 255, 0)
         T["lueur_" + k] = l
-        # auréole sur la pierre autour des fissures (posée juste devant la surface)
         halo = np.array(m.filter(ImageFilter.GaussianBlur(14)).resize((n, n), Image.LANCZOS), float) / 255
         h = np.zeros((n, n, 4), np.uint8)
         h[..., :3] = (200, 30, 16)
-        h[..., 3] = np.where(trou, 0, np.clip(halo * 190, 0, 85)).astype(np.uint8)
+        h[..., 3] = np.where(d2, 0, np.clip(halo * 190, 0, 80)).astype(np.uint8)
         T["halo_" + k] = h
     T["sang_vif"] = uni((140, 10, 8), 16, 12, 8)
 
@@ -308,6 +317,9 @@ def _coffre(x0, y0, z0, x1, y1, z1, k, lueur, prof=2.0, dessus=False):
             d = dec[nom]
             _face([f[0] + d[0], f[1] + d[1], f[2] + d[2]], [t[0] + d[0], t[1] + d[1], t[2] + d[2]],
                   "lueur_" + tex_f[nom], nom)
+            for frac, nm in ((0.35, "paroi1_"), (0.7, "paroi2_")):     # parois de la fente, de plus en plus rougies
+                _face([f[0] + d[0] * frac, f[1] + d[1] * frac, f[2] + d[2] * frac],
+                      [t[0] + d[0] * frac, t[1] + d[1] * frac, t[2] + d[2] * frac], nm + tex_f[nom], nom)
             o = [-x * 0.04 / prof for x in d]          # auréole : un cheveu devant la surface
             _face([f[0] + o[0], f[1] + o[1], f[2] + o[2]], [t[0] + o[0], t[1] + o[1], t[2] + o[2]],
                   "halo_" + tex_f[nom], nom)

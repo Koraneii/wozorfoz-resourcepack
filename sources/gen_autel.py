@@ -11,7 +11,7 @@ ms.textures(A)
 ms.textures_autel()
 
 CH = dict(ms.CHEMINS)
-for k in ("pierre_nue", "fendue_a", "fendue_b", "fendue_c", "lueur_a", "lueur_b", "lueur_c", "halo_a", "halo_b", "halo_c", "sang_vif"):
+for k in ("pierre_nue", "fendue_a", "fendue_b", "fendue_c", "lueur_a", "lueur_b", "lueur_c", "halo_a", "halo_b", "halo_c", "paroi1_a", "paroi1_b", "paroi1_c", "paroi2_a", "paroi2_b", "paroi2_c", "sang_vif"):
     CH[k] = "sanctuaire/" + k
 os.makedirs(f"{A}/textures/item/sanctuaire", exist_ok=True)
 for k, chemin in CH.items():

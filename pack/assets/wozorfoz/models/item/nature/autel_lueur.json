@@ -1,14 +1,20 @@
 {
  "credit": "Empire Consulaire de Wozorfoz",
  "textures": {
-  "halo_b": "wozorfoz:item/sanctuaire/halo_b",
-  "lueur_b": "wozorfoz:item/sanctuaire/lueur_b",
-  "lueur_a": "wozorfoz:item/sanctuaire/lueur_a",
-  "halo_a": "wozorfoz:item/sanctuaire/halo_a",
-  "halo_c": "wozorfoz:item/sanctuaire/halo_c",
   "sceau_encre": "wozorfoz:item/nature/sceau_encre_1_4",
   "sang_vif": "wozorfoz:item/sanctuaire/sang_vif",
+  "paroi1_c": "wozorfoz:item/sanctuaire/paroi1_c",
+  "paroi1_a": "wozorfoz:item/sanctuaire/paroi1_a",
+  "halo_a": "wozorfoz:item/sanctuaire/halo_a",
+  "paroi2_c": "wozorfoz:item/sanctuaire/paroi2_c",
+  "halo_b": "wozorfoz:item/sanctuaire/halo_b",
   "lueur_c": "wozorfoz:item/sanctuaire/lueur_c",
+  "lueur_b": "wozorfoz:item/sanctuaire/lueur_b",
+  "lueur_a": "wozorfoz:item/sanctuaire/lueur_a",
+  "paroi2_b": "wozorfoz:item/sanctuaire/paroi2_b",
+  "paroi1_b": "wozorfoz:item/sanctuaire/paroi1_b",
+  "halo_c": "wozorfoz:item/sanctuaire/halo_c",
+  "paroi2_a": "wozorfoz:item/sanctuaire/paroi2_a",
   "particle": "wozorfoz:item/sanctuaire/pierre_nue"
  },
  "elements": [
@@ -39,6 +45,52 @@
    "from": [
     0.0,
     3.0,
+    1.7
+   ],
+   "to": [
+    30.0,
+    13.0,
+    1.7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#paroi1_a",
+     "uv": [
+      0.5,
+      5.5,
+      15.5,
+      10.5
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0.0,
+    3.0,
+    2.4
+   ],
+   "to": [
+    30.0,
+    13.0,
+    2.4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#paroi2_a",
+     "uv": [
+      0.5,
+      5.5,
+      15.5,
+      10.5
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0.0,
+    3.0,
     0.96
    ],
    "to": [
@@ -85,6 +137,52 @@
    "from": [
     0.0,
     3.0,
+    14.3
+   ],
+   "to": [
+    30.0,
+    13.0,
+    14.3
+   ],
+   "faces": {
+    "south": {
+     "texture": "#paroi1_b",
+     "uv": [
+      0.5,
+      5.5,
+      15.5,
+      10.5
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0.0,
+    3.0,
+    13.6
+   ],
+   "to": [
+    30.0,
+    13.0,
+    13.6
+   ],
+   "faces": {
+    "south": {
+     "texture": "#paroi2_b",
+     "uv": [
+      0.5,
+      5.5,
+      15.5,
+      10.5
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0.0,
+    3.0,
     15.04
    ],
    "to": [
@@ -118,6 +216,52 @@
    "faces": {
     "west": {
      "texture": "#lueur_c",
+     "uv": [
+      4.5,
+      5.5,
+      11.5,
+      10.5
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0.7,
+    3.0,
+    1.0
+   ],
+   "to": [
+    0.7,
+    13.0,
+    15.0
+   ],
+   "faces": {
+    "west": {
+     "texture": "#paroi1_c",
+     "uv": [
+      4.5,
+      5.5,
+      11.5,
+      10.5
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    1.4,
+    3.0,
+    1.0
+   ],
+   "to": [
+    1.4,
+    13.0,
+    15.0
+   ],
+   "faces": {
+    "west": {
+     "texture": "#paroi2_c",
      "uv": [
       4.5,
       5.5,
@@ -175,6 +319,52 @@
   },
   {
    "from": [
+    29.3,
+    3.0,
+    1.0
+   ],
+   "to": [
+    29.3,
+    13.0,
+    15.0
+   ],
+   "faces": {
+    "east": {
+     "texture": "#paroi1_a",
+     "uv": [
+      4.5,
+      5.5,
+      11.5,
+      10.5
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    28.6,
+    3.0,
+    1.0
+   ],
+   "to": [
+    28.6,
+    13.0,
+    15.0
+   ],
+   "faces": {
+    "east": {
+     "texture": "#paroi2_a",
+     "uv": [
+      4.5,
+      5.5,
+      11.5,
+      10.5
+     ]
+    }
+   }
+  },
+  {
+   "from": [
     30.04,
     3.0,
     1.0
@@ -210,6 +400,52 @@
    "faces": {
     "north": {
      "texture": "#lueur_a",
+     "uv": [
+      0.0,
+      7.25,
+      16.0,
+      8.75
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -1.5,
+    13.0,
+    0.025
+   ],
+   "to": [
+    31.5,
+    16.0,
+    0.025
+   ],
+   "faces": {
+    "north": {
+     "texture": "#paroi1_a",
+     "uv": [
+      0.0,
+      7.25,
+      16.0,
+      8.75
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -1.5,
+    13.0,
+    0.55
+   ],
+   "to": [
+    31.5,
+    16.0,
+    0.55
+   ],
+   "faces": {
+    "north": {
+     "texture": "#paroi2_a",
      "uv": [
       0.0,
       7.25,
@@ -269,6 +505,52 @@
    "from": [
     -1.5,
     13.0,
+    15.975
+   ],
+   "to": [
+    31.5,
+    16.0,
+    15.975
+   ],
+   "faces": {
+    "south": {
+     "texture": "#paroi1_b",
+     "uv": [
+      0.0,
+      7.25,
+      16.0,
+      8.75
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -1.5,
+    13.0,
+    15.45
+   ],
+   "to": [
+    31.5,
+    16.0,
+    15.45
+   ],
+   "faces": {
+    "south": {
+     "texture": "#paroi2_b",
+     "uv": [
+      0.0,
+      7.25,
+      16.0,
+      8.75
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -1.5,
+    13.0,
     16.54
    ],
    "to": [
@@ -302,6 +584,52 @@
    "faces": {
     "west": {
      "texture": "#lueur_c",
+     "uv": [
+      3.75,
+      7.25,
+      12.25,
+      8.75
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -0.975,
+    13.0,
+    -0.5
+   ],
+   "to": [
+    -0.975,
+    16.0,
+    16.5
+   ],
+   "faces": {
+    "west": {
+     "texture": "#paroi1_c",
+     "uv": [
+      3.75,
+      7.25,
+      12.25,
+      8.75
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -0.45,
+    13.0,
+    -0.5
+   ],
+   "to": [
+    -0.45,
+    16.0,
+    16.5
+   ],
+   "faces": {
+    "west": {
+     "texture": "#paroi2_c",
      "uv": [
       3.75,
       7.25,
@@ -348,6 +676,52 @@
    "faces": {
     "east": {
      "texture": "#lueur_a",
+     "uv": [
+      3.75,
+      7.25,
+      12.25,
+      8.75
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    30.975,
+    13.0,
+    -0.5
+   ],
+   "to": [
+    30.975,
+    16.0,
+    16.5
+   ],
+   "faces": {
+    "east": {
+     "texture": "#paroi1_a",
+     "uv": [
+      3.75,
+      7.25,
+      12.25,
+      8.75
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    30.45,
+    13.0,
+    -0.5
+   ],
+   "to": [
+    30.45,
+    16.0,
+    16.5
+   ],
+   "faces": {
+    "east": {
+     "texture": "#paroi2_a",
      "uv": [
       3.75,
       7.25,
@@ -394,6 +768,52 @@
    "faces": {
     "up": {
      "texture": "#lueur_b",
+     "uv": [
+      0.0,
+      3.75,
+      16.0,
+      12.25
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -1.5,
+    15.475,
+    -0.5
+   ],
+   "to": [
+    31.5,
+    15.475,
+    16.5
+   ],
+   "faces": {
+    "up": {
+     "texture": "#paroi1_b",
+     "uv": [
+      0.0,
+      3.75,
+      16.0,
+      12.25
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -1.5,
+    14.95,
+    -0.5
+   ],
+   "to": [
+    31.5,
+    14.95,
+    16.5
+   ],
+   "faces": {
+    "up": {
+     "texture": "#paroi2_b",
      "uv": [
       0.0,
       3.75,
