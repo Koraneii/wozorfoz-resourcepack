@@ -1,0 +1,137 @@
+{
+ "credit": "Empire Consulaire de Wozorfoz",
+ "textures": {
+  "braise": "wozorfoz:item/sanctuaire/braise",
+  "sang_vif": "wozorfoz:item/sanctuaire/sang_vif",
+  "particle": "wozorfoz:item/sanctuaire/pierre_nue"
+ },
+ "elements": [
+  {
+   "from": [
+    2.2,
+    3.2,
+    3.2
+   ],
+   "to": [
+    27.8,
+    15.6,
+    12.8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#braise",
+     "uv": [
+      0.0,
+      0.4,
+      16.0,
+      12.8
+     ]
+    },
+    "south": {
+     "texture": "#braise",
+     "uv": [
+      0.0,
+      0.4,
+      16.0,
+      12.8
+     ]
+    },
+    "east": {
+     "texture": "#braise",
+     "uv": [
+      3.2,
+      0.4,
+      12.8,
+      12.8
+     ]
+    },
+    "west": {
+     "texture": "#braise",
+     "uv": [
+      3.2,
+      0.4,
+      12.8,
+      12.8
+     ]
+    },
+    "up": {
+     "texture": "#braise",
+     "uv": [
+      0.0,
+      3.2,
+      16.0,
+      12.8
+     ]
+    },
+    "down": {
+     "texture": "#braise",
+     "uv": [
+      0.0,
+      3.2,
+      16.0,
+      12.8
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    12.9,
+    18.9,
+    6.9
+   ],
+   "to": [
+    17.1,
+    18.9,
+    11.1
+   ],
+   "faces": {
+    "up": {
+     "texture": "#sang_vif",
+     "uv": [
+      11.8,
+      6.9,
+      16.0,
+      11.1
+     ]
+    }
+   }
+  }
+ ],
+ "display": {
+  "fixed": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "gui": {
+   "rotation": [
+    25,
+    45,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.4,
+    0.4,
+    0.4
+   ]
+  }
+ }
+}
