@@ -8,7 +8,7 @@ import modeles_couronne as mc
 import modeles_pupitre as mp
 
 NS = "wozorfoz"
-TEX = ["or_fin", "or_sombre", "velours", "rubis", "perle", "acajou", "metal",
+TEX = ["or_fin", "or_sombre", "frise", "velours", "rubis", "perle", "acajou", "metal",
        "emb_fond", "emb_engrenage", "emb_engrenage_flanc", "emb_anneau", "emb_anneau_flanc",
        "emb_moyeu", "emb_moyeu_flanc"]
 
