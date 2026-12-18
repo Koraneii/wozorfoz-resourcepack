@@ -61,7 +61,7 @@ def tex_sang(g):
 
 
 def tex_encre(g, niveau):
-    """niveau 0 : trace sèche presque invisible ; 1..4 : lueur sourde qui monte."""
+    """niveau 0 : trace sèche presque invisible ; 1..4 : trait opaque de plus en plus vif (le shader fait le halo)."""
     m = masque(g, coulures=False)
     a = np.array(m.resize((N, N), Image.LANCZOS), float) / 255
     coeur = a > 0.45
@@ -71,12 +71,9 @@ def tex_encre(g, niveau):
         out[..., 3] = np.where(coeur, 28, 0)
         return out
     k = niveau / 4
-    halo = np.array(m.filter(ImageFilter.GaussianBlur(SS * 2.2)).resize((N, N), Image.LANCZOS), float) / 255
-    col = np.zeros((N, N, 3))
-    col[...] = (150, 22, 14)
-    col[coeur] = np.array((60, 14, 12)) + (np.array((200, 50, 30)) - np.array((60, 14, 12))) * k
-    out[..., :3] = col.astype(np.uint8)
-    out[..., 3] = np.where(coeur, 70 + 150 * k, np.clip(halo * 110 * k, 0, 70)).astype(np.uint8)
+    c = np.array((70, 12, 10)) + (np.array((215, 40, 24)) - np.array((70, 12, 10))) * k
+    out[..., :3] = c.astype(np.uint8)
+    out[..., 3] = np.where(coeur, 255, 0)
     return out
 
 
