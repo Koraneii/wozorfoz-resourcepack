@@ -1,3 +1,4 @@
+(Correctif retiré le 18/12 : les blocs light ont été remplacés par les textures émissives _s.)
 Après toute régénération (gen_autel2.py, gen_porte.py, gen_sceaux.py), réappliquer le correctif « vraie lumière » :
 fonctions autel_lum_*, porte_lum_*, encre_lum_*, en-tête wz_nat_lv dans autel_point / porte_point,
 appel encre_lum_N dans encre_point, extinction dans sceau_retirer et retirer_ici, tag air_ou_lumiere.
