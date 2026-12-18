@@ -1,8 +1,8 @@
 {
  "credit": "Empire Consulaire de Wozorfoz",
  "textures": {
-  "s": "wozorfoz:item/nature/sceau_encre_1_eteint",
-  "particle": "wozorfoz:item/nature/sceau_encre_1_eteint"
+  "s": "wozorfoz:item/nature/sceau_encre_2_3",
+  "particle": "wozorfoz:item/nature/sceau_encre_2_3"
  },
  "elements": [
   {

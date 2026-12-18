@@ -60,22 +60,23 @@ def tex_sang(g):
     return out
 
 
-def tex_encre(g, allume):
+def tex_encre(g, niveau):
+    """niveau 0 : trace sèche presque invisible ; 1..4 : lueur sourde qui monte."""
     m = masque(g, coulures=False)
     a = np.array(m.resize((N, N), Image.LANCZOS), float) / 255
-    out = np.zeros((N, N, 4), np.uint8)
-    if not allume:
-        # tache à peine visible le jour : trace sèche, sombre, très transparente
-        out[..., :3] = (40, 14, 14)
-        out[..., 3] = np.where(a > 0.45, 55, 0)
-        return out
-    halo = np.array(m.filter(ImageFilter.GaussianBlur(SS * 3)).resize((N, N), Image.LANCZOS), float) / 255
     coeur = a > 0.45
+    out = np.zeros((N, N, 4), np.uint8)
+    if niveau == 0:
+        out[..., :3] = (34, 12, 12)
+        out[..., 3] = np.where(coeur, 28, 0)
+        return out
+    k = niveau / 4
+    halo = np.array(m.filter(ImageFilter.GaussianBlur(SS * 2.2)).resize((N, N), Image.LANCZOS), float) / 255
     col = np.zeros((N, N, 3))
-    col[...] = (255, 70, 40)
-    col[coeur] = (255, 170, 120)
+    col[...] = (150, 22, 14)
+    col[coeur] = np.array((60, 14, 12)) + (np.array((200, 50, 30)) - np.array((60, 14, 12))) * k
     out[..., :3] = col.astype(np.uint8)
-    out[..., 3] = np.where(coeur, 255, np.clip(halo * 210, 0, 160)).astype(np.uint8)
+    out[..., 3] = np.where(coeur, 70 + 150 * k, np.clip(halo * 110 * k, 0, 70)).astype(np.uint8)
     return out
 
 
@@ -94,8 +95,7 @@ modeles = []
 os.makedirs(f"{A}/textures/item/nature", exist_ok=True)
 os.makedirs(f"{A}/models/item/nature", exist_ok=True)
 for v in range(1, VARIANTES + 1):
-    for nom, t in ((f"sceau_sang_{v}", tex_sang(100 + v)), (f"sceau_encre_{v}", tex_encre(200 + v, True)),
-                   (f"sceau_encre_{v}_eteint", tex_encre(200 + v, False))):
+    for nom, t in [(f"sceau_sang_{v}", tex_sang(100 + v))] + [(f"sceau_encre_{v}_{n}", tex_encre(200 + v, n)) for n in range(5)]:
         Image.fromarray(t).save(f"{A}/textures/item/nature/{nom}.png")
         json.dump(plan(nom), open(f"{A}/models/item/nature/{nom}.json", "w"), indent=1)
         json.dump({"model": {"type": "minecraft:model", "model": f"{NS}:item/nature/{nom}"}},
@@ -147,9 +147,10 @@ for v in range(1, VARIANTES + 1):
     hab += (f'execute if score #genre wz_nat matches 1 if score #v wz_nat matches {v} run item replace entity @s contents with '
             f'paper[item_model="{NS}:nature_sceau_sang_{v}"]\n')
     hab += (f'execute if score #genre wz_nat matches 2 if score #v wz_nat matches {v} run item replace entity @s contents with '
-            f'paper[item_model="{NS}:nature_sceau_encre_{v}_eteint"]\n')
-    hab += f'execute if score #genre wz_nat matches 2 if score #v wz_nat matches {v} run tag @s add wz_nat_encre_{v}\n'
+            f'paper[item_model="{NS}:nature_sceau_encre_{v}_0"]\n')
 fn["sceau_habiller"] = hab + """execute if score #genre wz_nat matches 2 run tag @s add wz_nat_encre
+execute if score #genre wz_nat matches 2 run scoreboard players operation @s wz_nat_ev = #v wz_nat
+execute if score #genre wz_nat matches 2 run scoreboard players set @s wz_nat_en 0
 # taille et inclinaison au hasard : tracés à la main, jamais deux pareils
 execute store result score #t wz_nat run random value 62..88
 execute store result entity @s transformation.scale[0] float 0.01 run scoreboard players get #t wz_nat
@@ -160,30 +161,28 @@ data modify entity @s transformation.left_rotation[3] set value 1f
 """
 fn["sceau_retirer"] = """kill @e[type=item_display,tag=wz_nat_sceau,distance=..4,sort=nearest,limit=1]
 """
-# éveil / extinction de l'encre
-for v in range(1, VARIANTES + 1):
-    fn[f"encre_allumer_{v}"] = (f'item replace entity @s contents with paper[item_model="{NS}:nature_sceau_encre_{v}"]\n')
-    fn[f"encre_eteindre_{v}"] = (f'item replace entity @s contents with paper[item_model="{NS}:nature_sceau_encre_{v}_eteint"]\n')
-fn["encre_allumer"] = "\n".join(f"execute if entity @s[tag=wz_nat_encre_{v}] run function wz_nature:encre_allumer_{v}" for v in range(1, VARIANTES + 1)) + """
-tag @s add wz_nat_encre_on
-data merge entity @s {brightness:{sky:15,block:15}}
-execute if score #embrase wz_nat matches ..0 run playsound minecraft:block.sculk.charge ambient @a[distance=..10] ~ ~ ~ 0.35 0.6
-"""
-fn["encre_eteindre"] = "\n".join(f"execute if entity @s[tag=wz_nat_encre_{v}] run function wz_nature:encre_eteindre_{v}" for v in range(1, VARIANTES + 1)) + """
-tag @s remove wz_nat_encre_on
-data remove entity @s brightness
-"""
-fn["encre_boucle"] = """# toutes les 10 ticks : l'encre luit la nuit près des vivants, ou partout quand le wendigo est là (#embrase)
-schedule function wz_nature:encre_boucle 10t replace
+# éveil / extinction de l'encre, en fondu (un niveau toutes les 5 ticks)
+fn["encre_boucle"] = """# toutes les 5 ticks : l'encre luit la nuit près des vivants, ou partout quand le wendigo est là (#embrase)
+schedule function wz_nature:encre_boucle 5t replace
 execute if score #embrase wz_nat matches 1.. run scoreboard players remove #embrase wz_nat 1
 execute store success score #nuit wz_nat if predicate {condition:"minecraft:time_check",value:{min:12500,max:23500},period:24000}
 execute as @e[type=item_display,tag=wz_nat_encre] at @s run function wz_nature:encre_point
 """
 fn["encre_point"] = """scoreboard players set #veut wz_nat 0
-execute if score #embrase wz_nat matches 1.. run scoreboard players set #veut wz_nat 1
-execute if score #nuit wz_nat matches 1 if entity @a[distance=..7,gamemode=!spectator] run scoreboard players set #veut wz_nat 1
-execute if score #veut wz_nat matches 1 if entity @s[tag=!wz_nat_encre_on] run function wz_nature:encre_allumer
-execute if score #veut wz_nat matches 0 if entity @s[tag=wz_nat_encre_on] run function wz_nature:encre_eteindre
+execute if score #embrase wz_nat matches 1.. run scoreboard players set #veut wz_nat 4
+execute if score #nuit wz_nat matches 1 if entity @a[distance=..7,gamemode=!spectator] run scoreboard players set #veut wz_nat 4
+execute if score @s wz_nat_en = #veut wz_nat run return 0
+execute if score @s wz_nat_en matches 0 if score #veut wz_nat matches 4 if score #embrase wz_nat matches ..0 run playsound minecraft:block.sculk.charge ambient @a[distance=..10] ~ ~ ~ 0.25 0.55
+execute if score @s wz_nat_en < #veut wz_nat run scoreboard players add @s wz_nat_en 1
+execute if score @s wz_nat_en > #veut wz_nat run scoreboard players remove @s wz_nat_en 1
+execute store result storage wz_nature:encre v int 1 run scoreboard players get @s wz_nat_ev
+execute store result storage wz_nature:encre n int 1 run scoreboard players get @s wz_nat_en
+function wz_nature:encre_niveau with storage wz_nature:encre
+execute if score @s wz_nat_en matches 0 run return run data remove entity @s brightness
+execute store result entity @s brightness.block int 3 run scoreboard players get @s wz_nat_en
+execute store result entity @s brightness.sky int 3 run scoreboard players get @s wz_nat_en
+"""
+fn["encre_niveau"] = """$item replace entity @s contents with paper[item_model="wozorfoz:nature_sceau_encre_$(v)_$(n)"]
 """
 fn["sceaux_embraser"] = """# tous les sceaux d'encre s'embrasent pendant une minute (ex. : la prophétie, au couronnement de l'héritier)
 scoreboard players set #embrase wz_nat 120
@@ -202,6 +201,11 @@ def rep(f, a, b):
 s = open(F + "load.mcfunction").read()
 if "encre_boucle" not in s:
     s += "# sceaux de Tinitro : éveil de l'encre\nschedule function wz_nature:encre_boucle 10t replace\n"
+if "wz_nat_ev" not in s:
+    s += "scoreboard objectives add wz_nat_ev dummy\nscoreboard objectives add wz_nat_en dummy\n"
+    for v in range(1, VARIANTES + 1):
+        s += f"scoreboard players set @e[type=item_display,tag=wz_nat_encre_{v}] wz_nat_ev {v}\n"
+    s += "execute as @e[type=item_display,tag=wz_nat_encre] unless score @s wz_nat_en matches 0.. run scoreboard players set @s wz_nat_en 5\n"
     open(F + "load.mcfunction", "w").write(s)
 # le wendigo embrase les sceaux tant qu'il est là (et 2 s après)
 s = open(F + "wendigo_visible.mcfunction").read()
