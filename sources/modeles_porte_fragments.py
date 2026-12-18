@@ -49,7 +49,9 @@ def cadre():
     B([40, 4, 0], [48, 50, 16], "brique")
     B([-1, 0, -1], [9, 4, 17], "poli")
     B([39, 0, -1], [49, 4, 17], "poli")
-    B([-2, 50, -1], [50, 58, 17], "cisele")
+    # fronton à gradins directement au-dessus de la porte (sans linteau saillant)
+    for (x0, x1, y0, y1) in ((0, 48, 50, 53), (4, 44, 53, 56), (10, 38, 56, 58.5), (18, 30, 58.5, 59)):
+        B([x0, y0, 0], [x1, y1, 16], "poli")
     for (x, z, h) in ((3, -2.5, 6), (6, -3.5, 3.5), (45, -2.5, 7), (42, -3.8, 4)):
         ms.bougie(x, z, 0, h, flamme=False)
     return list(mc.EL)
