@@ -42,7 +42,7 @@ def anneau(y0, y1, a, b, tex, uvs=None):
 
 def sur_face(cote, u, v, prof):
     """(u horizontal 0..16 vu de face, v hauteur, prof = distance vers l'extérieur depuis le plan du caisson)."""
-    e = 0.4 - prof
+    e = -0.1 - prof
     if cote == "n":
         return (16 - u, v, e)
     if cote == "s":
@@ -66,22 +66,22 @@ FACE_DE = {"n": "north", "s": "south", "w": "west", "e": "east"}
 def construire():
     mc.EL.clear()
     # --- caisson d'acajou
-    B([0.4, 1.6, 0.4], [15.6, 14.4, 15.6], "acajou")
+    B([-0.1, 1.6, -0.1], [16.1, 14.4, 16.1], "acajou")
     # --- socle mouluré
-    anneau(0.0, 0.8, 8.4, 7.6, "or_sombre")
+    anneau(0.0, 0.8, 8.55, 7.6, "or_sombre")
     B([-0.2, 0.0, -0.2], [16.2, 0.8, 16.2], "acajou", faces=("down",))
-    anneau(0.8, 1.6, 8.2, 7.6, "acajou")
-    anneau(1.6, 1.9, 8.3, 7.6, "or_fin")
+    anneau(0.8, 1.6, 8.25, 7.6, "acajou")
+    anneau(1.6, 1.9, 8.45, 7.6, "or_fin")
     # --- corniche : filet, acajou, frise ciselée
-    anneau(14.1, 14.4, 8.3, 7.6, "or_fin")
-    anneau(14.4, 15.3, 8.2, 7.6, "acajou")
+    anneau(14.1, 14.4, 8.45, 7.6, "or_fin")
+    anneau(14.4, 15.3, 8.25, 7.6, "acajou")
     fr = ("frise", [0, 0, 16, 16])
-    anneau(15.3, 16.1, 8.45, 6.8, "or_sombre", uvs={k: fr for k in ("north", "south", "east", "west")})
+    anneau(15.3, 16.1, 8.6, 6.8, "or_sombre", uvs={k: fr for k in ("north", "south", "east", "west")})
     # --- dessus : coussin de velours bordé d'un galon d'or (le bouton se pose au centre)
     B([1.2, 15.6, 1.2], [14.8, 16.25, 14.8], "velours")
     anneau(16.1, 16.4, 6.85, 6.45, "or_fin")
     # --- pilastres d'or aux quatre coins
-    for (cx, cz) in ((0.2, 0.2), (15.8, 0.2), (0.2, 15.8), (15.8, 15.8)):
+    for (cx, cz) in ((-0.1, -0.1), (16.1, -0.1), (-0.1, 16.1), (16.1, 16.1)):
         B([cx - 0.8, 1.9, cz - 0.8], [cx + 0.8, 2.7, cz + 0.8], "or_sombre")       # base
         B([cx - 0.6, 2.7, cz - 0.6], [cx + 0.6, 13.3, cz + 0.6], "or_fin")          # fût
         for y in (5.0, 8.0, 11.0):
@@ -110,7 +110,7 @@ def construire():
     for c in "ns":
         face = FACE_DE[c]
         sens = -1 if c == "n" else 1
-        zf = 0.4 if c == "n" else 15.6
+        zf = -0.1 if c == "n" else 16.1
         z_a, z_b = zf + sens * 0.12, zf + sens * 0.5
         lo, hi = min(z_a, z_b), max(z_a, z_b)
         B([8 - R, cy - R, lo], [8 + R, cy + R, hi], "or_sombre")
@@ -133,7 +133,7 @@ def construire():
 
     # --- côtés (est, ouest) : losange d'or serti d'un saphir
     for c in "we":
-        x0 = 0.4 if c == "w" else 15.6
+        x0 = -0.1 if c == "w" else 16.1
         sens = -1 if c == "w" else 1
         a, b = x0 + sens * 0.12, x0 + sens * 0.45
         lo, hi = min(a, b), max(a, b)
