@@ -211,7 +211,7 @@ def porte():
 
 
 # ================================================================== autel v2 : fissures en relief qui luisent
-def _masque_veines(n=128, graine=5, nb=6):
+def _masque_veines(n=128, graine=5, nb=4):
     """réseau de cassures : tracé anguleux, fin, qui se ramifie (masque principal, masque des branches)."""
     r = np.random.default_rng(graine)
     SSn = 4
@@ -230,7 +230,7 @@ def _masque_veines(n=128, graine=5, nb=6):
                 fissure(x, y, a + r.choice([-1, 1]) * r.uniform(0.6, 1.2), int(pas * 0.45), max(1, larg - 1), prof + 1)
         d.line(pts, fill=255, width=int(larg * SSn))
     for _ in range(nb):
-        x, y = r.uniform(0.1, 0.9) * n * SSn, r.uniform(0.1, 0.9) * n * SSn
+        x, y = r.uniform(0.3, 0.7) * n * SSn, r.uniform(0.35, 0.65) * n * SSn
         a = r.uniform(0, 2 * math.pi)
         fissure(x, y, a, 9, 2.2, 0)
         fissure(x, y, a + math.pi, 7, 2.0, 0)
@@ -269,7 +269,7 @@ def textures_autel():
         f[d2, 3] = 0
         T["fendue_" + k] = f
         rr = np.random.default_rng(g)
-        for nom, anneau, col in (("paroi1_", d2 & ~d1, (58, 18, 16)), ("paroi2_", d1 & ~d0, (112, 26, 16))):
+        for nom, anneau, col in (("paroi1_", d2 & ~d1, (30, 12, 12)), ("paroi2_", d1 & ~d0, (70, 16, 12))):
             p = np.zeros((n, n, 4), np.uint8)
             c = np.array(col, float)[None, None, :] * (0.85 + 0.3 * rr.random((n, n, 1)))
             p[..., :3] = np.clip(c, 0, 255)
@@ -277,14 +277,14 @@ def textures_autel():
             T[nom + k] = p
         coeur = np.array(m.filter(ImageFilter.MinFilter(5)).resize((n, n), Image.LANCZOS)) > 90
         l = np.zeros((n, n, 4), np.uint8)
-        l[..., :3] = (190, 30, 14)
-        l[coeur, :3] = (255, 150, 70)
+        l[..., :3] = (160, 22, 10)
+        l[coeur, :3] = (240, 110, 50)
         l[..., 3] = np.where(d1, 255, 0)
         T["lueur_" + k] = l
-        halo = np.array(m.filter(ImageFilter.GaussianBlur(14)).resize((n, n), Image.LANCZOS), float) / 255
+        halo = np.array(m.filter(ImageFilter.GaussianBlur(7)).resize((n, n), Image.LANCZOS), float) / 255
         h = np.zeros((n, n, 4), np.uint8)
         h[..., :3] = (200, 30, 16)
-        h[..., 3] = np.where(d2, 0, np.clip(halo * 190, 0, 80)).astype(np.uint8)
+        h[..., 3] = np.where(d2, 0, np.clip(halo * 90, 0, 30)).astype(np.uint8)
         T["halo_" + k] = h
     T["sang_vif"] = uni((140, 10, 8), 16, 12, 8)
 

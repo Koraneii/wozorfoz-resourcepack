@@ -1,10 +1,10 @@
 {
  "credit": "Empire Consulaire de Wozorfoz",
  "textures": {
-  "fendue_a": "wozorfoz:item/sanctuaire/fendue_a",
   "fendue_b": "wozorfoz:item/sanctuaire/fendue_b",
-  "fendue_c": "wozorfoz:item/sanctuaire/fendue_c",
   "pierre_nue": "wozorfoz:item/sanctuaire/pierre_nue",
+  "fendue_a": "wozorfoz:item/sanctuaire/fendue_a",
+  "fendue_c": "wozorfoz:item/sanctuaire/fendue_c",
   "cire": "wozorfoz:item/sanctuaire/cire",
   "particle": "wozorfoz:item/sanctuaire/pierre_nue"
  },
