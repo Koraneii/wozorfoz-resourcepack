@@ -18,9 +18,12 @@ b[..., 0] = np.clip(150 * v, 0, 255); b[..., 1] = np.clip(14 * v, 0, 255); b[...
 ms.T["braise"] = b
 
 CH = dict(ms.CHEMINS)
-for k in ("pierre_nue", "sang_vif", "braise"):
+for k in ("sang_vif", "braise"):
     CH[k] = "sanctuaire/" + k
-for k in ("pierre_nue", "sang_vif", "braise"):
+CH["pierre_nue"] = "minecraft:block/blackstone"
+CH["pierre_dessus"] = "minecraft:block/blackstone_top"
+CH["poli"] = "minecraft:block/polished_blackstone"
+for k in ("sang_vif", "braise"):
     Image.fromarray(ms.T[k]).save(f"{A}/textures/item/sanctuaire/{k}.png")
 # anciennes pièces de l'autel à fissures peintes
 for f in glob.glob(f"{A}/models/item/nature/autel_lueur.json") + glob.glob(f"{A}/items/nature_autel_lueur.json"):
@@ -64,9 +67,14 @@ def ecrire(nom, elements):
         for fd in e["faces"].values():
             uv = fd.get("uv")
             assert uv and min(uv) >= 0 and max(uv) <= 16, (nom, uv)
+    # pierre : textures de la blackstone de Minecraft (dessus et dessous avec la face « top »)
+    for e in elements:
+        for nomf, fd in e["faces"].items():
+            if fd["texture"] == "#pierre_nue" and nomf in ("up", "down"):
+                fd["texture"] = "#pierre_dessus"
     utilisees = {fd["texture"][1:] for e in elements for fd in e["faces"].values()}
-    tx = {k: f"{NS}:item/{CH[k]}" for k in utilisees}
-    tx["particle"] = f"{NS}:item/sanctuaire/pierre_nue"
+    tx = {k: (CH[k] if CH[k].startswith("minecraft:") else f"{NS}:item/{CH[k]}") for k in utilisees}
+    tx["particle"] = "minecraft:block/blackstone"
     m = {"credit": "Empire Consulaire de Wozorfoz", "textures": tx, "elements": elements,
          "display": {"fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
                      "gui": {"rotation": [25, 45, 0], "translation": [0, 0, 0], "scale": [0.4, 0.4, 0.4]}}}

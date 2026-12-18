@@ -1,9 +1,9 @@
 {
  "credit": "Empire Consulaire de Wozorfoz",
  "textures": {
+  "poli": "minecraft:block/polished_blackstone",
   "cire": "wozorfoz:item/sanctuaire/cire",
-  "pierre_nue": "wozorfoz:item/sanctuaire/pierre_nue",
-  "particle": "wozorfoz:item/sanctuaire/pierre_nue"
+  "particle": "minecraft:block/blackstone"
  },
  "elements": [
   {
@@ -19,7 +19,7 @@
    ],
    "faces": {
     "north": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       0.0,
       13,
@@ -28,7 +28,7 @@
      ]
     },
     "south": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       0.0,
       13,
@@ -37,7 +37,7 @@
      ]
     },
     "east": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       0.0,
       13,
@@ -46,7 +46,7 @@
      ]
     },
     "west": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       0.0,
       13,
@@ -55,7 +55,7 @@
      ]
     },
     "up": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       0.0,
       0.0,
@@ -64,7 +64,7 @@
      ]
     },
     "down": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       0.0,
       0.0,
@@ -1719,7 +1719,7 @@
    ],
    "faces": {
     "north": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       12.8,
       15.2,
@@ -1728,7 +1728,7 @@
      ]
     },
     "south": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       12.8,
       15.2,
@@ -1737,7 +1737,7 @@
      ]
     },
     "east": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       7.4,
       15.2,
@@ -1746,7 +1746,7 @@
      ]
     },
     "west": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       7.4,
       15.2,
@@ -1755,7 +1755,7 @@
      ]
     },
     "up": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       12.8,
       7.4,
@@ -1764,7 +1764,7 @@
      ]
     },
     "down": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       12.8,
       7.4,
@@ -1787,7 +1787,7 @@
    ],
    "faces": {
     "north": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       11.2,
       14.4,
@@ -1796,7 +1796,7 @@
      ]
     },
     "south": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       11.2,
       14.4,
@@ -1805,7 +1805,7 @@
      ]
     },
     "east": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       6.6,
       14.4,
@@ -1814,7 +1814,7 @@
      ]
     },
     "west": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       6.6,
       14.4,
@@ -1823,7 +1823,7 @@
      ]
     },
     "up": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       11.2,
       6.6,
@@ -1832,7 +1832,7 @@
      ]
     },
     "down": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       11.2,
       6.6,
@@ -1855,7 +1855,7 @@
    ],
    "faces": {
     "north": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       10.4,
       12.6,
@@ -1864,7 +1864,7 @@
      ]
     },
     "south": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       10.4,
       12.6,
@@ -1873,7 +1873,7 @@
      ]
     },
     "east": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       6.2,
       12.6,
@@ -1882,7 +1882,7 @@
      ]
     },
     "west": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       6.2,
       12.6,
@@ -1891,7 +1891,7 @@
      ]
     },
     "up": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       10.4,
       6.2,
@@ -1900,7 +1900,7 @@
      ]
     },
     "down": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       10.4,
       6.2,
@@ -1923,7 +1923,7 @@
    ],
    "faces": {
     "north": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       10.4,
       12.6,
@@ -1932,7 +1932,7 @@
      ]
     },
     "south": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       10.4,
       12.6,
@@ -1941,7 +1941,7 @@
      ]
     },
     "east": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       11.1,
       12.6,
@@ -1950,7 +1950,7 @@
      ]
     },
     "west": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       11.1,
       12.6,
@@ -1959,7 +1959,7 @@
      ]
     },
     "up": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       10.4,
       11.1,
@@ -1968,7 +1968,7 @@
      ]
     },
     "down": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       10.4,
       11.1,
@@ -1991,7 +1991,7 @@
    ],
    "faces": {
     "north": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       13.2,
       12.6,
@@ -2000,7 +2000,7 @@
      ]
     },
     "south": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       13.2,
       12.6,
@@ -2009,7 +2009,7 @@
      ]
     },
     "east": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       6.9,
       12.6,
@@ -2018,7 +2018,7 @@
      ]
     },
     "west": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       6.9,
       12.6,
@@ -2027,7 +2027,7 @@
      ]
     },
     "up": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       13.2,
       6.9,
@@ -2036,7 +2036,7 @@
      ]
     },
     "down": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       13.2,
       6.9,
@@ -2059,7 +2059,7 @@
    ],
    "faces": {
     "north": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       2.1,
       12.6,
@@ -2068,7 +2068,7 @@
      ]
     },
     "south": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       2.1,
       12.6,
@@ -2077,7 +2077,7 @@
      ]
     },
     "east": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       6.9,
       12.6,
@@ -2086,7 +2086,7 @@
      ]
     },
     "west": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       6.9,
       12.6,
@@ -2095,7 +2095,7 @@
      ]
     },
     "up": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       2.1,
       6.9,
@@ -2104,7 +2104,7 @@
      ]
     },
     "down": {
-     "texture": "#pierre_nue",
+     "texture": "#poli",
      "uv": [
       2.1,
       6.9,

@@ -2,7 +2,7 @@
  "credit": "Empire Consulaire de Wozorfoz",
  "textures": {
   "flamme": "wozorfoz:item/reception/flamme_torchere",
-  "particle": "wozorfoz:item/sanctuaire/pierre_nue"
+  "particle": "minecraft:block/blackstone"
  },
  "elements": [
   {

@@ -3,7 +3,7 @@
  "textures": {
   "braise": "wozorfoz:item/sanctuaire/braise",
   "sang_vif": "wozorfoz:item/sanctuaire/sang_vif",
-  "particle": "wozorfoz:item/sanctuaire/pierre_nue"
+  "particle": "minecraft:block/blackstone"
  },
  "elements": [
   {
