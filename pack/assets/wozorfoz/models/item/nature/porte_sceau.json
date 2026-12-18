@@ -1,0 +1,68 @@
+{
+ "credit": "Empire Consulaire de Wozorfoz",
+ "textures": {
+  "sceau_encre": "wozorfoz:item/nature/sceau_encre_1_4",
+  "particle": "minecraft:block/polished_blackstone_bricks"
+ },
+ "elements": [
+  {
+   "from": [
+    8.25,
+    9.75,
+    1.75
+   ],
+   "to": [
+    15.75,
+    17.25,
+    1.75
+   ],
+   "faces": {
+    "north": {
+     "texture": "#sceau_encre",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  }
+ ],
+ "display": {
+  "fixed": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    -8,
+    8,
+    8
+   ],
+   "scale": [
+    2,
+    2,
+    2
+   ]
+  },
+  "gui": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    -4,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  }
+ }
+}

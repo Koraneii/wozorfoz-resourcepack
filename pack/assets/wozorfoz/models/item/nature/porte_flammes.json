@@ -1,0 +1,373 @@
+{
+ "credit": "Empire Consulaire de Wozorfoz",
+ "textures": {
+  "flamme": "wozorfoz:item/reception/flamme_torchere",
+  "particle": "minecraft:block/polished_blackstone_bricks"
+ },
+ "elements": [
+  {
+   "from": [
+    1.125,
+    3.15,
+    -1.25
+   ],
+   "to": [
+    1.875,
+    4.3,
+    -1.25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   },
+   "rotation": {
+    "angle": 45,
+    "axis": "y",
+    "origin": [
+     1.5,
+     3.0,
+     -1.25
+    ]
+   }
+  },
+  {
+   "from": [
+    1.125,
+    3.15,
+    -1.25
+   ],
+   "to": [
+    1.875,
+    4.3,
+    -1.25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   },
+   "rotation": {
+    "angle": -45,
+    "axis": "y",
+    "origin": [
+     1.5,
+     3.0,
+     -1.25
+    ]
+   }
+  },
+  {
+   "from": [
+    2.625,
+    1.9,
+    -1.75
+   ],
+   "to": [
+    3.375,
+    3.05,
+    -1.75
+   ],
+   "faces": {
+    "north": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   },
+   "rotation": {
+    "angle": 45,
+    "axis": "y",
+    "origin": [
+     3.0,
+     1.75,
+     -1.75
+    ]
+   }
+  },
+  {
+   "from": [
+    2.625,
+    1.9,
+    -1.75
+   ],
+   "to": [
+    3.375,
+    3.05,
+    -1.75
+   ],
+   "faces": {
+    "north": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   },
+   "rotation": {
+    "angle": -45,
+    "axis": "y",
+    "origin": [
+     3.0,
+     1.75,
+     -1.75
+    ]
+   }
+  },
+  {
+   "from": [
+    22.125,
+    3.65,
+    -1.25
+   ],
+   "to": [
+    22.875,
+    4.8,
+    -1.25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   },
+   "rotation": {
+    "angle": 45,
+    "axis": "y",
+    "origin": [
+     22.5,
+     3.5,
+     -1.25
+    ]
+   }
+  },
+  {
+   "from": [
+    22.125,
+    3.65,
+    -1.25
+   ],
+   "to": [
+    22.875,
+    4.8,
+    -1.25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   },
+   "rotation": {
+    "angle": -45,
+    "axis": "y",
+    "origin": [
+     22.5,
+     3.5,
+     -1.25
+    ]
+   }
+  },
+  {
+   "from": [
+    20.625,
+    2.15,
+    -1.9
+   ],
+   "to": [
+    21.375,
+    3.3,
+    -1.9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   },
+   "rotation": {
+    "angle": 45,
+    "axis": "y",
+    "origin": [
+     21.0,
+     2.0,
+     -1.9
+    ]
+   }
+  },
+  {
+   "from": [
+    20.625,
+    2.15,
+    -1.9
+   ],
+   "to": [
+    21.375,
+    3.3,
+    -1.9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#flamme",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   },
+   "rotation": {
+    "angle": -45,
+    "axis": "y",
+    "origin": [
+     21.0,
+     2.0,
+     -1.9
+    ]
+   }
+  }
+ ],
+ "display": {
+  "fixed": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    -8,
+    8,
+    8
+   ],
+   "scale": [
+    2,
+    2,
+    2
+   ]
+  },
+  "gui": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    -4,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  }
+ }
+}
