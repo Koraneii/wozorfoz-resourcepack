@@ -211,63 +211,72 @@ def porte():
 
 
 # ================================================================== autel v2 : fissures en relief qui luisent
-def _masque_veines(n=64, graine=5, nb=5):
+def _masque_veines(n=128, graine=5, nb=6):
+    """réseau de cassures : tracé anguleux, fin, qui se ramifie (masque principal, masque des branches)."""
     r = np.random.default_rng(graine)
-    m = Image.new("L", (n * 4, n * 4), 0)
+    SSn = 4
+    m = Image.new("L", (n * SSn, n * SSn), 0)
     d = ImageDraw.Draw(m)
+
+    def fissure(x, y, a, pas, larg, prof):
+        pts = [(x, y)]
+        for _ in range(pas):
+            a += r.normal(0, 0.55)
+            l = r.uniform(4, 9) * SSn
+            x += math.cos(a) * l
+            y += math.sin(a) * l
+            pts.append((x, y))
+            if prof < 2 and r.random() < 0.22:
+                fissure(x, y, a + r.choice([-1, 1]) * r.uniform(0.6, 1.2), int(pas * 0.45), max(1, larg - 1), prof + 1)
+        d.line(pts, fill=255, width=int(larg * SSn))
     for _ in range(nb):
-        px, py = r.uniform(0.15, 0.85) * n * 4, r.uniform(0, 0.25) * n * 4
-        a = r.uniform(1.25, 1.9)
-        pts = [(px, py)]
-        for _ in range(34):
-            a += r.normal(0, 0.42)
-            px += math.cos(a) * 7.5
-            py += abs(math.sin(a)) * 7.5
-            pts.append((px, py))
-            if r.random() < 0.08:          # petite ramification
-                b = a + r.choice([-1, 1]) * 0.9
-                qx, qy = px, py
-                br = [(qx, qy)]
-                for _ in range(6):
-                    qx += math.cos(b) * 6
-                    qy += abs(math.sin(b)) * 6
-                    br.append((qx, qy))
-                d.line(br, fill=255, width=5)
-        d.line(pts, fill=255, width=9)
+        x, y = r.uniform(0.1, 0.9) * n * SSn, r.uniform(0.1, 0.9) * n * SSn
+        a = r.uniform(0, 2 * math.pi)
+        fissure(x, y, a, 9, 2.2, 0)
+        fissure(x, y, a + math.pi, 7, 2.0, 0)
     return m
 
 
-def textures_autel():
-    n = 64
-    base = pierre_veinee(n, 3).astype(float)
-    # pierre sans veines peintes : on repart d'un bruit sombre
-    r = np.random.default_rng(31)
+def _pierre(n, g):
+    r = np.random.default_rng(g)
     y, x = np.mgrid[0:n, 0:n]
     v = 50 + 9 * r.normal(0, 1, (n, n)) + 7 * np.sin(x / 5) * np.sin(y / 9)
     joint = ((y % 21) < 1) | (((x + (y // 21) * 13) % 29) < 1)
     v = np.where(joint, v * 0.55, v)
-    pierre = np.zeros((n, n, 4), np.uint8)
-    pierre[..., 0] = np.clip(v * 0.95, 0, 255)
-    pierre[..., 1] = np.clip(v * 0.93, 0, 255)
-    pierre[..., 2] = np.clip(v, 0, 255)
-    pierre[..., 3] = 255
-    T["pierre_nue"] = pierre
+    p = np.zeros((n, n, 4), np.uint8)
+    p[..., 0] = np.clip(v * 0.95, 0, 255)
+    p[..., 1] = np.clip(v * 0.93, 0, 255)
+    p[..., 2] = np.clip(v, 0, 255)
+    p[..., 3] = 255
+    return p
+
+
+def textures_autel():
+    T["pierre_nue"] = _pierre(64, 31)
+    n = 128                                   # 128 px pour 32 unités : même finesse que la pierre (4 px / unité)
     for k, g in (("a", 5), ("b", 12), ("c", 23)):
         m = _masque_veines(n, g)
-        trou = np.array(m.resize((n, n), Image.LANCZOS)) > 110
-        bord = np.array(m.filter(ImageFilter.MaxFilter(9)).resize((n, n), Image.LANCZOS)) > 110
-        f = pierre.copy()
-        f[bord & ~trou, :3] = (f[bord & ~trou, :3] * 0.6).astype(np.uint8)     # lèvres assombries de la fissure
-        f[trou, 3] = 0                                                         # la fissure est un vide
+        trou = np.array(m.resize((n, n), Image.LANCZOS)) > 100
+        levre = np.array(m.filter(ImageFilter.MaxFilter(9)).resize((n, n), Image.LANCZOS)) > 100
+        f = _pierre(n, 40 + g)
+        f[levre & ~trou, :3] = (f[levre & ~trou, :3] * 0.55).astype(np.uint8)   # lèvres assombries
+        f[trou, 3] = 0                                                          # la fissure est un vide
         T["fendue_" + k] = f
-        # lueur au fond : rouge braise, cœur plus clair, halo qui déborde un peu sous la pierre
-        halo = np.array(m.filter(ImageFilter.GaussianBlur(10)).resize((n, n), Image.LANCZOS), float) / 255
-        coeur = np.array(m.filter(ImageFilter.MinFilter(5)).resize((n, n), Image.LANCZOS)) > 110
+        # fond : braise rouge sombre, filet de cœur jaune-orangé
+        coeur = np.array(m.filter(ImageFilter.MinFilter(5)).resize((n, n), Image.LANCZOS)) > 90
+        large = np.array(m.filter(ImageFilter.MaxFilter(13)).resize((n, n), Image.LANCZOS)) > 60
         l = np.zeros((n, n, 4), np.uint8)
-        l[..., :3] = (150, 14, 10)
-        l[coeur, :3] = (255, 80, 40)
-        l[..., 3] = np.where(bord, 255, np.clip(halo * 255, 0, 200)).astype(np.uint8)
+        l[..., :3] = (120, 12, 8)
+        l[large, :3] = (190, 30, 14)
+        l[coeur, :3] = (255, 150, 70)
+        l[..., 3] = np.where(large, 255, 0).astype(np.uint8)
         T["lueur_" + k] = l
+        # auréole sur la pierre autour des fissures (posée juste devant la surface)
+        halo = np.array(m.filter(ImageFilter.GaussianBlur(14)).resize((n, n), Image.LANCZOS), float) / 255
+        h = np.zeros((n, n, 4), np.uint8)
+        h[..., :3] = (200, 30, 16)
+        h[..., 3] = np.where(trou, 0, np.clip(halo * 190, 0, 85)).astype(np.uint8)
+        T["halo_" + k] = h
     T["sang_vif"] = uni((140, 10, 8), 16, 12, 8)
 
 
@@ -280,17 +289,13 @@ def _face(f, t, tex, face):
         w, h = t[2] - f[2], t[1] - f[1]
     else:
         w, h = t[0] - f[0], t[2] - f[2]
-    if w >= h:
-        sp = 16 * h / w
-        uv = [0, round((16 - sp) / 2, 3), 16, round((16 + sp) / 2, 3)]
-    else:
-        sp = 16 * w / h
-        uv = [round((16 - sp) / 2, 3), 0, round((16 + sp) / 2, 3), 16]
+    uw, vh = min(16, w / 2), min(16, h / 2)
+    uv = [round((16 - uw) / 2, 3), round((16 - vh) / 2, 3), round((16 + uw) / 2, 3), round((16 + vh) / 2, 3)]
     e["faces"][face]["uv"] = uv
     return e
 
 
-def _coffre(x0, y0, z0, x1, y1, z1, k, lueur, prof=0.6, dessus=False):
+def _coffre(x0, y0, z0, x1, y1, z1, k, lueur, prof=2.0, dessus=False):
     """bloc de pierre dont les faces latérales (et le dessus) sont fendues ; la lueur est posée en retrait."""
     faces = {"north": ([x0, y0, z0], [x1, y1, z0]), "south": ([x0, y0, z1], [x1, y1, z1]),
              "west": ([x0, y0, z0], [x0, y1, z1]), "east": ([x1, y0, z0], [x1, y1, z1])}
@@ -303,6 +308,9 @@ def _coffre(x0, y0, z0, x1, y1, z1, k, lueur, prof=0.6, dessus=False):
             d = dec[nom]
             _face([f[0] + d[0], f[1] + d[1], f[2] + d[2]], [t[0] + d[0], t[1] + d[1], t[2] + d[2]],
                   "lueur_" + tex_f[nom], nom)
+            o = [-x * 0.04 / prof for x in d]          # auréole : un cheveu devant la surface
+            _face([f[0] + o[0], f[1] + o[1], f[2] + o[2]], [t[0] + o[0], t[1] + o[1], t[2] + o[2]],
+                  "halo_" + tex_f[nom], nom)
         else:
             _face(f, t, "fendue_" + tex_f[nom], nom)
     if not lueur:
@@ -316,7 +324,7 @@ def autel_base():
     mc.EL.clear()
     mc.box([-1, 0, -1], [33, 3, 17], "pierre_nue")
     _coffre(1, 3, 1, 31, 13, 15, "a", False)
-    _coffre(-0.5, 13, -0.5, 32.5, 16, 16.5, "b", False, prof=0.5, dessus=True)
+    _coffre(-0.5, 13, -0.5, 32.5, 16, 16.5, "b", False, prof=1.5, dessus=True)
     for (x, z, h) in ((2.5, 2.5, 7), (29.5, 2.5, 5.5), (3, 13, 4.5), (29, 13.5, 8), (24, 13, 3.5), (7, 13.5, 6)):
         bougie(x, z, 16, h, flamme=False)
     # coupe de pierre au centre, pleine de sang
@@ -331,7 +339,7 @@ def autel_base():
 def autel_lueur():
     mc.EL.clear()
     _coffre(1, 3, 1, 31, 13, 15, "a", True)
-    _coffre(-0.5, 13, -0.5, 32.5, 16, 16.5, "b", True, prof=0.5, dessus=True)
+    _coffre(-0.5, 13, -0.5, 32.5, 16, 16.5, "b", True, prof=1.5, dessus=True)
     mc.box([13.9, 18.9, 6.9], [18.1, 18.9, 11.1], "sang_vif", faces=("up",))   # sang dans la coupe
     plan_xy(16, 8.2, 0.93, 8.5, "sceau_encre")                                # le sceau, qui luit sur la face
     return list(mc.EL)

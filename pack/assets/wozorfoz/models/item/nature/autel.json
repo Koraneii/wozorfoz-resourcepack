@@ -1,11 +1,11 @@
 {
  "credit": "Empire Consulaire de Wozorfoz",
  "textures": {
-  "fendue_a": "wozorfoz:item/sanctuaire/fendue_a",
   "fendue_b": "wozorfoz:item/sanctuaire/fendue_b",
-  "fendue_c": "wozorfoz:item/sanctuaire/fendue_c",
-  "pierre_nue": "wozorfoz:item/sanctuaire/pierre_nue",
   "cire": "wozorfoz:item/sanctuaire/cire",
+  "fendue_c": "wozorfoz:item/sanctuaire/fendue_c",
+  "fendue_a": "wozorfoz:item/sanctuaire/fendue_a",
+  "pierre_nue": "wozorfoz:item/sanctuaire/pierre_nue",
   "particle": "wozorfoz:item/sanctuaire/pierre_nue"
  },
  "elements": [
@@ -92,10 +92,10 @@
     "north": {
      "texture": "#fendue_a",
      "uv": [
-      0,
-      5.333,
-      16,
-      10.667
+      0.5,
+      5.5,
+      15.5,
+      10.5
      ]
     }
    }
@@ -115,10 +115,10 @@
     "south": {
      "texture": "#fendue_b",
      "uv": [
-      0,
-      5.333,
-      16,
-      10.667
+      0.5,
+      5.5,
+      15.5,
+      10.5
      ]
     }
    }
@@ -138,10 +138,10 @@
     "west": {
      "texture": "#fendue_c",
      "uv": [
-      0,
-      2.286,
-      16,
-      13.714
+      4.5,
+      5.5,
+      11.5,
+      10.5
      ]
     }
    }
@@ -161,10 +161,10 @@
     "east": {
      "texture": "#fendue_a",
      "uv": [
-      0,
-      2.286,
-      16,
-      13.714
+      4.5,
+      5.5,
+      11.5,
+      10.5
      ]
     }
    }
@@ -203,14 +203,14 @@
   },
   {
    "from": [
-    0.65,
+    2.05,
     3.05,
-    1.65
+    3.05
    ],
    "to": [
-    29.35,
+    27.95,
     12.95,
-    14.35
+    12.95
    ],
    "faces": {
     "north": {
@@ -234,18 +234,18 @@
     "east": {
      "texture": "#pierre_nue",
      "uv": [
-      1.65,
       3.05,
-      14.35,
+      3.05,
+      12.95,
       12.95
      ]
     },
     "west": {
      "texture": "#pierre_nue",
      "uv": [
-      1.65,
       3.05,
-      14.35,
+      3.05,
+      12.95,
       12.95
      ]
     },
@@ -253,18 +253,18 @@
      "texture": "#pierre_nue",
      "uv": [
       0.0,
-      1.65,
+      3.05,
       16.0,
-      14.35
+      12.95
      ]
     },
     "down": {
      "texture": "#pierre_nue",
      "uv": [
       0.0,
-      1.65,
+      3.05,
       16.0,
-      14.35
+      12.95
      ]
     }
    }
@@ -284,10 +284,10 @@
     "north": {
      "texture": "#fendue_a",
      "uv": [
-      0,
-      7.273,
-      16,
-      8.727
+      0.0,
+      7.25,
+      16.0,
+      8.75
      ]
     }
    }
@@ -307,10 +307,10 @@
     "south": {
      "texture": "#fendue_b",
      "uv": [
-      0,
-      7.273,
-      16,
-      8.727
+      0.0,
+      7.25,
+      16.0,
+      8.75
      ]
     }
    }
@@ -330,10 +330,10 @@
     "west": {
      "texture": "#fendue_c",
      "uv": [
-      0,
-      6.588,
-      16,
-      9.412
+      3.75,
+      7.25,
+      12.25,
+      8.75
      ]
     }
    }
@@ -353,10 +353,10 @@
     "east": {
      "texture": "#fendue_a",
      "uv": [
-      0,
-      6.588,
-      16,
-      9.412
+      3.75,
+      7.25,
+      12.25,
+      8.75
      ]
     }
    }
@@ -376,10 +376,10 @@
     "up": {
      "texture": "#fendue_b",
      "uv": [
-      0,
-      3.879,
-      16,
-      12.121
+      0.0,
+      3.75,
+      16.0,
+      12.25
      ]
     }
    }
@@ -409,21 +409,21 @@
   },
   {
    "from": [
-    -0.95,
+    0.05,
     13.05,
-    0.05
+    1.05
    ],
    "to": [
-    30.95,
-    15.45,
-    15.95
+    29.95,
+    14.45,
+    14.95
    ],
    "faces": {
     "north": {
      "texture": "#pierre_nue",
      "uv": [
       0.0,
-      0.55,
+      1.55,
       16.0,
       2.95
      ]
@@ -432,7 +432,7 @@
      "texture": "#pierre_nue",
      "uv": [
       0.0,
-      0.55,
+      1.55,
       16.0,
       2.95
      ]
@@ -440,18 +440,18 @@
     "east": {
      "texture": "#pierre_nue",
      "uv": [
-      0.05,
-      0.55,
-      15.95,
+      1.05,
+      1.55,
+      14.95,
       2.95
      ]
     },
     "west": {
      "texture": "#pierre_nue",
      "uv": [
-      0.05,
-      0.55,
-      15.95,
+      1.05,
+      1.55,
+      14.95,
       2.95
      ]
     },
@@ -459,18 +459,18 @@
      "texture": "#pierre_nue",
      "uv": [
       0.0,
-      0.05,
+      1.05,
       16.0,
-      15.95
+      14.95
      ]
     },
     "down": {
      "texture": "#pierre_nue",
      "uv": [
       0.0,
-      0.05,
+      1.05,
       16.0,
-      15.95
+      14.95
      ]
     }
    }

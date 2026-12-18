@@ -136,9 +136,14 @@ def render(model, textures, size=600, yaw=35, pitch=25, zoom=1.0, center=(8, 16,
             sh *= light
             zz = zb[y0:y1 + 1, x0:x1 + 1]
             m &= z > zz
-            zz[m] = z[m]
+            al = col[..., 3:4].astype(np.float32) / 255
+            opaque = m & (col[..., 3] >= 250)
+            transl = m & (col[..., 3] < 250)
+            zz[opaque] = z[opaque]
             block = img[y0:y1 + 1, x0:x1 + 1]
-            block[m] = col[..., :3][m] * sh
+            block[opaque] = col[..., :3][opaque] * sh
+            if transl.any():
+                block[transl] = block[transl] * (1 - al[transl]) + col[..., :3][transl] * sh * al[transl]
     out = np.clip(img, 0, 255).astype(np.uint8)
     out = cv2.resize(out, (size, size), interpolation=cv2.INTER_AREA)
     return Image.fromarray(out)
