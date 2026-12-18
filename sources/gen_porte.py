@@ -15,7 +15,9 @@ CH.update({"pierre_nue": "minecraft:block/blackstone", "pierre_dessus": "minecra
            "poli": "minecraft:block/polished_blackstone", "brique": "minecraft:block/polished_blackstone_bricks",
            "cisele": "minecraft:block/chiseled_polished_blackstone", "braise": "sanctuaire/braise"})
 # demi-échelle : le modèle est affiché à ×2 (une porte de 3 × 4 blocs ne tient pas dans les limites d'un modèle)
-DISPLAY = {"fixed": {"rotation": [0, 0, 0], "translation": [-8, 8, 8], "scale": [2, 2, 2]},
+ECH = 10 / 3          # 5 blocs de large (au lieu de 3)
+DISPLAY = {"fixed": {"rotation": [0, 0, 0], "translation": [round(-4 * ECH, 3), round(8 * ECH - 8, 3), round(4 * ECH, 3)],
+                     "scale": [round(ECH, 4)] * 3},
            "gui": {"rotation": [0, 0, 0], "translation": [0, -4, 0], "scale": [0.5, 0.5, 0.5]}}
 
 
@@ -80,19 +82,19 @@ fn["rayon_porte"] = """execute if block ~ ~ ~ barrier align xyz unless entity @e
 scoreboard players add #ray wz_nat 1
 execute if score #ray wz_nat matches ..140 positioned ^ ^ ^0.05 run function wz_nature:rayon_porte
 """
-h = "# (au coin du bloc barrière, au pied et au milieu de la porte) face au joueur ; 3 blocs de large, 4 de haut\n"
+h = "# (au coin du bloc barrière, au pied et au milieu de la porte) face au joueur ; 5 blocs de large, environ 7 de haut\n"
 for (rng_, yaw) in (("-45..45", 180), ("45..135", -90), ("135..180", 0), ("-180..-135", 0), ("-135..-45", 90)):
     h += f"execute if entity @s[y_rotation={rng_}] positioned ~0.5 ~0.5 ~0.5 run function wz_nature:porte_creer {{yaw:{yaw}}}\n"
 fn["habiller_porte"] = h
 fn["porte_creer"] = """$summon item_display ~ ~ ~ {Tags:["wz_nat_animal","wz_nat_porte","wz_nat_neuf"],Rotation:[$(yaw)f,0f],item_display:"fixed",view_range:2f,item:{id:"minecraft:paper",count:1,components:{"minecraft:item_model":"wozorfoz:nature_porte"}}}
 $function wz_nature:porte_parties {yaw:$(yaw)}
-# mur invisible de 3 × 4 blocs
+# mur invisible de 5 × 7 blocs
 execute as @e[type=item_display,tag=wz_nat_neuf] at @s rotated as @s run function wz_nature:porte_mur {bloc:"barrier",si:"#wz_nature:traverse"}
 tag @e[type=item_display,tag=wz_nat_neuf] remove wz_nat_neuf
 """
 mur = ""
-for dx in (-1, 0, 1):
-    for dy in (0, 1, 2, 3):
+for dx in (-2, -1, 0, 1, 2):
+    for dy in range(7):
         if dx == 0 and dy == 0:
             continue
         mur += f"$execute positioned ^{dx} ^{dy} ^ if block ~ ~ ~ $(si) run setblock ~ ~ ~ $(bloc)\n"

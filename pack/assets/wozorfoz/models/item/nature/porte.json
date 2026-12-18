@@ -1,10 +1,10 @@
 {
  "credit": "Empire Consulaire de Wozorfoz",
  "textures": {
-  "brique": "minecraft:block/polished_blackstone_bricks",
+  "poli": "minecraft:block/polished_blackstone",
   "chaine_f": "wozorfoz:item/sanctuaire/chaine_f",
   "cisele": "minecraft:block/chiseled_polished_blackstone",
-  "poli": "minecraft:block/polished_blackstone",
+  "brique": "minecraft:block/polished_blackstone_bricks",
   "chaine": "wozorfoz:item/sanctuaire/chaine",
   "cire": "wozorfoz:item/sanctuaire/cire",
   "particle": "minecraft:block/polished_blackstone_bricks"
@@ -2209,14 +2209,14 @@
     0
    ],
    "translation": [
-    -8,
-    8,
-    8
+    -13.333,
+    18.667,
+    13.333
    ],
    "scale": [
-    2,
-    2,
-    2
+    3.3333,
+    3.3333,
+    3.3333
    ]
   },
   "gui": {

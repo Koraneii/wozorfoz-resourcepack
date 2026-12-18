@@ -1,8 +1,8 @@
 {
  "credit": "Empire Consulaire de Wozorfoz",
  "textures": {
-  "pierre_nue": "minecraft:block/blackstone",
   "pierre_dessus": "minecraft:block/blackstone_top",
+  "pierre_nue": "minecraft:block/blackstone",
   "particle": "minecraft:block/polished_blackstone_bricks"
  },
  "elements": [
@@ -491,14 +491,14 @@
     0
    ],
    "translation": [
-    -8,
-    8,
-    8
+    -13.333,
+    18.667,
+    13.333
    ],
    "scale": [
-    2,
-    2,
-    2
+    3.3333,
+    3.3333,
+    3.3333
    ]
   },
   "gui": {
