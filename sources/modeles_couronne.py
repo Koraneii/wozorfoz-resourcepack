@@ -199,16 +199,41 @@ EL = []
 FACES = ("north", "south", "east", "west", "up", "down")
 
 
+def _ramene(a0, a1):
+    """Ramène un intervalle d'UV dans 0..16 (sinon le jeu lit les textures voisines de l'atlas)."""
+    span = a1 - a0
+    if span > 16:
+        return 0.0, 16.0
+    a0 = a0 % 16
+    if a0 + span > 16:
+        a0 = 16 - span
+    return round(a0, 3), round(a0 + span, 3)
+
+
+def _uv_auto(f, t, face):
+    x0, y0, z0 = f
+    x1, y1, z1 = t
+    if face in ("north", "south"):
+        u, v = (x0, x1), (16 - y1, 16 - y0)
+    elif face in ("east", "west"):
+        u, v = (z0, z1), (16 - y1, 16 - y0)
+    else:
+        u, v = (x0, x1), (z0, z1)
+    u0, u1 = _ramene(*u)
+    v0, v1 = _ramene(*v)
+    return [u0, v0, u1, v1]
+
+
 def box(f, t, tex, rot=None, uvs=None, faces=FACES):
     fs = {}
     for k in faces:
         d = {"texture": "#" + tex}
         if uvs and k in uvs:
             d = {"texture": "#" + uvs[k][0], "uv": uvs[k][1]}
+        elif tex in ("rubis", "saphir", "emeraude", "perle") or tex.startswith("emb_"):
+            d["uv"] = [0, 0, 16, 16]
         else:
-            d["uv"] = [0, 0, 16, 16] if tex in ("rubis", "saphir", "emeraude", "perle") or tex.startswith("emb_") else None
-            if d["uv"] is None:
-                del d["uv"]
+            d["uv"] = _uv_auto(f, t, k)
         fs[k] = d
     e = {"from": [round(v, 3) for v in f], "to": [round(v, 3) for v in t], "faces": fs}
     if rot:
