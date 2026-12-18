@@ -1,0 +1,302 @@
+{
+ "credit": "Empire Consulaire de Wozorfoz",
+ "textures": {
+  "sang_vif": "wozorfoz:item/sanctuaire/sang_vif",
+  "lueur_c": "wozorfoz:item/sanctuaire/lueur_c",
+  "lueur_b": "wozorfoz:item/sanctuaire/lueur_b",
+  "sceau_encre": "wozorfoz:item/nature/sceau_encre_1_4",
+  "lueur_a": "wozorfoz:item/sanctuaire/lueur_a",
+  "particle": "wozorfoz:item/sanctuaire/pierre_nue"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    3,
+    1.6
+   ],
+   "to": [
+    30,
+    13,
+    1.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#lueur_a",
+     "uv": [
+      0,
+      5.333,
+      16,
+      10.667
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    3,
+    14.4
+   ],
+   "to": [
+    30,
+    13,
+    14.4
+   ],
+   "faces": {
+    "south": {
+     "texture": "#lueur_b",
+     "uv": [
+      0,
+      5.333,
+      16,
+      10.667
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0.6,
+    3,
+    1
+   ],
+   "to": [
+    0.6,
+    13,
+    15
+   ],
+   "faces": {
+    "west": {
+     "texture": "#lueur_c",
+     "uv": [
+      0,
+      2.286,
+      16,
+      13.714
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    29.4,
+    3,
+    1
+   ],
+   "to": [
+    29.4,
+    13,
+    15
+   ],
+   "faces": {
+    "east": {
+     "texture": "#lueur_a",
+     "uv": [
+      0,
+      2.286,
+      16,
+      13.714
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -1.5,
+    13,
+    0.0
+   ],
+   "to": [
+    31.5,
+    16,
+    0.0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#lueur_a",
+     "uv": [
+      0,
+      7.273,
+      16,
+      8.727
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -1.5,
+    13,
+    16.0
+   ],
+   "to": [
+    31.5,
+    16,
+    16.0
+   ],
+   "faces": {
+    "south": {
+     "texture": "#lueur_b",
+     "uv": [
+      0,
+      7.273,
+      16,
+      8.727
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -1.0,
+    13,
+    -0.5
+   ],
+   "to": [
+    -1.0,
+    16,
+    16.5
+   ],
+   "faces": {
+    "west": {
+     "texture": "#lueur_c",
+     "uv": [
+      0,
+      6.588,
+      16,
+      9.412
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    31.0,
+    13,
+    -0.5
+   ],
+   "to": [
+    31.0,
+    16,
+    16.5
+   ],
+   "faces": {
+    "east": {
+     "texture": "#lueur_a",
+     "uv": [
+      0,
+      6.588,
+      16,
+      9.412
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -1.5,
+    15.5,
+    -0.5
+   ],
+   "to": [
+    31.5,
+    15.5,
+    16.5
+   ],
+   "faces": {
+    "up": {
+     "texture": "#lueur_b",
+     "uv": [
+      0,
+      3.879,
+      16,
+      12.121
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    12.9,
+    18.9,
+    6.9
+   ],
+   "to": [
+    17.1,
+    18.9,
+    11.1
+   ],
+   "faces": {
+    "up": {
+     "texture": "#sang_vif",
+     "uv": [
+      11.8,
+      6.9,
+      16.0,
+      11.1
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    10.75,
+    3.95,
+    0.93
+   ],
+   "to": [
+    19.25,
+    12.45,
+    0.93
+   ],
+   "faces": {
+    "north": {
+     "texture": "#sceau_encre",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  }
+ ],
+ "display": {
+  "fixed": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "gui": {
+   "rotation": [
+    25,
+    45,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.4,
+    0.4,
+    0.4
+   ]
+  }
+ }
+}
