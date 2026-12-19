@@ -56,20 +56,31 @@ public final class WzMajPlugin extends JavaPlugin implements Listener {
         switch (quoi) {
             case "tout" -> lancer(s, true, true);
             case "pack" -> lancer(s, true, false);
+            case "recharger-pack", "renvoyer" -> {
+                Player cible = null;
+                if (args.length >= 2) {
+                    cible = Bukkit.getPlayerExact(args[1]);
+                    if (cible == null) { dire(s, "Joueur introuvable : " + args[1], NamedTextColor.RED); return true; }
+                }
+                forcer(s, cible);
+            }
             case "datapacks" -> lancer(s, false, true);
             case "info" -> {
                 dire(s, "Pack : " + (shaPack == null ? "pas encore téléchargé" : hex(shaPack)), NamedTextColor.GOLD);
                 dire(s, "Lien : " + getConfig().getString("pack.url"), NamedTextColor.GRAY);
             }
             case "recharger" -> { reloadConfig(); dire(s, "Configuration rechargée.", NamedTextColor.GOLD); }
-            default -> dire(s, "/wzmaj [tout|pack|datapacks|info|recharger]", NamedTextColor.YELLOW);
+            default -> dire(s, "/wzmaj [tout|pack|datapacks|renvoyer [joueur]|info|recharger]", NamedTextColor.YELLOW);
         }
         return true;
     }
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String a, String[] args) {
-        return args.length == 1 ? List.of("tout", "pack", "datapacks", "info", "recharger") : List.of();
+        if (args.length == 1) return List.of("tout", "pack", "datapacks", "renvoyer", "info", "recharger");
+        if (args.length == 2 && args[0].equalsIgnoreCase("renvoyer"))
+            return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
+        return List.of();
     }
 
     private void lancer(CommandSender s, boolean pack, boolean datapacks) {
@@ -106,6 +117,36 @@ public final class WzMajPlugin extends JavaPlugin implements Listener {
             for (Player p : Bukkit.getOnlinePlayers()) envoyerPack(p);
             if (!premier || !Bukkit.getOnlinePlayers().isEmpty())
                 dire(s, "Envoyé aux " + Bukkit.getOnlinePlayers().size() + " joueur(s) en ligne.", NamedTextColor.GREEN);
+        });
+    }
+
+    /**
+     * Force chaque joueur (ou un seul) à recharger le pack, même s'il n'a pas changé :
+     * empreinte recalculée d'après le fichier en ligne, pack retiré puis renvoyé.
+     */
+    private void forcer(CommandSender s, Player cible) {
+        if (enCours) { dire(s, "Une mise à jour est déjà en cours…", NamedTextColor.YELLOW); return; }
+        enCours = true;
+        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+            try {
+                String url = getConfig().getString("pack.url");
+                byte[] sha = sha1(telecharger(url));
+                urlPack = url;
+                shaPack = sha;
+                Bukkit.getScheduler().runTask(this, () -> {
+                    Collection<? extends Player> joueurs = cible == null ? Bukkit.getOnlinePlayers() : List.of(cible);
+                    for (Player p : joueurs) p.removeResourcePack(ID_PACK);
+                    Bukkit.getScheduler().runTaskLater(this, () -> {
+                        for (Player p : joueurs) if (p.isOnline()) envoyerPack(p);
+                    }, 20L);
+                    dire(s, "Pack rechargé de force pour " + (cible == null ? joueurs.size() + " joueur(s)" : cible.getName())
+                            + " (" + hex(sha).substring(0, 10) + "…).", NamedTextColor.GREEN);
+                });
+            } catch (Exception e) {
+                dire(s, "Échec du rechargement : " + e.getMessage(), NamedTextColor.RED);
+            } finally {
+                enCours = false;
+            }
         });
     }
 
