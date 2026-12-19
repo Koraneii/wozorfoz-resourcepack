@@ -85,6 +85,9 @@ def render(model, textures, size=600, yaw=35, pitch=25, zoom=1.0, center=(8, 16,
             uvv = fd.get("uv") or auto_uv(f, t, face)
             c = np.array(face_corners(f, t, face), float)
             c = _rot(c, rot)
+            if "M" in el:
+                M = np.asarray(el["M"], float)
+                c = c @ M[:3, :3].T + M[:3, 3]
             P = proj(c)
             a, b, d = P[0], P[1], P[2]
             # normale (pour l'élimination des faces arrière) : (b-a) x (d-a) en z écran
