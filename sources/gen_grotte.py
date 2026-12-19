@@ -190,10 +190,27 @@ fn["antre_avertir"] = (
     'title @s title {"text":""}\n'
     "playsound minecraft:entity.vex.ambient player @s ~ ~ ~ 0.5 0.5\n")
 fn["antre_bruit_signal"] = (
-    "# (prisonnier qui fait du bruit) pas qui résonnent, cœur qui cogne\n"
-    'execute if score @s wz_nat_course matches 1.. run title @s actionbar {"text":"Tes pas résonnent dans l\'antre… ne cours pas.","color":"dark_red","italic":true}\n'
-    'execute if score @s wz_nat_saut matches 1.. run title @s actionbar {"text":"Le bruit roule sous la voûte…","color":"dark_red","italic":true}\n'
-    "execute if score @s wz_nat_bruit matches 35.. if predicate {condition:\"minecraft:random_chance\",chance:0.35} run playsound minecraft:entity.warden.heartbeat player @s ~ ~ ~ 0.7 1.3\n")
+    "# (prisonnier éveillé, toutes les 5 ticks) jauge de ce que le wendigo entend, cœur qui cogne\n"
+    "scoreboard players operation #j wz_nat = @s wz_nat_bruit\n"
+    "scoreboard players operation #j wz_nat *= #10 wz_nat\n"
+    "scoreboard players operation #j wz_nat /= #140 wz_nat\n"
+    "execute if score #j wz_nat matches 11.. run scoreboard players set #j wz_nat 10\n"
+    "scoreboard players set #cours wz_nat 0\n"
+    "execute if score @s wz_nat_course matches 1.. run scoreboard players set #cours wz_nat 1\n"
+    "execute if score @s wz_nat_saut matches 1.. run scoreboard players set #cours wz_nat 1\n"
+    + "".join(f"execute if score #j wz_nat matches {j} run function wz_nature:antre_jauge_{j}\n" for j in range(11))
+    + "execute if score @s wz_nat_bruit matches 35.. if predicate {condition:\"minecraft:random_chance\",chance:0.35} run playsound minecraft:entity.warden.heartbeat player @s ~ ~ ~ 0.7 1.3\n")
+for j in range(11):
+    col = "gray" if j <= 3 else "gold" if j <= 4 else "red" if j <= 8 else "dark_red"
+    etat = ("Il mâche…" if j <= 2 else "Il mâche plus lentement…" if j <= 4 else "Il a cessé de mâcher…" if j <= 7
+            else "Il relève la tête…" if j <= 9 else "Il se retourne !")
+    plein, vide = "■" * j, "■" * (10 - j)
+    base = ('[{"text":"' + etat + '  ","color":"' + col + '","italic":true},'
+            '{"text":"' + plein + '","color":"' + col + '","italic":false},{"text":"' + vide + '","color":"dark_gray","italic":false}')
+    fn[f"antre_jauge_{j}"] = (
+        "execute if score #cours wz_nat matches 0 run title @s actionbar " + base + "]\n"
+        "execute if score #cours wz_nat matches 1 run title @s actionbar " + base +
+        ',{"text":"   ne cours pas !","color":"dark_red","italic":true,"bold":true}]\n')
 
 # ------------------------------------------------------------------ ambiance sonore de l'antre
 fn["antre_ambiance_poser"] = ("# Pose un point d'ambiance de l'antre ici (gouttes, os, souffle, grattements) ; il s'entend à ~20 blocs\n"
@@ -247,7 +264,7 @@ rep("antre_tenir", "scoreboard players add @s wz_nat_at 1\n",
     "scoreboard players add @s wz_nat_at 1\n"
     "execute if score @s wz_nat_at matches 16 run function wz_nature:antre_avertir\n"
     "function wz_nature:antre_bruit_signal\n")
-rep("load", "# antre du wendigo\n", "# antre du wendigo\nscoreboard objectives add wz_nat_bp dummy\nscoreboard players set #90 wz_nat 90\n")
+rep("load", "# antre du wendigo\n", "# antre du wendigo\nscoreboard objectives add wz_nat_bp dummy\nscoreboard players set #90 wz_nat 90\nscoreboard players set #10 wz_nat 10\nscoreboard players set #140 wz_nat 140\n")
 rep("antre_montrer", "tellraw @s {\"text\":\"Antre : vert",
     "execute as @e[type=marker,tag=wz_nat_amb_antre] at @s run particle minecraft:dust{color:[1.0,0.55,0.1],scale:2} ~ ~0.5 ~ 0.2 0.4 0.2 0 20 force @a\n"
     "tellraw @s {\"text\":\"Antre : orange = ambiance sonore, vert")
