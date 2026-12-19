@@ -13,6 +13,8 @@ OS = {
     "bras_d":  ("tronc",   (11.4, 13.4, 10.1)),
     "avbras_g": ("bras_g", (12.0, 9.3, 5.9)),
     "avbras_d": ("bras_d", (12.0, 9.3, 10.1)),
+    "main_g": ("avbras_g", (12.3, 4.6, 5.9)),
+    "main_d": ("avbras_d", (12.3, 4.6, 10.1)),
     "cuisse_g": ("bassin", (8.6, 8.4, 6.9)),
     "cuisse_d": ("bassin", (8.6, 8.4, 9.1)),
     "jambe_g": ("cuisse_g", (8.4, 5.4, 6.9)),
@@ -30,7 +32,7 @@ def classer(e):
     if y >= 13.9 and x >= 10.6 or y >= 15.5:
         return "tete"
     if x >= 10.95 and y < 13.9 and (z < 7.0 or z > 9.0):
-        return ("bras_" if y >= 9.35 else "avbras_") + cote
+        return ("bras_" if y >= 9.35 else "avbras_" if y >= 4.6 else "main_") + cote
     if y < 8.75 and x < 10.5:
         return ("cuisse_" if y >= 5.45 else "jambe_") + cote
     return "tronc"
