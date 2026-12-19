@@ -69,7 +69,7 @@
    {
     "name": "wozorfoz:nature/ambiance_nuit",
     "stream": true,
-    "volume": 0.45
+    "volume": 0.2
    }
   ]
  },
@@ -79,7 +79,7 @@
    {
     "name": "wozorfoz:nature/ambiance_eau",
     "stream": true,
-    "volume": 0.45
+    "volume": 0.2
    }
   ]
  }
