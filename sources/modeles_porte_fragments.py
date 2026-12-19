@@ -58,16 +58,14 @@ def cadre():
 
 
 def sceau_et_chaines():
+    """plaque du sceau tenue aux quatre coins par des chaînes de vrais maillons scellées au cadre."""
+    import chaines_porte as cp
+    els = cp.proposition_d()
     mc.EL.clear()
-    for (ang, z) in ((45, 5.2), (-45, 4.7)):
-        ms.B([3, 25.6, z - 0.15], [45, 28.9, z + 0.15], "chaine", {"angle": ang, "axis": "z", "origin": [24, 27.25, z]},
-             faces=("north", "south"))
-    for (x, y) in ((9.2, 12.4), (38.8, 12.4), (9.2, 42.1), (38.8, 42.1)):
-        mc.box([x - 1, y - 1, 4.2], [x + 1, y + 1, 6], "chaine_f")
     mc.box([16, 19, 3.6], [32, 35, 5.8], "poli")
     mc.box([17.5, 17.5, 3.8], [30.5, 36.5, 5.8], "poli")
     mc.box([14.5, 20.5, 3.8], [33.5, 33.5, 5.8], "poli")
-    return list(mc.EL)
+    return list(mc.EL) + els
 
 
 def lueur():
