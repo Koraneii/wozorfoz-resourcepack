@@ -35,3 +35,27 @@ POSES = {
              "bras_g": (12, 0, 140), "avbras_g": (0, 0, 10), "main_g": (0, 0, -20),
              "bras_d": (-12, 0, 125), "avbras_d": (0, 0, 15), "main_d": (0, 0, -25)},
 }
+
+# marche voûtée (un pas par seconde) et course (foulée rapide) : bras opposés aux jambes
+def _miroir(p):
+    q = {}
+    for k, v in p.items():
+        if k.endswith("_g"):
+            q[k[:-2] + "_d"] = (-v[0], -v[1], v[2])
+        elif k.endswith("_d"):
+            q[k[:-2] + "_g"] = (-v[0], -v[1], v[2])
+        else:
+            q[k] = v
+    return q
+
+
+POSES["marche_a"] = {"tronc": (0, 0, -16), "tete": (0, 0, -10),
+                     "cuisse_g": (0, 0, 28), "jambe_g": (0, 0, -12), "cuisse_d": (0, 0, -14), "jambe_d": (0, 0, -6),
+                     "bras_g": (6, 0, -14), "avbras_g": (0, 0, 14), "main_g": (0, 0, 10),
+                     "bras_d": (-6, 0, 18), "avbras_d": (0, 0, 22), "main_d": (0, 0, 12)}
+POSES["marche_b"] = _miroir(POSES["marche_a"])
+POSES["course_a"] = {"tronc": (0, 0, -38), "tete": (0, 0, 18),
+                     "cuisse_g": (0, 0, 62), "jambe_g": (0, 0, -70), "cuisse_d": (0, 0, -34), "jambe_d": (0, 0, -42),
+                     "bras_g": (8, 0, -40), "avbras_g": (0, 0, 60), "main_g": (0, 0, 10),
+                     "bras_d": (-8, 0, 70), "avbras_d": (0, 0, 35), "main_d": (0, 0, -10)}
+POSES["course_b"] = _miroir(POSES["course_a"])
