@@ -1,22 +1,37 @@
-# rotations (rx, ry, rz) en degrés. Tronc et tête : rz < 0 = vers l'avant/le bas.
-# Membres (pendent vers le bas) : rz > 0 = vers l'avant ; coude/poignet : rz < 0 replie vers l'arrière.
-_REPAS = {"tronc": (0, 0, -38), "tete": (0, 0, -30), "cuisse_g": (0, 0, -30), "cuisse_d": (0, 0, -24),
-          "jambe_g": (0, 0, 45), "jambe_d": (0, 0, 40),
-          "bras_g": (8, 0, 30), "bras_d": (-8, 0, 22), "avbras_g": (0, 0, 62), "avbras_d": (0, 0, 70),
-          "main_g": (0, 0, -20), "main_d": (0, 0, -28)}
+# Wendigo = un homme décharné en train de se transformer : articulations humaines.
+# Tronc/tête : rz < 0 = se penche en avant. Membres (pendent) : rz > 0 = vers l'avant.
+# Genou humain : la jambe ne plie que vers l'arrière (rz < 0). Coude : l'avant-bras ne plie que vers l'avant (rz > 0).
+# Les pieds restent à plat tout seuls.
 POSES = {
-    "repos": {"bras_g": (0, 0, 6), "bras_d": (0, 0, 4), "avbras_g": (0, 0, 14), "avbras_d": (0, 0, 10),
-              "main_g": (0, 0, 12), "main_d": (0, 0, 8)},
-    "repas": _REPAS,
-    # morsure : il plonge, la main gauche plaque la carcasse, la droite griffe
-    "morsure": dict(_REPAS, tronc=(0, 0, -44), tete=(0, 0, -42), bras_g=(8, 0, 40), avbras_g=(0, 0, 58),
-                    main_g=(0, 0, -45), bras_d=(-10, 0, 12), avbras_d=(0, 0, 88), main_d=(0, 0, 25)),
-    # arrachage : torsion du cou, le bras droit tire en arrière, coude haut
-    "arrache": dict(_REPAS, tronc=(0, -8, -34), tete=(0, 18, -14), bras_g=(8, 0, 34), avbras_g=(0, 0, 55),
-                    bras_d=(-14, 0, -12), avbras_d=(0, 0, 105), main_d=(0, 0, 40)),
-    "debout": {"tronc": (0, 0, 14), "tete": (0, 0, 16), "bras_g": (4, 0, 10), "bras_d": (-4, 0, 6),
-               "avbras_g": (0, 0, 38), "avbras_d": (0, 0, 30), "main_g": (0, 0, 30), "main_d": (0, 0, 22)},
-    "bond": {"tronc": (0, 0, -60), "tete": (0, 0, 30), "bras_g": (14, 0, 138), "bras_d": (-14, 0, 124),
-             "avbras_g": (0, 0, -18), "avbras_d": (0, 0, -8), "main_g": (0, 0, -30), "main_d": (0, 0, -22),
-             "cuisse_g": (0, 0, -40), "cuisse_d": (0, 0, -15), "jambe_g": (0, 0, 25), "jambe_d": (0, 0, 35)},
+    # debout, voûté : épaules tombantes, cou tendu en avant, bras ballants légèrement fléchis
+    "repos": {"tronc": (0, 0, -8), "tete": (0, 0, -10), "cuisse_g": (0, 0, 6), "cuisse_d": (0, 0, 2),
+              "jambe_g": (0, 0, -10), "jambe_d": (0, 0, -6),
+              "bras_g": (4, 0, 6), "bras_d": (-4, 0, 4), "avbras_g": (0, 0, 16), "avbras_d": (0, 0, 12),
+              "main_g": (0, 0, 10), "main_d": (0, 0, 8)},
+    # accroupi sur sa proie comme un homme affamé : squat profond, une main plaque la carcasse,
+    # l'autre porte un lambeau à la bouche
+    "repas": {"tronc": (0, 0, -42), "tete": (0, 0, -18),
+              "cuisse_g": (0, 0, 95), "cuisse_d": (0, 0, 80), "jambe_g": (0, 0, -125), "jambe_d": (0, 0, -115),
+              "bras_g": (6, 0, 55), "avbras_g": (0, 0, 20), "main_g": (0, 0, 20),
+              "bras_d": (-14, 0, 35), "avbras_d": (0, 0, 120), "main_d": (0, 0, 30), "_main_sol": ["g"]},
+    # il plonge la tête dans la carcasse, les deux mains la maintiennent au sol
+    "morsure": {"tronc": (0, 0, -50), "tete": (0, 0, -32),
+                "cuisse_g": (0, 0, 100), "cuisse_d": (0, 0, 88), "jambe_g": (0, 0, -128), "jambe_d": (0, 0, -120),
+                "bras_g": (8, 0, 34), "avbras_g": (0, 0, 22), "main_g": (0, 0, 35),
+                "bras_d": (-8, 0, 28), "avbras_d": (0, 0, 30), "main_d": (0, 0, 35), "_main_sol": ["g", "d"]},
+    # il se redresse à moitié et arrache : tête rejetée de côté, le bras tire en arrière
+    "arrache": {"tronc": (0, 10, -30), "tete": (0, 25, 5),
+                "cuisse_g": (0, 0, 92), "cuisse_d": (0, 0, 78), "jambe_g": (0, 0, -122), "jambe_d": (0, 0, -112),
+                "bras_g": (6, 0, 58), "avbras_g": (0, 0, 20), "main_g": (0, 0, 20),
+                "bras_d": (-20, 0, -20), "avbras_d": (0, 0, 95), "main_d": (0, 0, 35), "_main_sol": ["g"]},
+    # dressé de toute sa hauteur, aux aguets : torse bombé, tête inclinée, bras longs et crispés
+    "debout": {"tronc": (0, 0, 4), "tete": (12, 0, 6), "cuisse_g": (0, 0, 4), "cuisse_d": (0, 0, -2),
+               "jambe_g": (0, 0, -6), "jambe_d": (0, 0, -2),
+               "bras_g": (8, 0, 8), "bras_d": (-8, 0, 4), "avbras_g": (0, 0, 22), "avbras_d": (0, 0, 18),
+               "main_g": (0, 0, 25), "main_d": (0, 0, 20)},
+    # bond : la jambe arrière pousse, l'autre se replie, buste jeté en avant, bras tendus griffes ouvertes
+    "bond": {"tronc": (0, 0, -50), "tete": (0, 0, 35),
+             "cuisse_g": (0, 0, 70), "jambe_g": (0, 0, -90), "cuisse_d": (0, 0, -25), "jambe_d": (0, 0, -15),
+             "bras_g": (12, 0, 140), "avbras_g": (0, 0, 10), "main_g": (0, 0, -20),
+             "bras_d": (-12, 0, 125), "avbras_d": (0, 0, 15), "main_d": (0, 0, -25)},
 }

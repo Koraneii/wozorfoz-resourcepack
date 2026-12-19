@@ -19,6 +19,8 @@ OS = {
     "cuisse_d": ("bassin", (8.6, 8.4, 9.1)),
     "jambe_g": ("cuisse_g", (8.4, 5.4, 6.9)),
     "jambe_d": ("cuisse_d", (8.4, 5.4, 9.1)),
+    "pied_g": ("jambe_g", (8.0, 0.55, 6.9)),
+    "pied_d": ("jambe_d", (8.0, 0.55, 9.1)),
 }
 
 
@@ -34,7 +36,7 @@ def classer(e):
     if x >= 10.95 and y < 13.9 and (z < 7.0 or z > 9.0):
         return ("bras_" if y >= 9.35 else "avbras_" if y >= 4.6 else "main_") + cote
     if y < 8.75 and x < 10.5:
-        return ("cuisse_" if y >= 5.45 else "jambe_") + cote
+        return ("cuisse_" if y >= 5.45 else "jambe_" if y >= 0.5 else "pied_") + cote
     return "tronc"
 
 
@@ -91,13 +93,17 @@ def coins(e):
     return P
 
 
-def poser(pose, parts, sol=True):
+def _poser(pose, parts, sol=True):
     """applique la pose et recale le bassin pour que le pied le plus bas touche le sol (y = 0)."""
     pose = dict(pose)
+    for c in ("g", "d"):
+        if "pied_" + c not in pose:
+            a = pose.get("cuisse_" + c, (0, 0, 0))[2] + pose.get("jambe_" + c, (0, 0, 0))[2]
+            pose["pied_" + c] = (0, 0, -a)
     W = pose_monde(pose)
     if sol:
         ymin = 1e9
-        for b in ("jambe_g", "jambe_d"):
+        for b in ("jambe_g", "jambe_d", "pied_g", "pied_d"):
             for e in parts[b]:
                 P = coins(e) @ W[b][:3, :3].T + W[b][:3, 3]
                 ymin = min(ymin, P[:, 1].min())
@@ -114,3 +120,20 @@ def bas(W, parts, os_):
         P = coins(e) @ W[os_][:3, :3].T + W[os_][:3, 3]
         y = min(y, P[:, 1].min())
     return y
+
+
+def poser(pose, parts, sol=True):
+    """comme _poser, et pour chaque côté listé dans pose['_main_sol'], ajuste l'épaule pour poser la main au sol."""
+    pose = dict(pose)
+    for c in pose.pop("_main_sol", []):
+        b = "bras_" + c
+        rx, ry, rz0 = pose.get(b, (0, 0, 0))
+        meilleur = None
+        for k in range(-70, 71):
+            pose[b] = (rx, ry, rz0 + k)
+            W, _ = _poser(pose, parts, sol)
+            e = abs(bas(W, parts, "main_" + c) - 0.25) + abs(k) * 0.004
+            if meilleur is None or e < meilleur[0]:
+                meilleur = (e, rz0 + k)
+        pose[b] = (rx, ry, meilleur[1])
+    return _poser(pose, parts, sol)
