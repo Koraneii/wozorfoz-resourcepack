@@ -1,0 +1,6 @@
+name: WzHallucinations
+version: '${version}'
+main: fr.wozorfoz.hallucinations.HallucinationsPlugin
+api-version: '1.21'
+description: Entités visibles d'un seul joueur (hallucinations du wendigo, datapack wz_nature).
+authors: [Koraneii]
