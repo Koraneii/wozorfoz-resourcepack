@@ -79,7 +79,8 @@ NOMS = {"racines_1": "Racines pendantes (sous la voûte)", "racines_2": "Racines
         "champignons_1": "Touffe de mycènes blafardes", "champignons_2": "Champignons blafards",
         "champignons_paroi": "Champignons en console (contre une paroi)",
         "restes_voyageur": "Restes d'un voyageur", "restes_soldat": "Restes d'un soldat",
-        "carcasse_suspendue": "Carcasse suspendue (sous la voûte)", "quartier_suspendu": "Quartier de viande suspendu (sous la voûte)"}
+        "carcasse_suspendue": "Carcasse suspendue (sous la voûte)", "quartier_suspendu": "Quartier de viande suspendu (sous la voûte)",
+        "carcasse_repas": "Carcasse entamée (posée d'office devant le wendigo)"}
 for nom in mg.MODELES:
     im = f"{NS}:grotte_{nom}"
     json.dump({"criteria": {"pose": {"trigger": "minecraft:placed_block", "conditions": {"location": [

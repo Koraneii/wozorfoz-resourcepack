@@ -639,6 +639,33 @@ def quartier_suspendu():
     return list(mc.EL)
 
 
+def carcasse_repas():
+    """cerf couché sur le flanc, cage thoracique ouverte et chair à vif : le repas du wendigo."""
+    mc.EL.clear()
+    B([-6, 0.02, -4], [22, 0.02, 20], "flaque", faces=("up",))
+    # flanc encore couvert de fourrure (côté sol), chair arrachée dessus
+    B([0, 0, 4], [14, 3, 12], "fourrure")
+    B([0.5, 3, 4.5], [13.5, 5.2, 11.5], "viande", faces=("north", "south", "east", "west"))
+    B([1, 5.2, 5], [13, 5.2, 11], "viande", faces=("up",))
+    # côtes dressées, à nu
+    for k in range(6):
+        x = 2.5 + k * 1.7
+        for z0, z1, a in ((4.6, 5.3, -22.5), (10.7, 11.4, 22.5)):
+            B([x, 4.5, z0], [x + 0.7, 8.5, z1], "os", {"angle": a, "axis": "x", "origin": [x, 4.5, (z0 + z1) / 2]})
+    B([2, 4.8, 6.5], [12, 6.2, 9.5], "viande_cotes")             # entrailles
+    # cou et tête rejetée en arrière
+    B([-4, 0.5, 6], [0.5, 3.5, 10], "fourrure", {"angle": 22.5, "axis": "y", "origin": [0, 0, 8]})
+    B([-8.5, 0, 5.5], [-4, 3.8, 9.5], "fourrure", {"angle": 22.5, "axis": "y", "origin": [-4, 0, 8]})
+    B([-10.5, 0, 6.5], [-8.5, 2.2, 8.7], "sabot", {"angle": 22.5, "axis": "y", "origin": [-4, 0, 8]})
+    # pattes raides
+    for (x, z, a) in ((1.5, 12, 22.5), (4, 12, -22.5), (11, 12, 22.5), (13, 12, 45)):
+        B([x - 0.6, 0.6, z], [x + 0.6, 1.8, z + 7], "fourrure", {"angle": a, "axis": "y", "origin": [x, 0.6, z]})
+    # une patte arrachée, rongée, à côté
+    B([16, 0, 2], [17.4, 1.4, 9], "viande", {"angle": -45, "axis": "y", "origin": [16.7, 0, 5]})
+    B([16.2, 0.2, 9], [17.2, 1.2, 11], "os", {"angle": -45, "axis": "y", "origin": [16.7, 0, 5]})
+    return list(mc.EL)
+
+
 MODELES = {
     "racines_1": lambda: racines(5),
     "racines_2": lambda: racines(8),
@@ -649,6 +676,7 @@ MODELES = {
     "restes_soldat": restes_soldat,
     "carcasse_suspendue": carcasse_suspendue,
     "quartier_suspendu": quartier_suspendu,
+    "carcasse_repas": carcasse_repas,
 }
 MARQUES = ["griffes_1", "griffes_2", "griffes_3", "sang_mur_1", "sang_mur_2", "sang_mur_3",
            "sang_sol_1", "sang_sol_2", "sang_sol_3", "inscription_gravee", "inscription_sang"]
