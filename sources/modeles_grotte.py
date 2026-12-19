@@ -88,6 +88,15 @@ def lamelles(n=16, g=22):
     return _rgba(c)
 
 
+def console_tex(n=16, g=95):
+    """dessus d'amadouvier : bandes de croissance, blanc cassé terne virant au brun vers la paroi."""
+    y, x = np.mgrid[0:n, 0:n]
+    bandes = 0.82 + 0.18 * (np.sin(y * 1.6) > 0) + 0.04 * _bruit(n, g)
+    c = np.array([150, 144, 126], float)[None, None] * bandes[..., None]
+    c[y < 3] = c[y < 3] * 0.7
+    return _rgba(c)
+
+
 def pied(n=16, g=23):
     y, x = np.mgrid[0:n, 0:n]
     v = 0.9 + 0.1 * np.sin(x * 2.3) + 0.04 * _bruit(n, g)
@@ -359,6 +368,8 @@ def generer_textures():
     T["viande"] = viande()
     T["viande_cotes"] = viande_cotes()
     T["sabot"] = sabot()
+    T["console"] = console_tex()
+    T["pores"] = _rgba(np.array([120, 112, 96], float)[None, None] * (1 + 0.08 * _bruit(16, 96))[..., None])
     T["gras"] = _rgba(np.array([200, 176, 150], float)[None, None] * (1 + 0.05 * _bruit(16, 94))[..., None])
     for v in (1, 2, 3):
         T[f"griffes_{v}"] = griffes(300 + v)
@@ -370,7 +381,7 @@ def generer_textures():
     T["inscription_gravee"] = inscription(False)
     T["inscription_sang"] = inscription(True)
     # émission (labPBR, alpha du _s) : les champignons luisent faiblement
-    EMI.update({"chapeau": 120, "lamelles": 80, "pied": 45, "mycelium": 60})
+    EMI.update({"chapeau": 120, "lamelles": 80, "pied": 45, "mycelium": 60, "console": 35, "pores": 55})
 
 
 DOSSIER = "grotte"
@@ -499,21 +510,25 @@ def champignons(graine):
 
 
 def console(x, y, larg, prof, ep, r):
-    """champignon en console accroché à la paroi (paroi = z 16)."""
+    """champignon en console (amadouvier) accroché à la paroi (paroi = z 16) : épais, arrondi, en gradins."""
     z = 16
     ry = {"angle": float(r.choice([0, 22.5, -22.5])), "axis": "y", "origin": [x, y, z]}
-    for k, (fw, fp) in enumerate(((1.0, 0.45), (0.82, 0.75), (0.55, 1.0))):
-        hw = larg * fw / 2
-        B([x - hw, y, z - prof * fp], [x + hw, y + ep * (1 - 0.15 * k), z], "chapeau", ry,
-          faces=("north", "east", "west", "up"))
-        B([x - hw, y, z - prof * fp], [x + hw, y, z], "lamelles", ry, faces=("down",), uv_plein=True)
+    n = 5
+    for k in range(n):                                        # demi-dôme : chaque palier plus étroit, moins profond, plus haut
+        f = 1 - k / n
+        hw = larg / 2 * (0.35 + 0.65 * f ** 0.6)
+        d = prof * (0.3 + 0.7 * f ** 0.7)
+        y0 = y + k * ep / n
+        B([x - hw, y0, z - d], [x + hw, y0 + ep / n + 0.05, z], "console", ry, faces=("north", "east", "west", "up"))
+        if k == 0:
+            B([x - hw, y0, z - d], [x + hw, y0, z], "pores", ry, faces=("down",), uv_plein=True)
 
 
 def champignons_paroi(graine=61):
     mc.EL.clear()
     r = np.random.default_rng(graine)
-    for (x, y, l, p) in ((5, 3, 6.5, 4.2), (10.5, 6.5, 5, 3.4), (4, 10, 4.2, 2.8), (11, 12.5, 3.4, 2.4), (7.5, 14.4, 2.6, 1.8)):
-        console(x + r.normal(0, 0.4), y, l, p, r.uniform(0.9, 1.3), r)
+    for (x, y, l, p) in ((5, 2, 7, 4.6), (11, 5.5, 5.4, 3.8), (4.5, 9.5, 4.6, 3.2), (11, 12, 3.6, 2.6)):
+        console(x + r.normal(0, 0.4), y, l, p, r.uniform(1.9, 2.5), r)
     return list(mc.EL)
 
 

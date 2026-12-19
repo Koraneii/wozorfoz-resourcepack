@@ -95,7 +95,8 @@ for nom in mg.MODELES:
         f"run return run function wz_nature:habiller_grotte_{nom}\n"
         "scoreboard players add #ray wz_nat 1\n"
         f"execute if score #ray wz_nat matches ..140 positioned ^ ^ ^0.05 run function wz_nature:rayon_grotte_{nom}\n")
-    lum = ',brightness:{sky:5,block:10}' if nom.startswith("champignons") else ""
+    lum = (',brightness:{sky:3,block:6}' if nom == "champignons_paroi" else
+           ',brightness:{sky:5,block:10}' if nom.startswith("champignons") else "")
     tags = '"wz_nat_animal","wz_nat_grotte","wz_nat_neuf"' + (',"wz_nat_balance"' if nom in SUSPENDUS else "")
     h = (f'summon item_display ~0.5 ~0.5 ~0.5 {{Tags:[{tags}],item_display:"fixed",view_range:1.2f{lum},'
          f'item:{{id:"minecraft:paper",count:1,components:{{"minecraft:item_model":"{im}"}}}}}}\n')
