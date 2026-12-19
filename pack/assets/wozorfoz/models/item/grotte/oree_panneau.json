@@ -1,0 +1,477 @@
+{
+ "credit": "Empire Consulaire de Wozorfoz",
+ "textures": {
+  "clou": "minecraft:block/iron_block",
+  "panneau": "wozorfoz:item/grotte/panneau",
+  "planche": "minecraft:block/spruce_planks",
+  "rondin": "minecraft:block/spruce_log",
+  "particle": "minecraft:block/iron_block"
+ },
+ "elements": [
+  {
+   "from": [
+    7,
+    0,
+    8
+   ],
+   "to": [
+    9,
+    26,
+    10
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rondin",
+     "uv": [
+      7,
+      0.0,
+      9,
+      16.0
+     ]
+    },
+    "south": {
+     "texture": "#rondin",
+     "uv": [
+      7,
+      0.0,
+      9,
+      16.0
+     ]
+    },
+    "east": {
+     "texture": "#rondin",
+     "uv": [
+      8,
+      0.0,
+      10,
+      16.0
+     ]
+    },
+    "west": {
+     "texture": "#rondin",
+     "uv": [
+      8,
+      0.0,
+      10,
+      16.0
+     ]
+    },
+    "up": {
+     "texture": "#rondin",
+     "uv": [
+      7,
+      8,
+      9,
+      10
+     ]
+    },
+    "down": {
+     "texture": "#rondin",
+     "uv": [
+      7,
+      8,
+      9,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -4,
+    14,
+    7
+   ],
+   "to": [
+    20,
+    26,
+    8
+   ],
+   "faces": {
+    "south": {
+     "texture": "#planche",
+     "uv": [
+      0.0,
+      4,
+      16.0,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#planche",
+     "uv": [
+      0.0,
+      7,
+      16.0,
+      8
+     ]
+    },
+    "down": {
+     "texture": "#planche",
+     "uv": [
+      0.0,
+      7,
+      16.0,
+      8
+     ]
+    },
+    "east": {
+     "texture": "#planche",
+     "uv": [
+      7,
+      4,
+      8,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#planche",
+     "uv": [
+      7,
+      4,
+      8,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -4,
+    14,
+    7
+   ],
+   "to": [
+    20,
+    26,
+    7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#panneau",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -3,
+    14.8,
+    6.6
+   ],
+   "to": [
+    -2.4,
+    15.4,
+    7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#clou",
+     "uv": [
+      13,
+      0.6,
+      13.6,
+      1.2
+     ]
+    },
+    "south": {
+     "texture": "#clou",
+     "uv": [
+      13,
+      0.6,
+      13.6,
+      1.2
+     ]
+    },
+    "east": {
+     "texture": "#clou",
+     "uv": [
+      6.6,
+      0.6,
+      7.0,
+      1.2
+     ]
+    },
+    "west": {
+     "texture": "#clou",
+     "uv": [
+      6.6,
+      0.6,
+      7.0,
+      1.2
+     ]
+    },
+    "up": {
+     "texture": "#clou",
+     "uv": [
+      13,
+      6.6,
+      13.6,
+      7.0
+     ]
+    },
+    "down": {
+     "texture": "#clou",
+     "uv": [
+      13,
+      6.6,
+      13.6,
+      7.0
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -3,
+    24.6,
+    6.6
+   ],
+   "to": [
+    -2.4,
+    25.2,
+    7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#clou",
+     "uv": [
+      13,
+      6.8,
+      13.6,
+      7.4
+     ]
+    },
+    "south": {
+     "texture": "#clou",
+     "uv": [
+      13,
+      6.8,
+      13.6,
+      7.4
+     ]
+    },
+    "east": {
+     "texture": "#clou",
+     "uv": [
+      6.6,
+      6.8,
+      7.0,
+      7.4
+     ]
+    },
+    "west": {
+     "texture": "#clou",
+     "uv": [
+      6.6,
+      6.8,
+      7.0,
+      7.4
+     ]
+    },
+    "up": {
+     "texture": "#clou",
+     "uv": [
+      13,
+      6.6,
+      13.6,
+      7.0
+     ]
+    },
+    "down": {
+     "texture": "#clou",
+     "uv": [
+      13,
+      6.6,
+      13.6,
+      7.0
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    18.4,
+    14.8,
+    6.6
+   ],
+   "to": [
+    19.0,
+    15.4,
+    7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#clou",
+     "uv": [
+      2.4,
+      0.6,
+      3.0,
+      1.2
+     ]
+    },
+    "south": {
+     "texture": "#clou",
+     "uv": [
+      2.4,
+      0.6,
+      3.0,
+      1.2
+     ]
+    },
+    "east": {
+     "texture": "#clou",
+     "uv": [
+      6.6,
+      0.6,
+      7.0,
+      1.2
+     ]
+    },
+    "west": {
+     "texture": "#clou",
+     "uv": [
+      6.6,
+      0.6,
+      7.0,
+      1.2
+     ]
+    },
+    "up": {
+     "texture": "#clou",
+     "uv": [
+      2.4,
+      6.6,
+      3.0,
+      7.0
+     ]
+    },
+    "down": {
+     "texture": "#clou",
+     "uv": [
+      2.4,
+      6.6,
+      3.0,
+      7.0
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    18.4,
+    24.6,
+    6.6
+   ],
+   "to": [
+    19.0,
+    25.2,
+    7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#clou",
+     "uv": [
+      2.4,
+      6.8,
+      3.0,
+      7.4
+     ]
+    },
+    "south": {
+     "texture": "#clou",
+     "uv": [
+      2.4,
+      6.8,
+      3.0,
+      7.4
+     ]
+    },
+    "east": {
+     "texture": "#clou",
+     "uv": [
+      6.6,
+      6.8,
+      7.0,
+      7.4
+     ]
+    },
+    "west": {
+     "texture": "#clou",
+     "uv": [
+      6.6,
+      6.8,
+      7.0,
+      7.4
+     ]
+    },
+    "up": {
+     "texture": "#clou",
+     "uv": [
+      2.4,
+      6.6,
+      3.0,
+      7.0
+     ]
+    },
+    "down": {
+     "texture": "#clou",
+     "uv": [
+      2.4,
+      6.6,
+      3.0,
+      7.0
+     ]
+    }
+   }
+  }
+ ],
+ "display": {
+  "fixed": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.55,
+    0.55,
+    0.55
+   ]
+  },
+  "ground": {
+   "scale": [
+    0.3,
+    0.3,
+    0.3
+   ]
+  }
+ }
+}

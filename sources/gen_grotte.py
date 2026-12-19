@@ -4,12 +4,16 @@ import sys, os, json, math
 import numpy as np
 from PIL import Image
 import modeles_grotte as mg
+import modeles_oree as mo
 
 A, DP = sys.argv[1], sys.argv[2]
 NS = "wozorfoz"
 F = DP + "/data/wz_nature/function/"
 ADV = DP + "/data/wz_nature/advancement/"
 mg.generer_textures()
+mg.T["panneau"] = mo.panneau_texture()
+for _n, _f in mo.MODELES.items():
+    mg.MODELES["oree_" + _n] = _f
 
 # ------------------------------------------------------------------ resource pack
 os.makedirs(f"{A}/textures/item/grotte", exist_ok=True)
@@ -23,6 +27,8 @@ for n, t in mg.T.items():
 
 
 def chemin(tex):
+    if tex in mo.VANILLA:
+        return mo.VANILLA[tex]
     if tex in mg.EXTERNES:
         return f"{NS}:item/{mg.EXTERNES[tex]}"
     return f"{NS}:item/grotte/{tex}"
@@ -81,6 +87,7 @@ NOMS = {"racines_1": "Racines pendantes (sous la voûte)", "racines_2": "Racines
         "restes_voyageur": "Restes d'un voyageur", "restes_soldat": "Restes d'un soldat",
         "carcasse_suspendue": "Carcasse suspendue (sous la voûte)", "quartier_suspendu": "Quartier de viande suspendu (sous la voûte)",
         "carcasse_repas": "Carcasse entamée (posée d'office devant le wendigo)"}
+NOMS.update({"oree_" + k: v for k, v in mo.NOMS.items()})
 for nom in mg.MODELES:
     im = f"{NS}:grotte_{nom}"
     json.dump({"criteria": {"pose": {"trigger": "minecraft:placed_block", "conditions": {"location": [
@@ -101,7 +108,12 @@ for nom in mg.MODELES:
     tags = '"wz_nat_animal","wz_nat_grotte","wz_nat_neuf"' + (',"wz_nat_balance"' if nom in SUSPENDUS else "")
     h = (f'summon item_display ~0.5 ~0.5 ~0.5 {{Tags:[{tags}],item_display:"fixed",view_range:1.2f{lum},'
          f'item:{{id:"minecraft:paper",count:1,components:{{"minecraft:item_model":"{im}"}}}}}}\n')
-    if nom == "champignons_paroi":
+    if nom.startswith("oree_"):
+        # face au joueur qui la pose (sans arrondi : on peut l'orienter librement)
+        h += ("execute store result score #lacet wz_nat run data get entity @s Rotation[0]\n"
+              "scoreboard players add #lacet wz_nat 180\n"
+              "execute as @e[type=item_display,tag=wz_nat_neuf] store result entity @s Rotation[0] float 1 run scoreboard players get #lacet wz_nat\n")
+    elif nom == "champignons_paroi":
         # dos contre la paroi : tourné vers le joueur, au quart de tour près
         h += ("execute store result score #lacet wz_nat run data get entity @s Rotation[0]\n"
               "scoreboard players add #lacet wz_nat 225\n"
@@ -115,8 +127,13 @@ for nom in mg.MODELES:
     h += "tag @e[type=item_display,tag=wz_nat_neuf] remove wz_nat_neuf\n"
     fn[f"habiller_grotte_{nom}"] = h
 
+fn["oree_objets"] = "".join(
+    f'give @s barrier[item_model="{NS}:grotte_{n}",item_name={{text:"{NOMS[n]}",color:"gold"}}] 4\n' for n in mg.MODELES if n.startswith("oree_")) + (
+    'tellraw @s [{"text":"Orée du chemin interdit : ","color":"gold","bold":true},{"text":"pose la barrière au sol en regardant le chemin (l\'objet te fait face). '
+    'Sentinelle qui avertit : regarde-la de près et /function wz_nature:garde_foret ; seuil (2e avertissement) : /function wz_nature:garde_seuil ; '
+    'présages : /function wz_nature:oree_poser. Enlever : /function wz_nature:retirer.","color":"gray","bold":false}]\n')
 fn["grotte_objets"] = "".join(
-    f'give @s barrier[item_model="{NS}:grotte_{n}",item_name={{text:"{NOMS[n]}",color:"dark_red"}}] 8\n' for n in mg.MODELES) + (
+    f'give @s barrier[item_model="{NS}:grotte_{n}",item_name={{text:"{NOMS[n]}",color:"dark_red"}}] 8\n' for n in mg.MODELES if not n.startswith("oree_")) + (
     'tellraw @s [{"text":"Antre : ","color":"dark_red","bold":true},{"text":"pose la barrière là où va l\'objet (sous la voûte pour les racines et les carcasses, '
     'devant la paroi pour les champignons en console). Griffures : /function wz_nature:griffes — sang : /function wz_nature:sang (en regardant la paroi ou le sol). '
     'Ambiance sonore : /function wz_nature:antre_ambiance_poser. Tourner/enlever : /function wz_nature:tourner, /function wz_nature:retirer ; une marque : /function wz_nature:sceau_retirer.","color":"gray","bold":false}]\n')
