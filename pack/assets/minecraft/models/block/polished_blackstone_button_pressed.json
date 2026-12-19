@@ -1,9 +1,9 @@
 {
  "textures": {
-  "p": "wozorfoz:item/palette",
-  "particle": "wozorfoz:item/palette",
-  "or_poli": "wozorfoz:item/or_poli",
-  "or_vieux": "wozorfoz:item/or_vieux"
+  "p": "wozorfoz:block/palette",
+  "particle": "wozorfoz:block/palette",
+  "or_poli": "wozorfoz:block/or_poli",
+  "or_vieux": "wozorfoz:block/or_vieux"
  },
  "elements": [
   {

@@ -25,6 +25,9 @@ jobs:
           TETE=$(git ls-remote origin refs/heads/main | cut -f1)
           if [ "$TETE" = "$GITHUB_SHA" ]; then echo "RECENTE=true" >> "$GITHUB_ENV"; else echo "RECENTE=false" >> "$GITHUB_ENV"; fi
 
+      - name: Compatibilité 1.21.11+ / 26.x (atlas des blocs et des objets séparés)
+        run: python3 sources/atlas_26.py pack
+
       - name: Créer le zip
         run: |
           cd pack

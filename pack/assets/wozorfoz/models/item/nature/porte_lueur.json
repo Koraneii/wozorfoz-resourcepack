@@ -1,7 +1,7 @@
 {
  "credit": "Empire Consulaire de Wozorfoz",
  "textures": {
-  "braise": "wozorfoz:item/sanctuaire/braise",
+  "braise": "wozorfoz:block/sanctuaire/braise",
   "particle": "minecraft:block/polished_blackstone_bricks"
  },
  "elements": [

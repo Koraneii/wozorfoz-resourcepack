@@ -2,7 +2,7 @@
  "credit": "Empire Consulaire de Wozorfoz",
  "textures": {
   "clou": "minecraft:block/iron_block",
-  "panneau": "wozorfoz:item/grotte/panneau",
+  "panneau": "wozorfoz:block/grotte/panneau",
   "planche": "minecraft:block/spruce_planks",
   "rondin": "minecraft:block/spruce_log",
   "particle": "minecraft:block/iron_block"

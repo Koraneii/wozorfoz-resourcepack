@@ -1,11 +1,11 @@
 {
  "credit": "Empire Consulaire de Wozorfoz",
  "textures": {
-  "corde": "wozorfoz:item/grotte/corde",
+  "corde": "wozorfoz:block/grotte/corde",
   "pieu": "minecraft:block/stripped_spruce_log",
   "rondin": "minecraft:block/spruce_log",
   "rondin_bout": "minecraft:block/spruce_log_top",
-  "particle": "wozorfoz:item/grotte/corde"
+  "particle": "wozorfoz:block/grotte/corde"
  },
  "elements": [
   {

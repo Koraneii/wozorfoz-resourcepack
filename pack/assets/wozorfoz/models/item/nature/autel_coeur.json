@@ -1,8 +1,8 @@
 {
  "credit": "Empire Consulaire de Wozorfoz",
  "textures": {
-  "braise": "wozorfoz:item/sanctuaire/braise",
-  "sang_vif": "wozorfoz:item/sanctuaire/sang_vif",
+  "braise": "wozorfoz:block/sanctuaire/braise",
+  "sang_vif": "wozorfoz:block/sanctuaire/sang_vif",
   "particle": "minecraft:block/blackstone"
  },
  "elements": [

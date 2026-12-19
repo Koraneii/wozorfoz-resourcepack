@@ -1,7 +1,7 @@
 {
  "credit": "Empire Consulaire de Wozorfoz",
  "textures": {
-  "sceau_encre": "wozorfoz:item/nature/sceau_encre_1_4",
+  "sceau_encre": "wozorfoz:block/nature/sceau_encre_1_4",
   "pierre_dessus": "minecraft:block/blackstone_top",
   "pierre_nue": "minecraft:block/blackstone",
   "particle": "minecraft:block/blackstone"
