@@ -364,7 +364,7 @@ def generer_textures():
         T[f"griffes_{v}"] = griffes(300 + v)
         T[f"sang_sol_{v}"] = sang_eclaboussure(330 + v, sol=True)
     T["sang_mur_1"] = sang_trainee(311)
-    T["sang_mur_2"] = sang_main(312)
+    T["sang_mur_2"] = sang_eclaboussure(314)
     T["sang_mur_3"] = sang_eclaboussure(313)
     T["flaque"] = sang_eclaboussure(340, sol=True)
     # émission (labPBR, alpha du _s) : les champignons luisent faiblement
