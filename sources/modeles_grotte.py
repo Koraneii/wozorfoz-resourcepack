@@ -367,6 +367,8 @@ def generer_textures():
     T["sang_mur_2"] = sang_eclaboussure(314)
     T["sang_mur_3"] = sang_eclaboussure(313)
     T["flaque"] = sang_eclaboussure(340, sol=True)
+    T["inscription_gravee"] = inscription(False)
+    T["inscription_sang"] = inscription(True)
     # émission (labPBR, alpha du _s) : les champignons luisent faiblement
     EMI.update({"chapeau": 120, "lamelles": 80, "pied": 45, "mycelium": 60})
 
@@ -634,4 +636,42 @@ MODELES = {
     "quartier_suspendu": quartier_suspendu,
 }
 MARQUES = ["griffes_1", "griffes_2", "griffes_3", "sang_mur_1", "sang_mur_2", "sang_mur_3",
-           "sang_sol_1", "sang_sol_2", "sang_sol_3"]
+           "sang_sol_1", "sang_sol_2", "sang_sol_3", "inscription_gravee", "inscription_sang"]
+
+
+def inscription(sang=False, g=401):
+    """« NE COURS PAS » gravé à la pierre (ou tracé au doigt dans le sang) par une victime."""
+    from PIL import ImageFont
+    r = np.random.default_rng(g)
+    M = N * SS
+    m = Image.new("L", (M, M), 0)
+    police = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", int(M * 0.145))
+    for ligne, y in (("NE COURS", 0.28), ("PAS", 0.5)):
+        larg = sum(police.getbbox(c)[2] for c in ligne) * 1.05
+        x = (M - larg) / 2
+        for c in ligne:
+            w = police.getbbox(c)[2]
+            if c != " ":
+                L = Image.new("L", (int(M * 0.3), int(M * 0.3)), 0)
+                ImageDraw.Draw(L).text((M * 0.04, 0), c, fill=255, font=police)
+                L = L.rotate(r.normal(0, 7), resample=Image.BICUBIC)
+                m.paste(255, (int(x + r.normal(0, M * 0.008)), int(M * y + r.normal(0, M * 0.012))), L)
+            x += w * 1.05
+    if sang:
+        d = ImageDraw.Draw(m)
+        ys, xs = np.nonzero(np.array(m) > 128)
+        for _ in range(7):                                     # coulures, depuis le bas des lettres
+            i = r.integers(0, len(xs))
+            x = xs[i]
+            col = ys[xs == x]
+            y0 = col.max() if (col := ys[(xs == x) & (ys > ys[i] - M * 0.12) & (ys < ys[i] + M * 0.15)]).size else ys[i]
+            d.line([(x, y0), (x, y0 + r.uniform(M * 0.06, M * 0.2))], fill=255, width=int(M * 0.014))
+        return _vers_rgba(m, (94, 10, 10), g=g)
+    a_f = np.array(m.resize((N, N), Image.LANCZOS), float) / 255
+    bord = np.array(m.filter(ImageFilter.MaxFilter(9)).resize((N, N), Image.LANCZOS), float) / 255
+    out = np.zeros((N, N, 4), np.uint8)
+    rb = np.random.default_rng(g + 1).random((N, N))
+    out[bord > 0.35] = (150, 142, 128, 255)
+    out[(bord > 0.35) & (rb < 0.25)] = (178, 170, 154, 255)
+    out[a_f > 0.45] = (20, 16, 14, 255)
+    return out

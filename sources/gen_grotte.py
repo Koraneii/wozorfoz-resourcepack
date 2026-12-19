@@ -168,7 +168,32 @@ mh += ("execute if score #genre wz_nat matches 3 store result score #t wz_nat ru
        "execute unless score #py wz_nat matches 1.. store result entity @s transformation.left_rotation[2] float 0.001 run random value -120..120\n"
        "execute if score #py wz_nat matches 1.. store result entity @s transformation.left_rotation[2] float 0.001 run random value -700..700\n"
        "data modify entity @s transformation.left_rotation[3] set value 1f\n")
+mh = mh.replace("tag @s add wz_nat_marque\n", "tag @s add wz_nat_marque\n"
+                "execute if score #genre wz_nat matches 5.. run return run function wz_nature:inscription_habiller\n", 1)
 fn["marque_habiller"] = mh
+fn["inscription_habiller"] = (
+    'execute if score #genre wz_nat matches 5 run item replace entity @s contents with paper[item_model="wozorfoz:grotte_inscription_gravee"]\n'
+    'execute if score #genre wz_nat matches 6 run item replace entity @s contents with paper[item_model="wozorfoz:grotte_inscription_sang"]\n'
+    "data merge entity @s {transformation:{scale:[1.15f,1.15f,1.15f]}}\n"
+    "execute store result entity @s transformation.left_rotation[2] float 0.001 run random value -60..60\n"
+    "data modify entity @s transformation.left_rotation[3] set value 1f\n")
+for nom, g, quoi in (("inscription", 5, "gravé dans la pierre"), ("inscription_sang", 6, "tracé au sang")):
+    fn[nom] = (f"# « NE COURS PAS », {quoi} par une ancienne victime, sur la paroi que tu regardes\n"
+               f"tag @s add wz_nat_traceur\nscoreboard players set #ray wz_nat 0\nscoreboard players set #genre wz_nat {g}\n"
+               "execute anchored eyes positioned ^ ^ ^ run function wz_nature:sceau_rayon\ntag @s remove wz_nat_traceur\n")
+
+# ------------------------------------------------------------------ prévenir le prisonnier : ne pas courir
+fn["antre_avertir"] = (
+    "# (prisonnier, 4 s après son réveil) une voix éteinte lui souffle la règle\n"
+    "title @s times 10 70 30\n"
+    'title @s subtitle {"text":"« Ne cours pas… Il dort, mais il entend tout. »","color":"dark_red","italic":true}\n'
+    'title @s title {"text":""}\n'
+    "playsound minecraft:entity.vex.ambient player @s ~ ~ ~ 0.5 0.5\n")
+fn["antre_bruit_signal"] = (
+    "# (prisonnier qui fait du bruit) pas qui résonnent, cœur qui cogne\n"
+    'execute if score @s wz_nat_course matches 1.. run title @s actionbar {"text":"Tes pas résonnent dans l\'antre… ne cours pas.","color":"dark_red","italic":true}\n'
+    'execute if score @s wz_nat_saut matches 1.. run title @s actionbar {"text":"Le bruit roule sous la voûte…","color":"dark_red","italic":true}\n'
+    "execute if score @s wz_nat_bruit matches 35.. if predicate {condition:\"minecraft:random_chance\",chance:0.35} run playsound minecraft:entity.warden.heartbeat player @s ~ ~ ~ 0.7 1.3\n")
 
 # ------------------------------------------------------------------ ambiance sonore de l'antre
 fn["antre_ambiance_poser"] = ("# Pose un point d'ambiance de l'antre ici (gouttes, os, souffle, grattements) ; il s'entend à ~20 blocs\n"
@@ -218,6 +243,10 @@ rep("boucle", "execute as @e[type=marker,tag=wz_nat_antre_souffle]",
     "execute as @e[type=item_display,tag=wz_nat_balance] at @s if entity @a[distance=..32] run function wz_nature:balance\n"
     "execute as @e[type=marker,tag=wz_nat_amb_antre] at @s if entity @a[distance=..24] run function wz_nature:antre_ambiance_point\n"
     "execute as @e[type=marker,tag=wz_nat_antre_souffle]")
+rep("antre_tenir", "scoreboard players add @s wz_nat_at 1\n",
+    "scoreboard players add @s wz_nat_at 1\n"
+    "execute if score @s wz_nat_at matches 16 run function wz_nature:antre_avertir\n"
+    "function wz_nature:antre_bruit_signal\n")
 rep("load", "# antre du wendigo\n", "# antre du wendigo\nscoreboard objectives add wz_nat_bp dummy\nscoreboard players set #90 wz_nat 90\n")
 rep("antre_montrer", "tellraw @s {\"text\":\"Antre : vert",
     "execute as @e[type=marker,tag=wz_nat_amb_antre] at @s run particle minecraft:dust{color:[1.0,0.55,0.1],scale:2} ~ ~0.5 ~ 0.2 0.4 0.2 0 20 force @a\n"
