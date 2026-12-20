@@ -116,12 +116,25 @@ def tex_bois(n=16):
     return _png(np.stack([110 * v, 78 * v, 50 * v], -1))
 
 
+def tex_lampe(n=16):
+    y, x = np.mgrid[0:n, 0:n] + 0.5
+    r = np.hypot(x - n / 2, y - n / 2) / (n / 2)
+    c = np.zeros((n, n, 3))
+    c[:] = (60, 52, 40)
+    verre = r < 0.95
+    k = (1 - 0.55 * r[verre])[:, None]
+    c[verre] = np.array([255, 236, 190]) * k + np.array([20, 16, 8])
+    c[(r < 0.95) & (r > 0.86)] = (150, 140, 120)                  # anneaux de la lentille de Fresnel
+    c[(r < 0.6) & (r > 0.54)] = (230, 214, 172)
+    return _png(c)
+
+
 TEXTURES = {
     "noir": tex_noir, "metal": tex_metal, "alu": tex_alu, "grille": tex_grille, "woofer": tex_woofer,
     "lentille": tex_lentille, "leds": tex_leds, "ecran": tex_ecran, "or": tex_or, "rouge": tex_rouge,
-    "bois": tex_bois,
+    "bois": tex_bois, "lampe": tex_lampe,
 }
-PLEINE = {"woofer", "lentille", "ecran", "leds"}  # textures posées entières sur la face
+PLEINE = {"woofer", "lentille", "ecran", "leds", "lampe"}  # textures posées entières sur la face
 
 # ============================================================== géométrie
 
@@ -433,6 +446,86 @@ def m_poutre_angle():
     box([-3, yc - 3, -3], [3, yc + 3, 3], "metal")
 
 
+# ---------------------------------------------------------------- projecteurs d'éclairage (optique séparée)
+# Chaque projecteur a deux modèles : le corps, et son optique seule, posée au même endroit. WzEclairage
+# rend l'optique lumineuse quand le projecteur est allumé.
+
+ROT_PROJ = (-22.5, "x", (0, 7, 0))     # posé : vers le haut ; suspendu (retourné) : vers le bas
+
+
+def _lyre_fixation(largeur, haut):
+    box([-largeur, 0, -3], [largeur, 1, 3], "metal")
+    box([-largeur - 0.6, 1, -0.6], [-largeur, haut, 0.6], "metal")
+    box([largeur, 1, -0.6], [largeur + 0.6, haut, 0.6], "metal")
+
+
+def m_wash():
+    """Projecteur wash à lentille de Fresnel, avec ses volets (coupe-flux)."""
+    _lyre_fixation(5.2, 9)
+    box([-4.8, 2.5, -5], [4.8, 11.5, 4.5], "noir", rot=ROT_PROJ)
+    box([-5.2, 2.2, 4.5], [5.2, 11.8, 5.2], "noir", rot=ROT_PROJ, faces=("north", "east", "west", "up", "down"))
+    box([-4.6, 11.8, 5.0], [4.6, 12.1, 8.5], "metal", rot=ROT_PROJ)        # volets
+    box([-4.6, 1.9, 5.0], [4.6, 2.2, 8.5], "metal", rot=ROT_PROJ)
+    box([-5.5, 2.6, 5.0], [-5.2, 11.4, 8.5], "metal", rot=ROT_PROJ)
+    box([5.2, 2.6, 5.0], [5.5, 11.4, 8.5], "metal", rot=ROT_PROJ)
+    box([-2, 11.5, -3], [2, 12.5, 1], "metal", rot=ROT_PROJ)               # poignée
+
+
+def m_wash_optique():
+    box([-4.3, 2.9, 4.5], [4.3, 11.1, 5.0], "lampe", rot=ROT_PROJ, faces=("south",))
+
+
+def m_decoupe():
+    """Découpe : long fût, couteaux de cadrage sur le dessus et les côtés, lampe à l'arrière."""
+    _lyre_fixation(3.8, 8.5)
+    box([-3, 4, -9], [3, 10, 7], "noir", rot=ROT_PROJ)
+    box([-2.4, 4.6, 7], [2.4, 9.4, 10.5], "noir", rot=ROT_PROJ)
+    box([-3.6, 3.4, -12.5], [3.6, 10.6, -9], "noir", rot=ROT_PROJ, avant="grille")
+    for (a, b) in (([-0.5, 10, -2], [0.5, 11.6, -1]), ([-0.5, 2.4, -2], [0.5, 4, -1]),
+                   ([-4.6, 6.5, -2], [-3, 7.5, -1]), ([3, 6.5, -2], [4.6, 7.5, -1])):
+        box(a, b, "metal", rot=ROT_PROJ)
+
+
+def m_decoupe_optique():
+    box([-2, 5, 10.5], [2, 9, 10.8], "lampe", rot=ROT_PROJ, faces=("south",))
+
+
+def m_blinder():
+    """Blinder 4 lampes, tourné vers le public."""
+    box([-6, 0, -3], [6, 1, 3], "metal")
+    box([-8.6, 1, -0.6], [-8, 7, 0.6], "metal")
+    box([8, 1, -0.6], [8.6, 7, 0.6], "metal")
+    box([-8, 2, -1.5], [8, 12.5, 1.5], "noir")
+    for x in (-4, 4):
+        for y in (4.6, 9.9):
+            box([x - 2.4, y - 2.4, 1.5], [x + 2.4, y + 2.4, 2.5], "metal", faces=("north", "east", "west", "up", "down"))
+
+
+def m_blinder_optique():
+    for x in (-4, 4):
+        for y in (4.6, 9.9):
+            box([x - 2, y - 2, 1.5], [x + 2, y + 2, 2.0], "lampe", faces=("south",))
+
+
+def m_poursuite():
+    """Poursuite sur trépied : long corps orientable, poignées à l'arrière."""
+    box([-0.7, 0, -0.7], [0.7, 15, 0.7], "metal")
+    for (axe, ang, dx, dz) in (("x", 22.5, 0, 1), ("x", -22.5, 0, -1), ("z", 22.5, -1, 0)):
+        box([-0.4 + dx * 2.2, 0, -0.4 + dz * 2.2], [0.4 + dx * 2.2, 9, 0.4 + dz * 2.2], "metal",
+            rot=(ang, axe, (dx * 2.2, 9, dz * 2.2)))
+    box([-1.5, 14, -1.5], [1.5, 15.5, 1.5], "noir")
+    box([-3, 15.5, -12], [3, 21.5, 10], "noir")
+    box([-2.6, 15.9, 10], [2.6, 21.1, 13.5], "noir")
+    box([-3.4, 15.2, -6], [3.4, 15.6, 6], "metal")
+    box([-4.5, 17, -12.5], [-3, 18, -8], "metal")
+    box([3, 17, -12.5], [4.5, 18, -8], "metal")
+    box([-1, 21.5, -2], [1, 23, 4], "noir")                                # viseur
+
+
+def m_poursuite_optique():
+    box([-2.2, 16.3, 13.5], [2.2, 20.7, 13.8], "lampe", faces=("south",))
+
+
 # ============================================================== catalogue
 
 # nom : (fonction, libellé, suspendu ?, conseil de pose)
@@ -454,9 +547,16 @@ CATALOGUE = {
     "poutre_8": (m_poutre_8, "Poutre alu (8 blocs)", False, "au départ du tronçon : elle part vers l'avant sur 8 blocs"),
     "poutre_verticale": (m_poutre_verticale, "Pied de poutre (1 bloc vertical)", False, "en colonne, un par bloc"),
     "poutre_angle": (m_poutre_angle, "Cube d'angle de poutre", False, "aux jonctions et aux coins"),
+    "wash": (m_wash, "Projecteur wash (Fresnel)", False, "au sol ou sur la poutre, face à ce qu'il éclaire"),
+    "decoupe": (m_decoupe, "Découpe", False, "au sol ou sur la poutre, face à ce qu'elle éclaire"),
+    "blinder": (m_blinder, "Blinder 4 lampes", False, "face au public, au sol ou sur la poutre"),
+    "poursuite": (m_poursuite, "Poursuite sur trépied", False, "au sol (régie ou tour), face à la scène"),
 }
 # modèles annexes (posés automatiquement avec leur objet)
-ANNEXES = {"lyre_tete": m_lyre_tete}
+ANNEXES = {"lyre_tete": m_lyre_tete, "optique_wash": m_wash_optique, "optique_decoupe": m_decoupe_optique,
+           "optique_blinder": m_blinder_optique, "optique_poursuite": m_poursuite_optique}
+OPTIQUES = {"wash": "optique_wash", "decoupe": "optique_decoupe", "blinder": "optique_blinder",
+            "poursuite": "optique_poursuite"}
 SUSPENDUES = {"lyre_socle": "lyre_suspendue", "par_led": "par_suspendu"}  # variantes retournées
 
 
@@ -658,6 +758,9 @@ def main():
     modeles["lyre_suspendue"] = miroir_y(modeles["lyre_socle"], 8)
     modeles["lyre_tete_suspendue"] = miroir_y(modeles["lyre_tete"], 8)
     modeles["par_suspendu"] = miroir_y(modeles["par_led"], 8)
+    for nom in ("wash", "decoupe", "blinder"):
+        modeles[f"{nom}_suspendu"] = miroir_y(modeles[nom], 8)
+        modeles[f"optique_{nom}_suspendu"] = miroir_y(modeles[f"optique_{nom}"], 8)
 
     echelles = {}
     for nom, els in modeles.items():
@@ -670,7 +773,14 @@ def main():
         parties = [(nom, [], 0.0)]
         if nom == "lyre_socle":
             parties.append(("lyre_tete", ["wz_sc_partie", "wz_sc_lyre_tete"], 0.125))
+        if nom in OPTIQUES:
+            parties.append((OPTIQUES[nom], ["wz_sc_partie", "wz_sc_optique"], 0.0))
         objets[nom] = (lib, conseil, parties)
+    for nom, lib in (("wash", "Projecteur wash (suspendu)"), ("decoupe", "Découpe (suspendue)"),
+                     ("blinder", "Blinder 4 lampes (suspendu)")):
+        objets[f"{nom}_suspendu"] = (lib, "barrière SOUS la poutre, face à ce qu'il éclaire",
+                                     [(f"{nom}_suspendu", [], 0.0),
+                                      (f"optique_{nom}_suspendu", ["wz_sc_partie", "wz_sc_optique"], 0.0)])
     objets["lyre_suspendue"] = ("Lyre asservie (suspendue)", "barrière SOUS la poutre, face au public",
                                 [("lyre_suspendue", [], 0.0),
                                  ("lyre_tete_suspendue", ["wz_sc_partie", "wz_sc_lyre_tete"], -0.125)])

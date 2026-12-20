@@ -22,6 +22,8 @@ Resource pack serveur (Minecraft Java 1.21.9) : objets cérémoniels et uniforme
 
 ![Aperçu des poutres](apercu_poutres.png)
 
+![Aperçu des projecteurs d'éclairage](apercu_projecteurs.png)
+
 ## Contenu
 
 | Objet | Modèle | Porté sur |
@@ -37,7 +39,7 @@ Resource pack serveur (Minecraft Java 1.21.9) : objets cérémoniels et uniforme
 | Manteau Consulaire : haut et pans | Texture d'équipement (`wozorfoz:manteau`) : velours ombré, plis, hermine, broderie de l'engrenage dans le dos | Torse, jambes |
 | Uniforme de la Garde : casque, gilet tactique, treillis, bottes | Texture d'équipement (`wozorfoz:uniforme`) : camouflage olive, poches, brassard impérial | Tête, torse, jambes, pieds |
 
-| Matériel de scène du concert : line array (2 × 13 blocs), caisson de basses, retour, lyre asservie (posée ou suspendue, tête séparée pour l'animation), PAR LED (posé ou suspendu), barre LED, machine à fumée, lance-flammes, canon à CO2, flight case, régie DJ, poutre alu (tronçons de 1, 4 et 8 blocs, pied vertical, cube d'angle) | 3D (`wozorfoz:item/scene/…`), posés par le datapack `wz_scene` (généré par `sources/gen_scene.py`) | Affichage + bloc barrière |
+| Matériel de scène du concert : line array (2 × 13 blocs), caisson de basses, retour, lyre asservie (posée ou suspendue, tête séparée pour l'animation), PAR LED (posé ou suspendu), barre LED, machine à fumée, lance-flammes, canon à CO2, flight case, régie DJ, poutre alu (tronçons de 1, 4 et 8 blocs, pied vertical, cube d'angle), projecteurs d'éclairage (wash, découpe, blinder, posés ou suspendus, et poursuite ; optique séparée, allumée par WzEclairage) | 3D (`wozorfoz:item/scene/…`), posés par le datapack `wz_scene` (généré par `sources/gen_scene.py`) | Affichage + bloc barrière |
 
 Le matériel de scène se donne avec `/function wz_scene:objets` (aide : `/function wz_scene:aide`).
 
