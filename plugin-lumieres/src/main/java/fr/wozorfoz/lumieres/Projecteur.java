@@ -1,6 +1,12 @@
 package fr.wozorfoz.lumieres;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.DyedItemColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.inventory.ItemStack;
+import java.util.Map;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.BlockDisplay;
@@ -22,7 +28,7 @@ import java.util.UUID;
  */
 final class Projecteur {
 
-    enum Type { LYRE, PAR, LED }
+    enum Type { LYRE, PAR, LED, NEON }
 
     final String nom;
     String groupe;
@@ -68,6 +74,26 @@ final class Projecteur {
         this.elevation = repos;
     }
 
+    /** Couleur des néons pour chaque teinte (les néons sont teintés par la couleur de teinture de l'objet). */
+    static final Map<Material, Integer> RVB = Map.ofEntries(
+            Map.entry(Material.WHITE_STAINED_GLASS, 0xFFFFFF), Map.entry(Material.RED_STAINED_GLASS, 0xFF2020),
+            Map.entry(Material.ORANGE_STAINED_GLASS, 0xFF8010), Map.entry(Material.YELLOW_STAINED_GLASS, 0xFFE020),
+            Map.entry(Material.LIME_STAINED_GLASS, 0x40FF40), Map.entry(Material.GREEN_STAINED_GLASS, 0x10A020),
+            Map.entry(Material.CYAN_STAINED_GLASS, 0x20E8FF), Map.entry(Material.LIGHT_BLUE_STAINED_GLASS, 0x60B0FF),
+            Map.entry(Material.BLUE_STAINED_GLASS, 0x2848FF), Map.entry(Material.PURPLE_STAINED_GLASS, 0x9a30FF),
+            Map.entry(Material.MAGENTA_STAINED_GLASS, 0xFF30E0), Map.entry(Material.PINK_STAINED_GLASS, 0xFF80C0));
+    static final int NEON_ETEINT = 0x3A3A40;
+
+    /** Néon : teinte du tube et lueur (allumé) ou tube éteint. */
+    void neon(Material m) {
+        if (!(entiteTete() instanceof ItemDisplay d)) return;
+        ItemStack it = d.getItemStack();
+        int rvb = m == null ? NEON_ETEINT : RVB.getOrDefault(m, 0xFFFFFF);
+        it.setData(DataComponentTypes.DYED_COLOR, DyedItemColor.dyedItemColor(Color.fromRGB(rvb)));
+        d.setItemStack(it);
+        d.setBrightness(m == null ? null : new Display.Brightness(15, 15));
+    }
+
     Entity entiteTete() {
         return Bukkit.getEntity(tete);
     }
@@ -83,6 +109,10 @@ final class Projecteur {
 
     /** Couleur affichée un instant (flash) sans changer la couleur choisie. */
     void afficherTemporaire(Material m) {
+        if (type == Type.NEON) {
+            neon(m);
+            return;
+        }
         BlockDisplay b = entiteFaisceau();
         if (b != null) b.setBlock(donnees(m));
     }
@@ -169,6 +199,11 @@ final class Projecteur {
     void allumer(LumieresPlugin plugin) {
         this.plugin = plugin;
         allume = true;
+        if (type == Type.NEON) {
+            visible = true;
+            neon(couleur);
+            return;
+        }
         BlockDisplay b = entiteFaisceau();
         if (b == null) {
             Location o = origine();
@@ -194,6 +229,7 @@ final class Projecteur {
 
     void eteindre() {
         allume = false;
+        if (type == Type.NEON) neon(null);
         BlockDisplay b = entiteFaisceau();
         if (b != null) b.remove();
         faisceau = null;
@@ -209,6 +245,10 @@ final class Projecteur {
 
     void changerCouleur(Material m) {
         couleur = m;
+        if (type == Type.NEON) {
+            if (allume && visible) neon(m);
+            return;
+        }
         BlockDisplay b = entiteFaisceau();
         if (b != null && visible) b.setBlock(donnees(m));
     }
@@ -219,6 +259,10 @@ final class Projecteur {
      */
     void appliquerVisibilite(LumieresPlugin plugin) {
         this.plugin = plugin;
+        if (type == Type.NEON) {
+            neon(visible ? couleur : null);
+            return;
+        }
         BlockDisplay b = entiteFaisceau();
         if (b != null) b.setBlock(visible ? donnees(couleur) : Bukkit.createBlockData(Material.AIR));
     }

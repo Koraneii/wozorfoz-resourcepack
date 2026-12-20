@@ -1,0 +1,12 @@
+{
+ "model": {
+  "type": "minecraft:model",
+  "model": "wozorfoz:item/scene/dj_booth_facade",
+  "tints": [
+   {
+    "type": "minecraft:dye",
+    "default": 3816000
+   }
+  ]
+ }
+}

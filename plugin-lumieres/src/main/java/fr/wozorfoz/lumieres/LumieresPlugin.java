@@ -153,11 +153,20 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                     }
                     case "arcenciel" -> p.changerCouleur(ARC.get(Math.floorMod(e.etape + i * e.decalage, ARC.size())));
                     case "alterner" -> p.changerCouleur(((i + e.etape) % 2 == 0) ? e.c1 : e.c2);
+                    case "remplir" -> {
+                        // s'allument un à un, dans l'ordre, et restent allumés
+                        boolean dedans = i <= e.etape;
+                        if (p.visible != dedans) {
+                            p.visible = dedans;
+                            p.appliquerVisibilite(this);
+                        }
+                    }
                     default -> { }
                 }
             }
             e.etape++;
         }
+        effets.removeIf(e -> e.type.equals("remplir") && e.etape >= e.membres.size());
         for (Projecteur p : projecteurs.values()) {
             if (p.finFlash > 0 && tick >= p.finFlash) {
                 p.finFlash = 0;
@@ -167,7 +176,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         // faisceaux perdus (tronçon de monde déchargé puis rechargé) : une vérification toutes les 2 s
         if (tick % 40 == 0) {
             for (Projecteur p : projecteurs.values()) {
-                if (p.allume && p.entiteFaisceau() == null && p.entiteTete() != null) {
+                if (p.allume && p.type != Projecteur.Type.NEON && p.entiteFaisceau() == null && p.entiteTete() != null) {
                     p.faisceau = null;
                     p.allumer(this);
                     p.orienter(p.pan, p.elevation, 0);
@@ -325,7 +334,8 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         double meilleur = 9;
         for (Entity e : visee.getWorld().getNearbyEntities(visee, 2.5, 2.5, 2.5, en -> en instanceof ItemDisplay)) {
             String m = modele(e);
-            if (!(m.startsWith("lyre_tete") || m.equals("par_led") || m.equals("par_suspendu") || m.equals("barre_led"))) continue;
+            if (!(m.startsWith("lyre_tete") || m.equals("par_led") || m.equals("par_suspendu") || m.equals("barre_led")
+                    || m.startsWith("neon_") || m.equals("dj_booth_facade"))) continue;
             if (dejaPris(e.getUniqueId())) continue;
             double d = e.getLocation().distanceSquared(visee);
             if (d < meilleur) {
@@ -334,12 +344,13 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
             }
         }
         if (choix == null) {
-            j.sendMessage("§cAucune lyre, PAR ou barre LED libre près du bloc visé (posés avec /function wz_scene:objets).");
+            j.sendMessage("§cAucune lyre, PAR, barre LED ou néon libre près du bloc visé (posés avec /function wz_scene:objets).");
             return;
         }
         String m = modele(choix);
         Projecteur.Type type = m.startsWith("lyre_tete") ? Projecteur.Type.LYRE
-                : m.equals("barre_led") ? Projecteur.Type.LED : Projecteur.Type.PAR;
+                : m.equals("barre_led") ? Projecteur.Type.LED
+                : (m.startsWith("neon_") || m.equals("dj_booth_facade")) ? Projecteur.Type.NEON : Projecteur.Type.PAR;
         float repos = m.contains("suspend") ? -22.5f : 22.5f;
         UUID socle = null;
         if (type == Projecteur.Type.LYRE) {
@@ -520,7 +531,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 retirerDesEffets(l);
                 l.forEach(Projecteur::eteindre);
             }
-            case "chenillard", "arcenciel", "alterner" -> {
+            case "chenillard", "arcenciel", "alterner", "remplir" -> {
                 Effet e = new Effet();
                 e.type = sous;
                 if (sous.equals("alterner")) {
@@ -535,7 +546,8 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                     e.pas = Math.max(1, t.intValue());
                 } else {
                     if (a.length < 3) {
-                        s.sendMessage(sous.equals("chenillard")
+                        s.sendMessage(sous.equals("remplir") ? "§c/lumiere remplir <cible> <ticks_par_pas> §7(s'allument un à un de gauche à droite, vu du public)"
+                                : sous.equals("chenillard")
                                 ? "§c/lumiere chenillard <cible> <ticks_par_pas> [nombre_allumés]"
                                 : "§c/lumiere arcenciel <cible> <ticks_par_pas> [écart_entre_voisins]");
                         return;
@@ -554,6 +566,10 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                     if (!p.allume) {
                         p.allumer(this);
                         p.orienter(p.pan, p.elevation, 0);
+                    }
+                    if (sous.equals("remplir")) {
+                        p.visible = false;
+                        p.appliquerVisibilite(this);
                     }
                 }
                 effets.add(e);
@@ -743,6 +759,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
             case LYRE -> "Lyre";
             case PAR -> "PAR";
             case LED -> "Barre LED";
+            case NEON -> "Néon";
         };
     }
 
@@ -784,6 +801,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         s.sendMessage("§e/lumiere longueur <cible> <blocs> §7: longueur des faisceaux (0 = config.yml)");
         s.sendMessage("§e/lumiere incliner <cible> <inclinaison> [pan] [ticks] §7: règle les PAR (-90 = sol, 0 = horizontal ; posés à ±22,5)");
         s.sendMessage("§e/lumiere chenillard <cible> <ticks> [nb] §7| §earcenciel <cible> <ticks> [écart] §7| §ealterner <cible> <c1> <c2> <ticks> §7| §eflash <cible> [ticks]");
+        s.sendMessage("§e/lumiere remplir <cible> <ticks> §7: les néons (ou projecteurs) s'allument un à un de gauche à droite (vu du public) et restent allumés");
         s.sendMessage("§e/lumiere liste §7| §eretirer <nom> §7| §egroupe <cible> <groupe>");
         s.sendMessage("§7Couleurs : " + String.join(", ", COULEURS.keySet()));
     }
@@ -793,7 +811,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         List<String> c = new ArrayList<>();
         if (a.length == 1) {
             c.addAll(List.of("aide", "ajouter", "retirer", "groupe", "liste", "scene", "allumer", "eteindre", "couleur", "viser", "eventail",
-                    "pointer", "balayage", "strobe", "stop", "repos", "longueur", "incliner", "chenillard", "arcenciel", "alterner", "flash"));
+                    "pointer", "balayage", "strobe", "stop", "repos", "longueur", "incliner", "chenillard", "remplir", "arcenciel", "alterner", "flash"));
         } else if (a.length == 2 && !a[0].equalsIgnoreCase("ajouter") && !a[0].equalsIgnoreCase("liste")
                 && !a[0].equalsIgnoreCase("scene")) {
             TreeSet<String> n = new TreeSet<>(projecteurs.keySet());

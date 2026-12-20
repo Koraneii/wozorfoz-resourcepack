@@ -129,12 +129,29 @@ def tex_lampe(n=16):
     return _png(c)
 
 
+def tex_neon(n=16):
+    """Tube de néon : cœur clair et bords plus sombres (blanc, teinté par la couleur de l'objet)."""
+    y, x = np.mgrid[0:n, 0:n] + 0.5
+    d = np.minimum(np.abs(y - n / 2) / (n / 2), 1)
+    v = 255 - 70 * d ** 2
+    return _png(np.stack([v, v, v], -1))
+
+
+def tex_panneau_led(n=16):
+    """Panneau de LED (façade du DJ booth) : points blancs sur fond sombre, teinté par la couleur."""
+    y, x = np.mgrid[0:n, 0:n]
+    c = np.full((n, n), 36.0)
+    c[((x % 2) == 0) & ((y % 2) == 0)] = 255
+    return _png(np.stack([c, c, c], -1))
+
+
 TEXTURES = {
     "noir": tex_noir, "metal": tex_metal, "alu": tex_alu, "grille": tex_grille, "woofer": tex_woofer,
     "lentille": tex_lentille, "leds": tex_leds, "ecran": tex_ecran, "or": tex_or, "rouge": tex_rouge,
-    "bois": tex_bois, "lampe": tex_lampe,
+    "bois": tex_bois, "lampe": tex_lampe, "neon": tex_neon, "panneau_led": tex_panneau_led,
 }
-PLEINE = {"woofer", "lentille", "ecran", "leds", "lampe"}  # textures posées entières sur la face
+PLEINE = {"woofer", "lentille", "ecran", "leds", "lampe"}
+TEINTE = {"neon", "panneau_led"}   # textures teintées par la couleur de teinture de l'objet (néons pilotés par WzLumieres)  # textures posées entières sur la face
 
 # ============================================================== géométrie
 
@@ -171,6 +188,8 @@ def box(f, t, tex, rot=None, avant=None, faces=FACES):
         tx = avant if (avant and k == "south") else tex
         d = {"texture": "#" + tx}
         d["uv"] = [0, 0, 16, 16] if tx in PLEINE else _uv(f, t, k)
+        if tx in TEINTE:
+            d["tintindex"] = 0
         fs[k] = d
     e = {"from": list(map(float, f)), "to": list(map(float, t)), "faces": fs}
     if rot:
@@ -526,6 +545,88 @@ def m_poursuite_optique():
     box([-2.2, 16.3, 13.5], [2.2, 20.7, 13.8], "lampe", faces=("south",))
 
 
+# ---------------------------------------------------------------- néons et DJ booth (teintés par WzLumieres)
+
+# lettres en néon : traits (x0, y0, x1, y1) sur une hauteur de capitale de 32, en pixels réels de la lettre.
+# Les traits sont droits ou inclinés de 22,5° ou 45° (angles permis par les modèles Minecraft).
+T22 = 32 * math.tan(math.radians(22.5))
+LETTRES = {
+    "i": [(0, 0, 0, 32)],
+    "x": [(0, 0, T22, 32), (T22, 0, 0, 32)],
+    "w": [(0, 32, 0, 0), (0, 0, 12, 12), (12, 12, 24, 0), (24, 0, 24, 32)],
+    "o": [(5, 0, 15, 0), (15, 0, 20, 5), (20, 5, 20, 27), (20, 27, 15, 32), (15, 32, 5, 32), (5, 32, 0, 27),
+          (0, 27, 0, 5), (0, 5, 5, 0)],
+    "z": [(0, 32, 20, 32), (20, 32, 20 - T22, 0), (0, 0, 20, 0)],
+    "r": [(0, 0, 0, 32), (0, 32, 12, 32), (12, 32, 16, 28), (16, 28, 16, 21), (16, 21, 12, 17), (12, 17, 0, 17),
+          (9, 17, 9 + 17 * math.tan(math.radians(22.5)), 0)],
+    "f": [(0, 0, 0, 32), (0, 32, 16, 32), (0, 17, 12, 17)],
+}
+LETTRES["o_circ"] = LETTRES["o"] + [(5, 35, 10, 40), (10, 40, 15, 35)]
+
+
+def tube(x0, y0, x1, y1, e, z0, z1):
+    """Tube de néon d'épaisseur e entre deux points du plan de la lettre (face avant vers +z)."""
+    dx, dy = x1 - x0, y1 - y0
+    L = math.hypot(dx, dy)
+    mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+    a = math.degrees(math.atan2(dy, dx)) - 90
+    while a > 90:
+        a -= 180
+    while a <= -90:
+        a += 180
+    a = round(a, 3)
+    if abs(a) < 0.01:
+        box([mx - e / 2, my - L / 2 - e / 2, z0], [mx + e / 2, my + L / 2 + e / 2, z1], "neon")
+        return
+    if abs(abs(a) - 90) < 0.01:
+        box([mx - L / 2 - e / 2, my - e / 2, z0], [mx + L / 2 + e / 2, my + e / 2, z1], "neon")
+        return
+    assert min(abs(a - v) for v in (22.5, -22.5, 45, -45)) < 0.01, f"angle {a} impossible"
+    box([mx - e / 2, my - L / 2, z0], [mx + e / 2, my + L / 2, z1], "neon", rot=(a, "z", (mx, my, (z0 + z1) / 2)))
+    for (px, py) in ((x0, y0), (x1, y1)):                                     # raccords aux angles
+        box([px - e / 2, py - e / 2, z0], [px + e / 2, py + e / 2, z1], "neon")
+
+
+def lettre_neon(nom, hauteur_blocs):
+    """Lettre en néon posée sur son bloc : centrée en x, posée sur y = 0, tubes vers l'avant, rails derrière."""
+    k = hauteur_blocs * 16 / 32
+    traits = LETTRES[nom]
+    xs = [v for t in traits for v in (t[0], t[2])]
+    cx = (min(xs) + max(xs)) / 2
+    e = 2.2 * max(1, k / 1.6)
+    for (x0, y0, x1, y1) in traits:
+        tube((x0 - cx) * k, y0 * k + e, (x1 - cx) * k, y1 * k + e, e, 0, e)
+    larg = (max(xs) - min(xs)) * k + e
+    for yy in (0.25, 0.75):                                                    # rails de fixation, noirs
+        y = 32 * k * yy + e
+        box([-larg / 2, y - 0.6, -1.6], [larg / 2, y + 0.6, -0.4], "noir")
+    box([-0.8, 0, -1.6], [0.8, 32 * k * 0.75 + e, -0.4], "noir")              # potelet
+
+
+def m_dj_booth():
+    """DJ booth : meuble de 7 blocs de large, platines et table de mixage dessus (façade LED séparée)."""
+    L, H, P = 56, 18, 14                       # demi-largeur, hauteur, demi-profondeur
+    box([-L, 0, -P], [L, H, P], "noir")
+    box([-L - 0.4, H, -P - 0.4], [L + 0.4, H + 1, P + 0.4], "metal")          # plateau
+    box([-L - 0.4, 0, -P - 0.4], [L + 0.4, 1, P + 0.4], "metal")              # plinthe
+    for x in (-L, L):                                                          # montants alu des côtés
+        box([x - 0.6, 0, P - 0.6], [x + 0.6, H, P + 0.6], "alu")
+    for x in (-19, 19):                                                        # platines CDJ
+        box([x - 7, H + 1, -9], [x + 7, H + 3, 9], "noir")
+        box([x - 5, H + 3, -2], [x + 5, H + 3.3, 8], "woofer", faces=("up",))
+        box([x - 6, H + 3, -8], [x + 6, H + 4, -4], "noir")
+        box([x - 5.5, H + 3.5, -7.5], [x + 5.5, H + 4.1, -4.5], "ecran", faces=("south", "up"))
+    box([-8, H + 1, -9], [8, H + 4, 9], "noir")                                # table de mixage
+    box([-7, H + 4, -8], [7, H + 4.2, 8], "leds", faces=("up",))
+    box([28, H + 1, -12], [44, H + 2, 0], "alu", rot=(-22.5, "x", (36, H + 1, -6)))   # ordinateur
+    box([28, H + 2, -12], [44, H + 12, -11.2], "ecran", rot=(-22.5, "x", (36, H + 1, -6)))
+
+
+def m_dj_booth_facade():
+    """Façade LED du DJ booth (teintée et allumée par WzLumieres)."""
+    box([-54, 2, 14], [54, 16, 14.4], "panneau_led", faces=("south",))
+
+
 # ============================================================== catalogue
 
 # nom : (fonction, libellé, suspendu ?, conseil de pose)
@@ -551,9 +652,15 @@ CATALOGUE = {
     "decoupe": (m_decoupe, "Découpe", False, "au sol ou sur la poutre, face à ce qu'elle éclaire"),
     "blinder": (m_blinder, "Blinder 4 lampes", False, "face au public, au sol ou sur la poutre"),
     "poursuite": (m_poursuite, "Poursuite sur trépied", False, "au sol (régie ou tour), face à la scène"),
+    "dj_booth": (m_dj_booth, "DJ booth (7 blocs, façade LED)", False, "au centre de l'estrade, face au public : il s'étend sur 3 blocs de chaque côté"),
+}
+NEONS = {   # nom : (lettre, hauteur en blocs, libellé)
+    "neon_w": ("w", 2.5, "Néon W"), "neon_o": ("o", 2.5, "Néon O"), "neon_o_circ": ("o_circ", 2.5, "Néon Ô"),
+    "neon_z": ("z", 2.5, "Néon Z"), "neon_r": ("r", 2.5, "Néon R"), "neon_f": ("f", 2.5, "Néon F"),
+    "neon_grand_i": ("i", 6, "Néon I géant (IX)"), "neon_grand_x": ("x", 6, "Néon X géant (IX)"),
 }
 # modèles annexes (posés automatiquement avec leur objet)
-ANNEXES = {"lyre_tete": m_lyre_tete, "optique_wash": m_wash_optique, "optique_decoupe": m_decoupe_optique,
+ANNEXES = {"lyre_tete": m_lyre_tete, "dj_booth_facade": m_dj_booth_facade, "optique_wash": m_wash_optique, "optique_decoupe": m_decoupe_optique,
            "optique_blinder": m_blinder_optique, "optique_poursuite": m_poursuite_optique}
 OPTIQUES = {"wash": "optique_wash", "decoupe": "optique_decoupe", "blinder": "optique_blinder",
             "poursuite": "optique_poursuite"}
@@ -623,7 +730,10 @@ def exporter(elements, nom):
     with open(f"{ASSETS}/models/item/scene/{nom}.json", "w", encoding="utf-8") as fh:
         json.dump(modele, fh, separators=(",", ":"))
     with open(f"{ASSETS}/items/{nom}.json", "w", encoding="utf-8") as fh:
-        json.dump({"model": {"type": "minecraft:model", "model": f"{NS}:item/scene/{nom}"}}, fh, indent=1)
+        defn = {"type": "minecraft:model", "model": f"{NS}:item/scene/{nom}"}
+        if any(f.get("tintindex") == 0 for e in elements for f in e["faces"].values()):
+            defn["tints"] = [{"type": "minecraft:dye", "default": 0x3A3A40}]   # éteint : tube gris foncé
+        json.dump({"model": defn}, fh, indent=1)
     return modele, s, k
 
 
@@ -754,6 +864,8 @@ def main():
         modeles[nom] = construire(fn)
     for nom, fn in ANNEXES.items():
         modeles[nom] = construire(fn)
+    for nom, (lettre, h, lib) in NEONS.items():
+        modeles[nom] = construire(lambda l=lettre, h=h: lettre_neon(l, h))
     # variantes suspendues : retournées autour du haut du bloc barrière (y = 16)
     modeles["lyre_suspendue"] = miroir_y(modeles["lyre_socle"], 8)
     modeles["lyre_tete_suspendue"] = miroir_y(modeles["lyre_tete"], 8)
@@ -775,7 +887,11 @@ def main():
             parties.append(("lyre_tete", ["wz_sc_partie", "wz_sc_lyre_tete"], 0.125))
         if nom in OPTIQUES:
             parties.append((OPTIQUES[nom], ["wz_sc_partie", "wz_sc_optique"], 0.0))
+        if nom == "dj_booth":
+            parties.append(("dj_booth_facade", ["wz_sc_partie", "wz_sc_neon"], 0.0))
         objets[nom] = (lib, conseil, parties)
+    for nom, (lettre, h, lib) in NEONS.items():
+        objets[nom] = (lib, "face au public ; pose les lettres côte à côte, de gauche à droite", [(nom, ["wz_sc_neon"], 0.0)])
     for nom, lib in (("wash", "Projecteur wash (suspendu)"), ("decoupe", "Découpe (suspendue)"),
                      ("blinder", "Blinder 4 lampes (suspendu)")):
         objets[f"{nom}_suspendu"] = (lib, "barrière SOUS la poutre, face à ce qu'il éclaire",

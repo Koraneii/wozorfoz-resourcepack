@@ -1,0 +1,12 @@
+{
+ "model": {
+  "type": "minecraft:model",
+  "model": "wozorfoz:item/scene/neon_grand_i",
+  "tints": [
+   {
+    "type": "minecraft:dye",
+    "default": 3816000
+   }
+  ]
+ }
+}

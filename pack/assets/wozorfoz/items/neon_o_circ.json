@@ -1,0 +1,12 @@
+{
+ "model": {
+  "type": "minecraft:model",
+  "model": "wozorfoz:item/scene/neon_o_circ",
+  "tints": [
+   {
+    "type": "minecraft:dye",
+    "default": 3816000
+   }
+  ]
+ }
+}

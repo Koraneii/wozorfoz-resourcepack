@@ -33,6 +33,7 @@ Une **cible** est un nom de projecteur, un groupe, `tout`, une **zone** vue du p
 | `/lumiere balayage <cible> <pan_min> <pan_max> <ticks> [décalage] [inclinaison] [miroir]` | Va-et-vient permanent ; `décalage` décale chaque lyre du groupe (effet de vague) ; `miroir` inverse le mouvement des lyres de gauche (symétrie) |
 | `/lumiere strobe <cible> <ticks>` | Clignotement (0 = arrêt), compatible avec un balayage en cours |
 | `/lumiere incliner <cible> <inclinaison> [pan] [ticks]` | Règle l'orientation des PAR, enregistrée : -90 = vers le sol, 0 = horizontal, 90 = vers le ciel ; pan + = vers la droite du PAR. Posés, ils sont à -22,5 (suspendus) ou 22,5 (au sol) |
+| `/lumiere remplir <cible> <ticks>` | Allume un à un, de gauche à droite vu du public, et laisse allumé (lettres WÔZORFÔZ, IX) |
 | `/lumiere longueur <cible> <blocs>` | Longueur des faisceaux, enregistrée par projecteur (0 = valeur de `config.yml`) |
 | `/lumiere chenillard <cible> <ticks> [nb]` | Les projecteurs s'allument à tour de rôle, de gauche à droite (nb allumés en même temps) |
 | `/lumiere arcenciel <cible> <ticks> [écart]` | Les couleurs tournent ; avec un écart, chaque voisin est décalé d'une couleur (vague arc-en-ciel) |
@@ -51,3 +52,9 @@ Les commandes marchent depuis la console : le Séquenceur les appellera par `com
 Longueur et largeur des faisceaux (lyres et PAR), distance d'affichage.
 
 Sans `/lumiere scene`, `viser` et `balayage` comptent le pan depuis chaque projecteur (+ = sa propre droite).
+
+## Néons et façade du DJ booth
+
+Les lettres en néon (`neon_w`, `neon_o`, `neon_o_circ`, `neon_z`, `neon_r`, `neon_f`, `neon_grand_i`, `neon_grand_x`) et la façade LED du DJ booth s'enregistrent comme les autres projecteurs : `/lumiere ajouter <nom> [groupe]` en les visant. Ils n'ont pas de faisceau : le tube (ou la façade) prend la couleur et s'illumine. `allumer`, `eteindre`, `couleur`, `strobe`, `flash`, `chenillard`, `arcenciel`, `alterner` et `remplir` marchent dessus.
+
+Exemple pour WÔZORFÔZ : enregistrer les 8 lettres dans le groupe `wozorfoz`, puis `/lumiere remplir wozorfoz 10` pour les allumer une à une (avec le repère `/lumiere scene` posé, l'ordre suit la lecture de gauche à droite vue du public).
