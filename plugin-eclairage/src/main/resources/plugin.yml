@@ -1,0 +1,14 @@
+name: WzEclairage
+version: '${version}'
+main: fr.wozorfoz.eclairage.EclairagePlugin
+api-version: '1.21'
+description: Éclairage réel de la scène et du public de Wôzorfôz (blocs de lumière), ambiances et fondus
+commands:
+  eclairage:
+    description: Pilote l'éclairage de la scène
+    usage: /eclairage aide
+    permission: wzeclairage.admin
+permissions:
+  wzeclairage.admin:
+    description: Gérer et piloter l'éclairage
+    default: op

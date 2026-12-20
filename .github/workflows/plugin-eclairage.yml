@@ -1,0 +1,35 @@
+name: Compiler le plugin WzEclairage
+
+on:
+  push:
+    branches: [main]
+    paths: ["plugin-eclairage/**", ".github/workflows/plugin-eclairage.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  compiler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Compilation
+        working-directory: plugin-eclairage
+        run: chmod +x gradlew && ./gradlew build --no-daemon
+      - name: Publier le plugin
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: plugin-eclairage
+          name: Plugin WzEclairage (éclairage de scène)
+          make_latest: "false"
+          prerelease: true
+          files: plugin-eclairage/build/libs/*.jar
+          body: |
+            Plugin Paper 1.21.9 : éclairage réel de la scène et du public (blocs de lumière), ambiances et fondus.
+            Télécharger le .jar ci-dessous et le mettre dans le dossier plugins du serveur, puis redémarrer. Pour l'enlever : supprimer le .jar.
+            Mode d'emploi : plugin-eclairage/README.md
