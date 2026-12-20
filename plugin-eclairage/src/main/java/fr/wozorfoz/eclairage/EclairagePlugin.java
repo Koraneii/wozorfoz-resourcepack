@@ -318,10 +318,17 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
             case "sol" -> {
                 Zone z = a.length >= 3 ? zones.get(a[2]) : enAttente.get(j.getUniqueId());
                 if (z == null || !z.estProjecteur()) {
-                    s.sendMessage("§cAucun projecteur en attente. §7/eclairage projecteur sol <nom> pour en déplacer un.");
+                    s.sendMessage(a.length >= 3 ? "§cAucun projecteur « " + a[2] + " »." : "§cAucun projecteur en attente. §7Précise son nom : §e/eclairage projecteur sol <nom>");
                     return;
                 }
-                Block sol = j.getTargetBlockExact(96);
+                // le rayon traverse le verre, les vitres, les barreaux, les barrières et les lumières : on vise le vrai sol
+                var touche = j.getWorld().rayTraceBlocks(j.getEyeLocation(), j.getEyeLocation().getDirection(), 96,
+                        org.bukkit.FluidCollisionMode.NEVER, true, b -> {
+                            String m = b.getType().name();
+                            return !(m.contains("GLASS") || m.equals("IRON_BARS") || m.equals("BARRIER") || m.equals("LIGHT")
+                                    || m.equals("TRIPWIRE") || m.endsWith("CHAIN"));
+                        });
+                Block sol = touche == null ? null : touche.getHitBlock();
                 if (sol == null) {
                     s.sendMessage("§cVise un bloc du sol (96 blocs au plus).");
                     return;
@@ -341,7 +348,7 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
                 z.appliquer(niveau);
                 sauver();
                 s.sendMessage("§aTache de lumière de « " + z.nom + " » : §f" + z.pointsPerso.size() + " §apoints autour de "
-                        + cx + " " + cy + " " + cz + ". §7Essaie §e/eclairage niveau " + z.nom + " 14 20");
+                        + cx + " " + cy + " " + cz + " §7(bloc visé : " + sol.getType().name().toLowerCase(Locale.ROOT) + "). §7Essaie §e/eclairage niveau " + z.nom + " 14 20");
             }
             default -> s.sendMessage("§c/eclairage projecteur ajouter <nom> [rayon] [groupe] §7| §cprojecteur sol [nom]");
         }
