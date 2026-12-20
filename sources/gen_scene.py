@@ -137,6 +137,13 @@ def tex_neon(n=16):
     return _png(np.stack([v, v, v], -1))
 
 
+def tex_tissu(n=16):
+    """Tissu de jupe de scène : molleton noir à plis verticaux."""
+    y, x = np.mgrid[0:n, 0:n]
+    v = 24 + 9 * np.sin(x * 2 * math.pi / 4) + _bruit(n, 1.5, 9)
+    return _png(np.stack([v, v, v + 2], -1))
+
+
 def tex_panneau_led(n=16):
     """Panneau de LED (façade du DJ booth) : points blancs sur fond sombre, teinté par la couleur."""
     y, x = np.mgrid[0:n, 0:n]
@@ -148,7 +155,7 @@ def tex_panneau_led(n=16):
 TEXTURES = {
     "noir": tex_noir, "metal": tex_metal, "alu": tex_alu, "grille": tex_grille, "woofer": tex_woofer,
     "lentille": tex_lentille, "leds": tex_leds, "ecran": tex_ecran, "or": tex_or, "rouge": tex_rouge,
-    "bois": tex_bois, "lampe": tex_lampe, "neon": tex_neon, "panneau_led": tex_panneau_led,
+    "bois": tex_bois, "lampe": tex_lampe, "neon": tex_neon, "panneau_led": tex_panneau_led, "tissu": tex_tissu,
 }
 PLEINE = {"woofer", "lentille", "ecran", "leds", "lampe"}
 TEINTE = {"neon", "panneau_led"}   # textures teintées par la couleur de teinture de l'objet (néons pilotés par WzLumieres)  # textures posées entières sur la face
@@ -593,7 +600,7 @@ def lettre_neon(nom, hauteur_blocs):
     traits = LETTRES[nom]
     xs = [v for t in traits for v in (t[0], t[2])]
     cx = (min(xs) + max(xs)) / 2
-    e = 2.2 * max(1, k / 1.6)
+    e = 3.3 * max(1, k / 1.6)                                                # épaisseur du tube
     for (x0, y0, x1, y1) in traits:
         tube((x0 - cx) * k, y0 * k + e, (x1 - cx) * k, y1 * k + e, e, 0, e)
     larg = (max(xs) - min(xs)) * k + e
@@ -622,6 +629,23 @@ def m_dj_booth():
     box([28, H + 1, -2], [44, H + 1.6, 10], "alu")                             # ordinateur, écran vers le DJ
     box([28, H + 1.6, 10], [44, H + 11.6, 10.8], "noir", avant=None, rot=(22.5, "x", (36, H + 1.6, 10.4)))
     box([28.6, H + 2.2, 9.9], [43.4, H + 11, 10], "ecran", faces=("north",), rot=(22.5, "x", (36, H + 1.6, 10.4)))
+
+
+def _jupe(n):
+    """Jupe de scène de 3 blocs de haut sur n blocs, au bord avant du bloc posé, vers la droite (vue du public)."""
+    for i in range(n):
+        x0 = -8 + 16 * i
+        for j in range(3):                                                     # un panneau de tissu par bloc
+            box([x0, 16 * j, 6.6], [x0 + 16, 16 * (j + 1), 7.4], "tissu")
+    box([-8, 46.6, 6.2], [-8 + 16 * n, 48, 7.8], "metal")                     # rail d'accroche sous le plateau
+
+
+def m_jupe_1():
+    _jupe(1)
+
+
+def m_jupe_4():
+    _jupe(4)
 
 
 def m_dj_booth_facade():
@@ -654,6 +678,10 @@ CATALOGUE = {
     "decoupe": (m_decoupe, "Découpe", False, "au sol ou sur la poutre, face à ce qu'elle éclaire"),
     "blinder": (m_blinder, "Blinder 4 lampes", False, "face au public, au sol ou sur la poutre"),
     "poursuite": (m_poursuite, "Poursuite sur trépied", False, "au sol (régie ou tour), face à la scène"),
+    "jupe_1": (m_jupe_1, "Jupe de scène (1 bloc)", False,
+               "au sol, sous le bord de la scène, en regardant la scène depuis le public : 3 blocs de haut"),
+    "jupe_4": (m_jupe_4, "Jupe de scène (4 blocs)", False,
+               "au sol sous le bord de la scène, sur le bloc le plus à gauche vu du public : elle couvre 4 blocs vers la droite"),
     "dj_booth": (m_dj_booth, "DJ booth (7 blocs, façade LED)", False, "au centre de l'estrade, face au public : il s'étend sur 3 blocs de chaque côté"),
 }
 NEONS = {   # nom : (lettre, hauteur en blocs, libellé)
