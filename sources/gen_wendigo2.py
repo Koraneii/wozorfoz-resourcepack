@@ -80,17 +80,19 @@ fn["w2_creer"] = cr
 
 # essai : devant le joueur, la tête tournée vers lui ; enchaîne les poses toutes les 2 s puis disparaît
 fn["w2_essai"] = ("# (test) wendigo articulé à 4 blocs devant toi, qui enchaîne ses poses (repas, morsure, arrachage, debout, bond)\n"
-                  "kill @e[type=item_display,tag=wz_nat_w2]\n"
+                  "kill @e[type=item_display,tag=wz_nat_w2_libre]\n"
                   "execute rotated ~ 0 positioned ^ ^ ^4 facing entity @s feet rotated ~-90 0 run function wz_nature:w2_creer\n"
+                  "scoreboard players operation #w2_essai wz_nat = #w2 wz_nat\n"
                   "scoreboard players set #w2_pas wz_nat 0\n"
                   "schedule function wz_nature:w2_essai_pas 30t replace\n")
 SEQ = ["repas", "morsure", "arrache", "morsure", "arrache", "repas", "debout", "bond", "debout", "repos"]
-p = "scoreboard players add #w2_pas wz_nat 1\n"
+# #w2 est réécrit à chaque tick par les wendigos pilotés (antre, forêt) : on revise le squelette d'essai
+p = "scoreboard players operation #w2 wz_nat = #w2_essai wz_nat\nscoreboard players add #w2_pas wz_nat 1\n"
 for i, n in enumerate(SEQ, 1):
     dur = 4 if n in ("morsure", "bond") else 10
     p += f"execute if score #w2_pas wz_nat matches {i} run function wz_nature:w2_pose_{n}_{dur}\n"
 p += (f"execute if score #w2_pas wz_nat matches ..{len(SEQ)} run schedule function wz_nature:w2_essai_pas 40t replace\n"
-      f"execute if score #w2_pas wz_nat matches {len(SEQ) + 1}.. run kill @e[type=item_display,tag=wz_nat_w2]\n")
+      f"execute if score #w2_pas wz_nat matches {len(SEQ) + 1}.. run kill @e[type=item_display,tag=wz_nat_w2_libre]\n")
 fn["w2_essai_pas"] = p
 for k, v in fn.items():
     open(F + k + ".mcfunction", "w").write(v)
