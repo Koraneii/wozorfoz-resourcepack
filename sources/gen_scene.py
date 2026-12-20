@@ -611,15 +611,17 @@ def m_dj_booth():
     box([-L - 0.4, 0, -P - 0.4], [L + 0.4, 1, P + 0.4], "metal")              # plinthe
     for x in (-L, L):                                                          # montants alu des côtés
         box([x - 0.6, 0, P - 0.6], [x + 0.6, H, P + 0.6], "alu")
+    # le DJ se tient derrière (-z) : molettes de son côté, écrans tournés vers lui
     for x in (-19, 19):                                                        # platines CDJ
         box([x - 7, H + 1, -9], [x + 7, H + 3, 9], "noir")
-        box([x - 5, H + 3, -2], [x + 5, H + 3.3, 8], "woofer", faces=("up",))
-        box([x - 6, H + 3, -8], [x + 6, H + 4, -4], "noir")
-        box([x - 5.5, H + 3.5, -7.5], [x + 5.5, H + 4.1, -4.5], "ecran", faces=("south", "up"))
+        box([x - 5, H + 3, -8], [x + 5, H + 3.3, 2], "woofer", faces=("up",))
+        box([x - 6, H + 3, 4], [x + 6, H + 4, 8], "noir")
+        box([x - 5.5, H + 3.5, 4.5], [x + 5.5, H + 4.1, 7.5], "ecran", faces=("north", "up"))
     box([-8, H + 1, -9], [8, H + 4, 9], "noir")                                # table de mixage
     box([-7, H + 4, -8], [7, H + 4.2, 8], "leds", faces=("up",))
-    box([28, H + 1, -12], [44, H + 2, 0], "alu", rot=(-22.5, "x", (36, H + 1, -6)))   # ordinateur
-    box([28, H + 2, -12], [44, H + 12, -11.2], "ecran", rot=(-22.5, "x", (36, H + 1, -6)))
+    box([28, H + 1, -2], [44, H + 1.6, 10], "alu")                             # ordinateur, écran vers le DJ
+    box([28, H + 1.6, 10], [44, H + 11.6, 10.8], "noir", avant=None, rot=(22.5, "x", (36, H + 1.6, 10.4)))
+    box([28.6, H + 2.2, 9.9], [43.4, H + 11, 10], "ecran", faces=("north",), rot=(22.5, "x", (36, H + 1.6, 10.4)))
 
 
 def m_dj_booth_facade():
