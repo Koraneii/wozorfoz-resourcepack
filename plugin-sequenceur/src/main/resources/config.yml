@@ -1,0 +1,33 @@
+# WzSéquenceur — réglages généraux
+# Les timelines vont dans plugins/WzSequenceur/timelines/<morceau>.yml (générées par l'éditeur web).
+
+# Décalage global en millisecondes : + = les effets partent plus tard (si la musique arrive en retard chez les joueurs).
+# Réglable en jeu avec /seq offset <ms>.
+offset: 0
+
+# Plafond de commandes exécutées dans un même tick (les suivantes partent au tick d'après).
+max-actions-par-tick: 40
+
+# Commandes lancées par /seq stop (et à l'arrêt du serveur pendant un show) pour remettre la scène à zéro.
+arret:
+  - "enceinte stop tout"
+  - "lumiere eteindre tout"
+  - "eclairage noir 20"
+  - "pyro stop tout"
+
+# Groupes d'actions réutilisables dans les timelines (« groupe: flash-rouge »).
+groupes:
+  flash-rouge:
+    - "lumiere couleur tout rouge"
+    - "lumiere flash tout 4"
+    - "eclairage flash blinders"
+  salve-finale:
+    - "pyro flamme flammes 30"
+    - "pyro co2 co2 30"
+    - "lumiere strobe tout 2"
+
+# Setlists : morceaux enchaînés, avec un temps mort en secondes entre deux.
+setlists:
+  concert-9-ans:
+    morceaux: []
+    pause: 5

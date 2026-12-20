@@ -1,0 +1,18 @@
+name: WzSequenceur
+version: '${version}'
+main: fr.wozorfoz.sequenceur.SequenceurPlugin
+api-version: '1.21'
+description: Séquenceur du concert de Wôzorfôz (musique et effets synchronisés)
+softdepend: [WzLumieres, WzEclairage, WzEcrans, WzPyro]
+commands:
+  seq:
+    description: Pilote le spectacle
+    usage: /seq aide
+    permission: sequenceur.regie
+permissions:
+  sequenceur.regie:
+    description: Lancer, arrêter et régler le spectacle
+    default: op
+  sequenceur.admin:
+    description: Recharger les timelines
+    default: op
