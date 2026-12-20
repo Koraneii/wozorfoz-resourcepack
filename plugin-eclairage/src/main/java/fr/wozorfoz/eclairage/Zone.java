@@ -22,7 +22,7 @@ final class Zone {
     final String nom;
     final String monde;
     final int x1, y1, z1, x2, y2, z2;   // coins rangés (x1 <= x2…)
-    final int espacement;
+    int espacement;
     int niveau;                          // niveau affiché (0 à 15)
     String groupe = "";
 

@@ -253,7 +253,7 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
                 for (var e : visee.getWorld().getNearbyEntities(visee, 2.5, 2.5, 2.5,
                         en -> en.getScoreboardTags().contains("wz_sc_optique"))) {
                     double d = e.getLocation().distanceSquared(visee);
-                    if (d < meilleur && !optiquePrise(e.getUniqueId())) {
+                    if (d < meilleur && !optiquePrise(e.getUniqueId(), a[2])) {
                         meilleur = d;
                         choix = e;
                     }
@@ -273,6 +273,47 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
                 enAttente.put(j.getUniqueId(), z);
                 sauver();
                 s.sendMessage("§aProjecteur « " + z.nom + " » trouvé. §eVise maintenant le sol qu'il doit éclairer §aet tape §e/eclairage projecteur sol");
+            }
+            case "supprimer" -> {
+                Zone z = a.length >= 3 ? zones.get(a[2]) : null;
+                if (z == null || !z.estProjecteur()) {
+                    s.sendMessage("§c/eclairage projecteur supprimer <nom>");
+                    return;
+                }
+                zones.remove(z.nom);
+                z.appliquer(0);
+                for (Map<String, Integer> m : ambiances.values()) m.remove(z.nom);
+                sauver();
+                s.sendMessage("§aProjecteur « " + z.nom + " » supprimé et sa lumière retirée (l'objet reste posé).");
+            }
+            case "rayon" -> {
+                Zone z = a.length >= 4 ? zones.get(a[2]) : null;
+                Integer r = a.length >= 4 ? entier(s, a[3], 1, 8) : null;
+                if (z == null || !z.estProjecteur() || r == null) {
+                    s.sendMessage("§c/eclairage projecteur rayon <nom> <1-8>");
+                    return;
+                }
+                if (z.pointsPerso == null || z.pointsPerso.isEmpty()) {
+                    z.espacement = r;
+                    sauver();
+                    s.sendMessage("§aRayon noté ; vise le sol et tape §e/eclairage projecteur sol " + z.nom);
+                    return;
+                }
+                int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE, cy = z.pointsPerso.get(0)[1];
+                for (int[] q : z.pointsPerso) {
+                    minX = Math.min(minX, q[0]); maxX = Math.max(maxX, q[0]);
+                    minZ = Math.min(minZ, q[2]); maxZ = Math.max(maxZ, q[2]);
+                }
+                int cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, niveau = z.niveauStable();
+                z.appliquer(0);
+                z.espacement = r;
+                z.pointsPerso = new ArrayList<>();
+                for (int dx = -r; dx <= r; dx += 2)
+                    for (int dz = -r; dz <= r; dz += 2)
+                        if (dx * dx + dz * dz <= r * r) z.pointsPerso.add(new int[]{cx + dx, cy, cz + dz});
+                z.appliquer(niveau);
+                sauver();
+                s.sendMessage("§aRayon de « " + z.nom + " » passé à " + r + ".");
             }
             case "sol" -> {
                 Zone z = a.length >= 3 ? zones.get(a[2]) : enAttente.get(j.getUniqueId());
@@ -306,8 +347,9 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
         }
     }
 
-    private boolean optiquePrise(UUID id) {
-        for (Zone z : zones.values()) if (id.equals(z.optique)) return true;
+    /** L'optique est-elle déjà utilisée par un autre projecteur que `sauf` ? */
+    private boolean optiquePrise(UUID id, String sauf) {
+        for (Zone z : zones.values()) if (id.equals(z.optique) && !z.nom.equals(sauf)) return true;
         return false;
     }
 
@@ -426,6 +468,7 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
         s.sendMessage("§e/eclairage pos1 §7| §epos2 §7: coins de la zone, à ta position ; les lumières vont à la hauteur la plus haute des deux");
         s.sendMessage("§e/eclairage zone creer <nom> [espacement] §7| §ezone supprimer <nom> §7| §emontrer <zone>");
         s.sendMessage("§e/eclairage projecteur ajouter <nom> [rayon] [groupe] §7(en visant le projecteur) puis §eprojecteur sol §7(en visant le sol)");
+        s.sendMessage("§e/eclairage projecteur sol <nom> §7| §eprojecteur rayon <nom> <1-8> §7| §eprojecteur supprimer <nom>");
         s.sendMessage("§e/eclairage niveau <zone|projecteur|groupe|tout> <0-15> [fondu_ticks] §7| §enoir [fondu_ticks] §7| §egroupe <nom> <groupe>");
         s.sendMessage("§e/eclairage flash <cible> [durée_ticks] [niveau] [descente_ticks] §7: coup de lumière (par défaut 3 ticks à 15, retour en 8 ticks)");
         s.sendMessage("§e/eclairage ambiance enregistrer <nom> §7: retient les niveaux actuels de toutes les zones");
@@ -440,7 +483,7 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
         } else if (a.length == 2) {
             switch (a[0].toLowerCase(Locale.ROOT)) {
                 case "zone" -> c.addAll(List.of("creer", "supprimer"));
-                case "projecteur" -> c.addAll(List.of("ajouter", "sol"));
+                case "projecteur" -> c.addAll(List.of("ajouter", "sol", "rayon", "supprimer"));
                 case "groupe" -> c.addAll(zones.keySet());
                 case "niveau", "flash" -> {
                     c.addAll(zones.keySet());

@@ -32,6 +32,10 @@ Un projecteur se comporte comme une zone : niveaux, fondus, groupes, ambiances. 
 | Commande | Effet |
 | --- | --- |
 | `/eclairage niveau <zone\|projecteur\|groupe\|tout> <0-15> [fondu_ticks]` | Change la lumière, avec un fondu (20 ticks = 1 s) |
+| `/eclairage projecteur sol <nom>` | Déplace la tache au sol (en visant le nouveau sol) |
+| `/eclairage projecteur rayon <nom> <1-8>` | Agrandit ou rétrécit la tache, au même endroit |
+| `/eclairage projecteur supprimer <nom>` | Retire le projecteur et sa lumière (l'objet reste posé) |
+| `/eclairage groupe <nom> <groupe>` (projecteurs aussi) | Change le groupe |
 | `/eclairage flash <cible> [durée_ticks] [niveau] [descente_ticks]` | Coup de lumière, idéal pour les blinders : par défaut 15 pendant 3 ticks, puis retour au niveau d'avant en 8 ticks. Ex. `/eclairage flash blinders`, ou `/eclairage flash blinders 2 15 0` pour un claquement sec |
 | `/eclairage groupe <nom> <groupe>` | Range une zone ou un projecteur dans un groupe (`-` pour aucun) |
 | `/eclairage noir [fondu_ticks]` | Noir complet sur toutes les zones |
