@@ -147,7 +147,7 @@ final class Projecteur {
      */
     void orienter(float nouveauPan, float nouvelleElevation, int ticks) {
         pan = nouveauPan;
-        elevation = Math.max(-90f, Math.min(90f, nouvelleElevation));
+        elevation = borne(nouvelleElevation);
         int d = Math.max(0, ticks);
         if (type == Type.LYRE) {
             // socle : seulement le pan ; tête : pan puis bascule (son modèle est déjà incliné de `repos`)
@@ -159,6 +159,15 @@ final class Projecteur {
         }
         BlockDisplay b = entiteFaisceau();
         if (b != null) appliquerFaisceau(b, d);
+    }
+
+    /**
+     * Débattement réaliste d'une lyre : suspendue, elle va de la verticale vers le bas jusqu'à 20° au-dessus de
+     * l'horizontale (au-delà, la poutre et la lyre elle-même cachent le faisceau) ; posée, c'est l'inverse.
+     */
+    float borne(float e) {
+        if (type != Type.LYRE) return Math.max(-90f, Math.min(90f, e));
+        return repos < 0 ? Math.max(-90f, Math.min(20f, e)) : Math.max(-20f, Math.min(90f, e));
     }
 
     /**

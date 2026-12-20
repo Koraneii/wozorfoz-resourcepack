@@ -53,6 +53,10 @@ Longueur et largeur des faisceaux (lyres et PAR), distance d'affichage.
 
 Sans `/lumiere scene`, `viser` et `balayage` comptent le pan depuis chaque projecteur (+ = sa propre droite).
 
+## Débattement des lyres
+
+Comme une vraie lyre, une lyre **suspendue** va de -90° (droit vers le sol) à +20° (un peu au-dessus de l'horizontale) ; une lyre **posée**, de -20° à +90°. Une inclinaison hors de ces limites est ramenée à la limite.
+
 ## Néons et façade du DJ booth
 
 Les lettres en néon (`neon_w`, `neon_o`, `neon_o_circ`, `neon_z`, `neon_r`, `neon_f`, `neon_grand_i`, `neon_grand_x`) et la façade LED du DJ booth s'enregistrent comme les autres projecteurs : `/lumiere ajouter <nom> [groupe]` en les visant. Ils n'ont pas de faisceau : le tube (ou la façade) prend la couleur et s'illumine. `allumer`, `eteindre`, `couleur`, `strobe`, `flash`, `chenillard`, `arcenciel`, `alterner` et `remplir` marchent dessus.
