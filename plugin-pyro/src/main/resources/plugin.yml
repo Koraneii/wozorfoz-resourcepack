@@ -1,0 +1,14 @@
+name: WzPyro
+version: '${version}'
+main: fr.wozorfoz.pyro.PyroPlugin
+api-version: '1.21'
+description: Effets pyrotechniques de scène de Wôzorfôz, sans danger (particules, sons, feux d'artifice)
+commands:
+  pyro:
+    description: Déclenche les effets pyrotechniques de scène
+    usage: /pyro aide
+    permission: wzpyro.admin
+permissions:
+  wzpyro.admin:
+    description: Gérer et déclencher la pyrotechnie
+    default: op
