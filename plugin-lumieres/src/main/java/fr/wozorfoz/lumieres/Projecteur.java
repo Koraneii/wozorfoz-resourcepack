@@ -40,6 +40,7 @@ final class Projecteur {
     float pan;              // degrés, positif = vers la droite du projecteur
     float elevation;        // degrés au-dessus de l'horizontale
     boolean visible = true;
+    LumieresPlugin plugin;
 
     // effets
     Balayage balayage;
@@ -92,49 +93,62 @@ final class Projecteur {
         return l;
     }
 
-    /** Oriente la lyre (socle, tête et faisceau) en `ticks` ticks (0 = immédiat, 59 au plus). */
+    /**
+     * Oriente la lyre (socle, tête et faisceau) en `ticks` ticks (0 = immédiat).
+     * Tout passe par la transformation interne des entités d'affichage, interpolée de la même façon
+     * chez le joueur pour les trois : ils bougent ensemble. Les entités gardent leur orientation de pose.
+     */
     void orienter(float nouveauPan, float nouvelleElevation, int ticks) {
         pan = nouveauPan;
         elevation = Math.max(-90f, Math.min(90f, nouvelleElevation));
-        int d = Math.max(0, Math.min(59, ticks));
-        float lacet = lacetFaisceau();
-        float tangage = tangageFaisceau();
+        int d = Math.max(0, ticks);
         if (type == Type.LYRE) {
-            tourner(Bukkit.getEntity(socle), normaliser(lacet + 180), 0, d);
-            // la tête est retournée par le rendu des objets : lacet + 180, et son modèle est déjà incliné de `repos`
-            tourner(entiteTete(), normaliser(lacet + 180), elevation - repos, d);
+            // socle : seulement le pan ; tête : pan puis bascule (son modèle est déjà incliné de `repos`)
+            transformer(Bukkit.getEntity(socle), rotation(pan, 0), new Vector3f(), new Vector3f(1, 1, 1), d);
+            transformer(entiteTete(), rotation(pan, elevation - repos), new Vector3f(), new Vector3f(1, 1, 1), d);
         }
-        tourner(entiteFaisceau(), lacet, tangage, d);
+        BlockDisplay b = entiteFaisceau();
+        if (b != null) appliquerFaisceau(b, d);
     }
 
-    private static void tourner(Entity e, float lacet, float tangage, int ticks) {
+    /**
+     * Rotation locale (lacet en plus vers la droite, bascule vers le haut) dans le repère de l'entité.
+     * Pour la tête retournée par le rendu des objets, « vers le haut » de son optique correspond à +x local,
+     * comme pour le faisceau dont l'axe est -z local : les deux utilisent donc la même rotation.
+     */
+    private static Quaternionf rotation(float panDeg, float basculeDeg) {
+        return new Quaternionf().rotateY((float) Math.toRadians(-panDeg)).rotateX((float) Math.toRadians(basculeDeg));
+    }
+
+    private void appliquerFaisceau(BlockDisplay b, int ticks) {
+        float k = visible ? 1f : 0f;
+        float largeur = plugin.largeur(type) * k, longueur = plugin.longueur(type) * k;
+        // le faisceau est créé avec l'orientation de pose de l'objet (lacet de base, à l'horizontale) ;
+        // son axe est -z local, comme l'optique de la tête retournée
+        Quaternionf q = rotation(pan, elevation);
+        Vector3f decalage = new Vector3f(-largeur / 2, -largeur / 2, -0.3f - longueur);
+        transformer(b, q, q.transform(decalage), new Vector3f(largeur, largeur, longueur), ticks);
+    }
+
+    private static void transformer(Entity e, Quaternionf q, Vector3f translation, Vector3f echelle, int ticks) {
         if (!(e instanceof Display disp) || !e.isValid()) return;
-        Runnable bouger = () -> {
-            if (!e.isValid()) return;
-            Location l = e.getLocation();
-            l.setYaw(lacetProche(l.getYaw(), lacet));
-            l.setPitch(tangage);
-            e.teleport(l);
-        };
-        if (disp.getTeleportDuration() == ticks) {
-            bouger.run();
-        } else {
-            // la nouvelle durée doit arriver chez le joueur avant le déplacement : on bouge au tick suivant
-            disp.setTeleportDuration(ticks);
-            Bukkit.getScheduler().runTask(org.bukkit.plugin.java.JavaPlugin.getPlugin(LumieresPlugin.class), bouger);
-        }
+        disp.setInterpolationDelay(0);
+        disp.setInterpolationDuration(ticks);
+        disp.setTransformation(new Transformation(translation, q, echelle, new Quaternionf()));
     }
 
     /** Allume (crée le faisceau si besoin). */
     void allumer(LumieresPlugin plugin) {
+        this.plugin = plugin;
         allume = true;
         BlockDisplay b = entiteFaisceau();
         if (b == null) {
             Location o = origine();
-            if (o == null) return;
-            o.setYaw(lacetFaisceau());
-            o.setPitch(tangageFaisceau());
-            float largeur = plugin.largeur(type), longueur = plugin.longueur(type);
+            Entity t = entiteTete();
+            if (o == null || t == null) return;
+            // même lacet que l'objet posé, à plat : les rotations se font ensuite dans la transformation
+            o.setYaw(t.getLocation().getYaw());
+            o.setPitch(0);
             b = o.getWorld().spawn(o, BlockDisplay.class, d -> {
                 d.setPersistent(false);
                 d.addScoreboardTag("wzl_faisceau");
@@ -142,14 +156,13 @@ final class Projecteur {
                 d.setBrightness(new Display.Brightness(15, 15));
                 d.setViewRange(plugin.porteeAffichage());
                 d.setShadowRadius(0);
-                d.setTransformation(forme(largeur, longueur, true));
             });
             faisceau = b.getUniqueId();
         } else {
             b.setBlock(Bukkit.createBlockData(couleur));
         }
         visible = true;
-        appliquerVisibilite(plugin);
+        appliquerFaisceau(b, 0);
     }
 
     void eteindre() {
@@ -168,21 +181,9 @@ final class Projecteur {
     }
 
     void appliquerVisibilite(LumieresPlugin plugin) {
+        this.plugin = plugin;
         BlockDisplay b = entiteFaisceau();
-        if (b == null) return;
-        b.setInterpolationDelay(0);
-        b.setInterpolationDuration(0);
-        b.setTransformation(forme(plugin.largeur(type), plugin.longueur(type), visible));
-    }
-
-    /** Barre de largeur x largeur x longueur, qui part juste devant l'optique. */
-    private static Transformation forme(float largeur, float longueur, boolean visible) {
-        float k = visible ? 1f : 0f;
-        return new Transformation(
-                new Vector3f(-largeur / 2 * k, -largeur / 2 * k, 0.3f),
-                new Quaternionf(),
-                new Vector3f(largeur * k, largeur * k, longueur * k),
-                new Quaternionf());
+        if (b != null) appliquerFaisceau(b, 0);
     }
 
     static float normaliser(float a) {

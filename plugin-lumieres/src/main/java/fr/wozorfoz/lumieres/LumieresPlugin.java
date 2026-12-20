@@ -57,6 +57,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         saveDefaultConfig();
         fichier = new File(getDataFolder(), "lumieres.yml");
         charger();
+        for (Projecteur p : projecteurs.values()) p.plugin = this;
         var c = getCommand("lumiere");
         if (c != null) {
             c.setExecutor(this);
@@ -137,6 +138,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                         s.getString("monde"), UUID.fromString(s.getString("tete")),
                         socle == null || socle.isEmpty() ? null : UUID.fromString(socle),
                         (float) s.getDouble("repos"), (float) s.getDouble("lacet-base"));
+                p.plugin = this;
                 projecteurs.put(nom, p);
             } catch (RuntimeException ex) {
                 getLogger().warning("Projecteur « " + nom + " » illisible dans lumieres.yml : " + ex.getMessage());
@@ -213,6 +215,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         }
         float lacetBase = Projecteur.normaliser(choix.getLocation().getYaw() + 180);
         Projecteur p = new Projecteur(nom, groupe, type, choix.getWorld().getName(), choix.getUniqueId(), socle, repos, lacetBase);
+        p.plugin = this;
         projecteurs.put(nom, p);
         sauver();
         j.sendMessage("§a" + (type == Projecteur.Type.LYRE ? "Lyre" : "PAR") + " « " + nom + " » ajoutée"
@@ -348,6 +351,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                     Location dir = o.clone();
                     dir.setDirection(new Location(o.getWorld(), x, y, z).toVector().subtract(o.toVector()));
                     p.balayage = null;
+                    p.plugin = this;
                     p.orienter(Projecteur.normaliser(dir.getYaw() - p.lacetBase), -dir.getPitch(), t.intValue());
                 }
             }
@@ -365,7 +369,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                     Projecteur.Balayage b = new Projecteur.Balayage();
                     b.panA = p1;
                     b.panB = p2;
-                    b.demi = Math.max(2, Math.min(59, d.intValue()));
+                    b.demi = Math.max(2, d.intValue());
                     b.elevation = el != null ? el : p.elevation;
                     b.prochain = tick + (long) (dec * i++);
                     p.balayage = b;

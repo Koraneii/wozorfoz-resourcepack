@@ -5,7 +5,7 @@ Plugin Paper 1.21.9 qui donne des faisceaux aux **lyres** et aux **PAR** posés 
 ## Pourquoi il est léger
 
 - Un faisceau est **une seule entité d'affichage** (verre teinté étiré, pleinement lumineux), créée seulement quand le projecteur est allumé et jamais enregistrée dans le monde.
-- Les mouvements sont **lissés par le jeu du joueur** : le serveur envoie seulement la position d'arrivée et la durée, une fois par mouvement.
+- Les mouvements sont **lissés par le jeu du joueur** : le serveur envoie seulement l'orientation d'arrivée et la durée, une fois par mouvement. Socle, tête et faisceau utilisent la même interpolation et bougent donc ensemble.
 - La boucle ne travaille que pour les effets en cours (balayage, strobe), et seulement aux ticks où quelque chose change.
 
 ## Mise en place
@@ -23,7 +23,7 @@ Une **cible** est un nom de projecteur, un groupe ou `tout`.
 | `/lumiere allumer <cible> [couleur]` | Allume le faisceau |
 | `/lumiere eteindre <cible>` | Éteint et arrête les effets |
 | `/lumiere couleur <cible> <couleur>` | Change la couleur |
-| `/lumiere viser <cible> <pan> <inclinaison> [ticks]` | Oriente les lyres (pan + = vers la droite du projecteur, inclinaison + = vers le haut), mouvement lissé sur `ticks` (59 au plus) |
+| `/lumiere viser <cible> <pan> <inclinaison> [ticks]` | Oriente les lyres (pan + = vers la droite du projecteur, inclinaison + = vers le haut), mouvement lissé sur `ticks` |
 | `/lumiere pointer <cible> <x> <y> <z> [ticks]` | Toutes les lyres visent le même point (croisement de faisceaux) |
 | `/lumiere balayage <cible> <pan_min> <pan_max> <ticks> [décalage] [inclinaison]` | Va-et-vient permanent ; `décalage` décale chaque lyre du groupe (effet de vague) |
 | `/lumiere strobe <cible> <ticks>` | Clignotement (0 = arrêt) |
