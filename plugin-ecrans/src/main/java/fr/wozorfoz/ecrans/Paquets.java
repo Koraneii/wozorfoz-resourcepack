@@ -17,6 +17,7 @@ final class Paquets {
     private final Constructor<?> constructeurId;
     private final Constructor<?> constructeurPatch;
     private final Constructor<?> constructeurPaquet;
+    private final boolean avecOptional; // true : (MapId, byte, boolean, Optional, Optional)
 
     private Method getHandle;
     private Field connexion;
@@ -28,16 +29,19 @@ final class Paquets {
         Class<?> patch = Class.forName("net.minecraft.world.level.saveddata.maps.MapItemSavedData$MapPatch");
         constructeurPatch = patch.getConstructor(int.class, int.class, int.class, int.class, byte[].class);
         Class<?> paquet = Class.forName("net.minecraft.network.protocol.game.ClientboundMapItemDataPacket");
-        Constructor<?> trouve = null;
+        // Deux constructeurs existent : (…, Optional, Optional) et (…, Collection, MapPatch).
+        Constructor<?> avecOpt = null, direct = null;
         for (Constructor<?> c : paquet.getConstructors()) {
             Class<?>[] t = c.getParameterTypes();
-            if (t.length == 5 && t[0] == mapId && t[1] == byte.class && t[2] == boolean.class) {
-                trouve = c;
-                break;
-            }
+            if (t.length != 5 || t[0] != mapId || t[1] != byte.class || t[2] != boolean.class) continue;
+            if (t[3] == Optional.class && t[4] == Optional.class) avecOpt = c;
+            else if (t[4] == patch) direct = c;
         }
-        if (trouve == null) throw new NoSuchMethodException("constructeur de ClientboundMapItemDataPacket introuvable");
-        constructeurPaquet = trouve;
+        if (avecOpt == null && direct == null) {
+            throw new NoSuchMethodException("constructeur de ClientboundMapItemDataPacket introuvable");
+        }
+        avecOptional = avecOpt != null;
+        constructeurPaquet = avecOptional ? avecOpt : direct;
     }
 
     /** Paquet prêt à l'envoi ; il peut être envoyé tel quel à plusieurs joueurs. */
@@ -45,7 +49,9 @@ final class Paquets {
         try {
             Object id = constructeurId.newInstance(idCarte);
             Object patch = constructeurPatch.newInstance(p.x(), p.y(), p.largeur(), p.hauteur(), p.data());
-            return constructeurPaquet.newInstance(id, (byte) 0, true, Optional.empty(), Optional.of(patch));
+            return avecOptional
+                    ? constructeurPaquet.newInstance(id, (byte) 0, true, Optional.empty(), Optional.of(patch))
+                    : constructeurPaquet.newInstance(id, (byte) 0, true, null, patch);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("création du paquet de carte impossible", e);
         }

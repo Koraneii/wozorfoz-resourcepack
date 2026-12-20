@@ -12,7 +12,7 @@ Plugin Paper 1.21.9 qui affiche des images et des GIF sur des murs de cartes, pe
 
 ## Installation
 
-1. Mettre `wz-ecrans-1.0.0.jar` dans `plugins/`, redémarrer.
+1. Mettre `wz-ecrans-1.0.1.jar` dans `plugins/`, redémarrer.
 2. Déposer les visuels (PNG, JPG, GIF) dans `plugins/WzEcrans/visuels/`. Le nom du fichier sans extension devient le nom du visuel.
 3. Taille idéale d'un visuel : largeur x 128 et hauteur x 128 pixels de l'écran (ex. 1920 x 1152 pour un écran de 15 x 9). Sinon il est redimensionné, avec un avertissement en console.
 
