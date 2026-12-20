@@ -55,7 +55,7 @@ fn["w2_naitre"] = (
     "scoreboard players set @s wz_nat_w2x -999999\n"
     "function wz_nature:w2_creer_id\n")
 
-cr = open(F + "w2_creer.mcfunction").read()
+cr = open(F + "w2_creer.mcfunction").read().replace(',"wz_nat_w2_libre"]', "]")   # relançable sans gen_wendigo2
 # le squelette d'essai (w2_essai) n'a pas de pilote : il est « libre » et n'est pas nettoyé
 open(F + "w2_creer.mcfunction", "w").write(cr.replace('"wz_nat_w2_neuf"]', '"wz_nat_w2_neuf","wz_nat_w2_libre"]'))
 cr = cr.replace("scoreboard players add #w2_suiv wz_nat 1\nscoreboard players operation #w2 wz_nat = #w2_suiv wz_nat\n",
@@ -95,7 +95,7 @@ fn["w2_etat_foret"] = (
 
 fn["w2_refaire"] = (
     "# reconstruit les squelettes des wendigos (forêt, antre) : après une mise à jour du modèle ou de ses os\n"
-    "kill @e[type=item_display,tag=wz_nat_w2,tag=!wz_nat_w2_libre]\n"
+    "kill @e[type=item_display,tag=wz_nat_w2]\n"
     "scoreboard players reset @e[type=item_display,tag=wz_nat_wendigo] wz_nat_w2id\n"
     "scoreboard players reset @e[type=item_display,tag=wz_nat_antre_w] wz_nat_w2id\n"
     'tellraw @s {"text":"Squelettes des wendigos reconstruits.","color":"gold"}\n')
