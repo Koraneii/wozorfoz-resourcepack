@@ -41,6 +41,7 @@ final class Projecteur {
     float elevation;        // degrés au-dessus de l'horizontale
     boolean visible = true;
     LumieresPlugin plugin;
+    float longueur;         // longueur propre du faisceau en blocs (0 = valeur de config.yml)
 
     // effets
     Balayage balayage;
@@ -122,7 +123,7 @@ final class Projecteur {
 
     private void appliquerFaisceau(BlockDisplay b, int ticks) {
         float largeur = plugin.largeur(type);
-        float longueur = longueurUtile(plugin.longueur(type));
+        float longueur = this.longueur > 0 ? this.longueur : plugin.longueur(type);
         // Le faisceau part de l'axe de la tête et s'étend le long de +z local, retourné d'un demi-tour pour
         // suivre l'optique (-z local). Aucun décalage le long du faisceau : pendant un mouvement, le jeu
         // interpole la translation en ligne droite et la rotation en arc ; une translation longue (la
@@ -130,25 +131,6 @@ final class Projecteur {
         Quaternionf q = rotation(pan, elevation).rotateY((float) Math.PI);
         Vector3f decalage = new Vector3f(-largeur / 2, -largeur / 2, 0);
         transformer(b, q, q.transform(decalage), new Vector3f(largeur, largeur, longueur), ticks);
-    }
-
-    /**
-     * Longueur jusqu'au premier bloc plein rencontré (sol, mur, décor), au plus `max`.
-     * Calculé une fois par mouvement : 4 essais par bloc, sur la position d'arrivée du faisceau.
-     * Barrières, vitres, barreaux, tapis et feuillages ne l'arrêtent pas.
-     */
-    private float longueurUtile(float max) {
-        Location o = origine();
-        if (o == null) return max;
-        double lacet = Math.toRadians(lacetBase + pan), tangage = Math.toRadians(-elevation);
-        double dx = -Math.sin(lacet) * Math.cos(tangage), dy = -Math.sin(tangage), dz = Math.cos(lacet) * Math.cos(tangage);
-        org.bukkit.World w = o.getWorld();
-        for (double t = 0.5; t <= max; t += 0.25) {
-            int x = (int) Math.floor(o.getX() + dx * t), y = (int) Math.floor(o.getY() + dy * t), z = (int) Math.floor(o.getZ() + dz * t);
-            if (!w.isChunkLoaded(x >> 4, z >> 4)) return (float) t;
-            if (w.getBlockAt(x, y, z).getType().isOccluding()) return (float) Math.max(0.5, t);
-        }
-        return max;
     }
 
     private static void transformer(Entity e, Quaternionf q, Vector3f translation, Vector3f echelle, int ticks) {
@@ -192,6 +174,12 @@ final class Projecteur {
         faisceau = null;
         balayage = null;
         strobe = 0;
+    }
+
+    void changerLongueur(float l) {
+        longueur = l;
+        BlockDisplay b = entiteFaisceau();
+        if (b != null && plugin != null) appliquerFaisceau(b, 0);
     }
 
     void changerCouleur(Material m) {

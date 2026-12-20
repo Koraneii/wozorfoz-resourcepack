@@ -145,6 +145,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                         socle == null || socle.isEmpty() ? null : UUID.fromString(socle),
                         (float) s.getDouble("repos"), (float) s.getDouble("lacet-base"));
                 p.plugin = this;
+                p.longueur = (float) s.getDouble("longueur", 0);
                 projecteurs.put(nom, p);
             } catch (RuntimeException ex) {
                 getLogger().warning("Projecteur « " + nom + " » illisible dans lumieres.yml : " + ex.getMessage());
@@ -163,6 +164,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
             s.set("socle", p.socle == null ? "" : p.socle.toString());
             s.set("repos", p.repos);
             s.set("lacet-base", p.lacetBase);
+            if (p.longueur > 0) s.set("longueur", p.longueur);
         }
         try {
             y.save(fichier);
@@ -459,6 +461,20 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 }
             }
             case "eteindre" -> l.forEach(Projecteur::eteindre);
+            case "longueur" -> {
+                if (a.length < 3) {
+                    s.sendMessage("§c/lumiere longueur <cible> <blocs> §7(0 = valeur par défaut)");
+                    return;
+                }
+                Float lg = nombre(s, a[2]);
+                if (lg == null) return;
+                for (Projecteur p : l) {
+                    p.plugin = this;
+                    p.changerLongueur(Math.max(0, Math.min(128, lg)));
+                }
+                sauver();
+                s.sendMessage("§aLongueur des faisceaux : §f" + (lg <= 0 ? "par défaut" : lg + " blocs") + "§a.");
+            }
             case "couleur" -> {
                 if (a.length < 3) {
                     s.sendMessage("§c/lumiere couleur <cible> <couleur>");
@@ -616,6 +632,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         s.sendMessage("§e/lumiere pointer <cible> <x> <y> <z> [ticks] §7: croiser les faisceaux sur un point");
         s.sendMessage("§e/lumiere balayage <cible> <pan_min> <pan_max> <ticks> [décalage] [inclinaison] [miroir]");
         s.sendMessage("§e/lumiere strobe <cible> <ticks> §7| §estop <cible> §7| §erepos <cible> [ticks]");
+        s.sendMessage("§e/lumiere longueur <cible> <blocs> §7: longueur des faisceaux (0 = config.yml)");
         s.sendMessage("§e/lumiere liste §7| §eretirer <nom> §7| §egroupe <cible> <groupe>");
         s.sendMessage("§7Couleurs : " + String.join(", ", COULEURS.keySet()));
     }
@@ -625,7 +642,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         List<String> c = new ArrayList<>();
         if (a.length == 1) {
             c.addAll(List.of("aide", "ajouter", "retirer", "groupe", "liste", "scene", "allumer", "eteindre", "couleur", "viser", "eventail",
-                    "pointer", "balayage", "strobe", "stop", "repos"));
+                    "pointer", "balayage", "strobe", "stop", "repos", "longueur"));
         } else if (a.length == 2 && !a[0].equalsIgnoreCase("ajouter") && !a[0].equalsIgnoreCase("liste")
                 && !a[0].equalsIgnoreCase("scene")) {
             TreeSet<String> n = new TreeSet<>(projecteurs.keySet());

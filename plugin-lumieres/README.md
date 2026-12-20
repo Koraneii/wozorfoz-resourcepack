@@ -4,7 +4,6 @@ Plugin Paper 1.21.9 qui donne des faisceaux aux **lyres** et aux **PAR** posés 
 
 ## Pourquoi il est léger
 
-- Un faisceau s'arrête sur le premier bloc plein rencontré (sol, mur, décor) : la distance est mesurée une fois par mouvement, jamais à chaque tick.
 - Un faisceau est **une seule entité d'affichage** (verre teinté étiré, pleinement lumineux), créée seulement quand le projecteur est allumé et jamais enregistrée dans le monde.
 - Les mouvements sont **lissés par le jeu du joueur** : le serveur envoie seulement l'orientation d'arrivée et la durée, une fois par mouvement. Socle, tête et faisceau utilisent la même interpolation et bougent donc ensemble.
 - La boucle ne travaille que pour les effets en cours (balayage, strobe), et seulement aux ticks où quelque chose change.
@@ -31,6 +30,7 @@ Une **cible** est un nom de projecteur, un groupe, `tout`, une **zone** vue du p
 | `/lumiere pointer <cible> <x> <y> <z> [ticks]` | Toutes les lyres visent le même point (croisement de faisceaux) |
 | `/lumiere balayage <cible> <pan_min> <pan_max> <ticks> [décalage] [inclinaison] [miroir]` | Va-et-vient permanent ; `décalage` décale chaque lyre du groupe (effet de vague) ; `miroir` inverse le mouvement des lyres de gauche (symétrie) |
 | `/lumiere strobe <cible> <ticks>` | Clignotement (0 = arrêt), compatible avec un balayage en cours |
+| `/lumiere longueur <cible> <blocs>` | Longueur des faisceaux, enregistrée par projecteur (0 = valeur de `config.yml`) |
 | `/lumiere stop <cible>` | Arrête balayage et strobe, garde la position |
 | `/lumiere repos <cible> [ticks]` | Retour à la position de repos |
 | `/lumiere liste`, `retirer <nom>`, `groupe <cible> <groupe>` | Gestion |
