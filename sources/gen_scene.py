@@ -588,7 +588,9 @@ def datapack(objets):
         fn.update(fonctions_objet(nom, parties))
         fichiers[f"data/{DP}/advancement/pose_{nom}.json"] = json.dumps(avancement(nom), indent=2, ensure_ascii=False)
 
-    fn["load"] = "scoreboard objectives add wz_scene dummy\n"
+    fn["load"] = ("scoreboard objectives add wz_scene dummy\n"
+                  "# débloque les déclencheurs de pose restés accordés (mise à jour, erreur…)\n"
+                  + "".join(f"advancement revoke @a only {DP}:pose_{n}\n" for n in objets))
     dons = []
     for nom, (lib, conseil, parties) in objets.items():
         dons.append(f'give @s barrier[item_model="{NS}:{nom}",item_name={{text:"{lib}",color:"gold"}}] 4')
