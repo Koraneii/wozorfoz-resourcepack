@@ -347,6 +347,92 @@ def m_pupitre_dj():
     box([-2.5, 16.5, -3.5], [2.5, 16.7, 3.5], "leds", faces=("up",))
 
 
+# ---------------------------------------------------------------- poutre (structure alu carrée)
+
+D_POUTRE = 5.25      # demi-écart entre les membrures (poutre de 12 px, soit 0,75 bloc)
+R_TUBE = 0.75        # demi-épaisseur des tubes
+
+
+def _troncon_poutre(n_blocs):
+    """Poutre horizontale qui part du bloc posé et s'éloigne du joueur (vers -z) sur n_blocs blocs."""
+    z_av, z_ar = 8.0, 8.0 - 16 * n_blocs
+    d, r, yc = D_POUTRE, R_TUBE, 8.0
+    for sx in (-1, 1):                                                   # 4 membrures
+        for sy in (-1, 1):
+            box([sx * d - r, yc + sy * d - r, z_ar], [sx * d + r, yc + sy * d + r, z_av], "alu")
+    L = 2 * d * math.sqrt(2) / 2                                         # demi-longueur d'une diagonale
+    for b in range(n_blocs):
+        zc = z_av - 16 * b - 8
+        sens = 45 if b % 2 == 0 else -45
+        for sx in (-1, 1):                                               # treillis des côtés (plan y-z)
+            box([sx * d - 0.45, yc - L, zc - 0.45], [sx * d + 0.45, yc + L, zc + 0.45], "alu",
+                rot=(sens, "x", (sx * d, yc, zc)))
+        for sy in (-1, 1):                                               # treillis dessus/dessous (plan x-z)
+            box([-L, yc + sy * d - 0.45, zc - 0.45], [L, yc + sy * d + 0.45, zc + 0.45], "alu",
+                rot=(sens, "y", (0, yc + sy * d, zc)))
+        for zz in (zc + 7.6, zc - 7.6):                                  # cadres d'extrémité de chaque bloc
+            box([-d, yc - d - 0.4, zz - 0.4], [d, yc - d + 0.4, zz + 0.4], "alu")
+            box([-d, yc + d - 0.4, zz - 0.4], [d, yc + d + 0.4, zz + 0.4], "alu")
+            box([-d - 0.4, yc - d, zz - 0.4], [-d + 0.4, yc + d, zz + 0.4], "alu")
+            box([d - 0.4, yc - d, zz - 0.4], [d + 0.4, yc + d, zz + 0.4], "alu")
+    for zz in (z_av, z_ar):                                              # manchons de raccord
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                box([sx * d - r - 0.3, yc + sy * d - r - 0.3, zz - 0.6 if zz == z_av else zz],
+                    [sx * d + r + 0.3, yc + sy * d + r + 0.3, zz if zz == z_av else zz + 0.6], "metal")
+
+
+def m_poutre_1():
+    """Poutre alu, tronçon d'un bloc."""
+    _troncon_poutre(1)
+
+
+def m_poutre_4():
+    """Poutre alu, tronçon de 4 blocs (part du bloc posé, vers l'avant)."""
+    _troncon_poutre(4)
+
+
+def m_poutre_8():
+    """Poutre alu, tronçon de 8 blocs (part du bloc posé, vers l'avant)."""
+    _troncon_poutre(8)
+
+
+def m_poutre_verticale():
+    """Pied de poutre vertical d'un bloc (se pose en colonne)."""
+    n0 = len(EL)
+    _troncon_poutre(1)
+    for e in EL[n0:]:                                                    # z -> y : on redresse le tronçon
+        for k in ("from", "to"):
+            x, y, z = e[k]
+            e[k] = [x, z, 16 - y]
+        a, b = e["from"], e["to"]
+        e["from"] = [min(a[i], b[i]) for i in range(3)]
+        e["to"] = [max(a[i], b[i]) for i in range(3)]
+        if "rotation" in e:
+            r = e["rotation"]
+            x, y, z = r["origin"]
+            r["origin"] = [x, z, 16 - y]
+            if r["axis"] == "y":
+                r["axis"] = "z"
+                r["angle"] = -r["angle"]
+        f = e["faces"]
+        e["faces"] = {"north": f.get("up"), "south": f.get("down"), "up": f.get("south"), "down": f.get("north"),
+                      "east": f.get("east"), "west": f.get("west")}
+        e["faces"] = {k: v for k, v in e["faces"].items() if v}
+
+
+def m_poutre_angle():
+    """Cube d'angle : jonction de poutres dans les 6 directions."""
+    d, yc = D_POUTRE + 0.6, 8.0
+    box([-d, yc - d, -d], [d, yc + d, d], "metal", faces=())
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box([sx * D_POUTRE - 1, yc + sy * D_POUTRE - 1, -d], [sx * D_POUTRE + 1, yc + sy * D_POUTRE + 1, d], "alu")
+            box([-d, yc + sy * D_POUTRE - 1, sx * D_POUTRE - 1], [d, yc + sy * D_POUTRE + 1, sx * D_POUTRE + 1], "alu")
+            box([sx * D_POUTRE - 1, yc - d, sy * D_POUTRE - 1], [sx * D_POUTRE + 1, yc + d, sy * D_POUTRE + 1], "alu")
+    box([-3, yc - 3, -3], [3, yc + 3, 3], "metal")
+
+
 # ============================================================== catalogue
 
 # nom : (fonction, libellé, suspendu ?, conseil de pose)
@@ -363,6 +449,11 @@ CATALOGUE = {
     "canon_co2": (m_canon_co2, "Canon à CO2", False, "au sol, buse vers le public"),
     "flight_case": (m_flight_case, "Flight case", False, "au sol"),
     "regie_dj": (m_pupitre_dj, "Régie DJ", False, "au sol, face au public (2 blocs de large)"),
+    "poutre_1": (m_poutre_1, "Poutre alu (1 bloc)", False, "dans l'axe de la poutre : elle s'aligne sur ton regard"),
+    "poutre_4": (m_poutre_4, "Poutre alu (4 blocs)", False, "au départ du tronçon : elle part vers l'avant sur 4 blocs"),
+    "poutre_8": (m_poutre_8, "Poutre alu (8 blocs)", False, "au départ du tronçon : elle part vers l'avant sur 8 blocs"),
+    "poutre_verticale": (m_poutre_verticale, "Pied de poutre (1 bloc vertical)", False, "en colonne, un par bloc"),
+    "poutre_angle": (m_poutre_angle, "Cube d'angle de poutre", False, "aux jonctions et aux coins"),
 }
 # modèles annexes (posés automatiquement avec leur objet)
 ANNEXES = {"lyre_tete": m_lyre_tete}
