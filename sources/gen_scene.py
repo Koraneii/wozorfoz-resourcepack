@@ -1,0 +1,570 @@
+"""Matériel de scène du concert (décors 3D) : modèles du resource pack + datapack wz_scene.
+
+Les modèles sont décrits en « pixels réels » (16 = 1 bloc), face avant vers +z (vers le joueur qui pose),
+origine au centre du bloc barrière, y = 0 au bas du bloc. L'export les ramène dans les limites des modèles
+Minecraft (-16..32) avec un facteur d'échelle repris dans l'affichage « fixed ».
+
+Usage : python3 sources/gen_scene.py   (depuis la racine du dépôt)
+"""
+import json
+import math
+import os
+import shutil
+import zipfile
+
+import numpy as np
+from PIL import Image
+
+NS = "wozorfoz"
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ASSETS = os.path.join(RACINE, "pack", "assets", NS)
+DP = "wz_scene"
+
+# ============================================================== textures
+
+def _bruit(n, s, graine):
+    return np.random.default_rng(graine).normal(0, s, (n, n))
+
+
+def _png(arr):
+    out = np.zeros(arr.shape[:2] + (4,), np.uint8)
+    out[..., :3] = np.clip(arr, 0, 255)
+    out[..., 3] = 255
+    return out
+
+
+def tex_noir(n=16):
+    v = 30 + _bruit(n, 3, 1)
+    return _png(np.stack([v, v, v + 2], -1))
+
+
+def tex_metal(n=16):
+    y, x = np.mgrid[0:n, 0:n]
+    v = 62 + 6 * np.sin(x * 1.7) + _bruit(n, 2, 2)
+    return _png(np.stack([v, v + 1, v + 4], -1))
+
+
+def tex_alu(n=16):
+    y, x = np.mgrid[0:n, 0:n]
+    v = 168 + 10 * np.sin(y * 2.1) + _bruit(n, 4, 3)
+    return _png(np.stack([v, v + 2, v + 6], -1))
+
+
+def tex_grille(n=16):
+    y, x = np.mgrid[0:n, 0:n]
+    trou = ((x % 2) == 0) & ((y % 2) == 0)
+    v = np.where(trou, 12, 46) + _bruit(n, 2, 4)
+    return _png(np.stack([v, v, v + 2], -1))
+
+
+def tex_woofer(n=32):
+    y, x = np.mgrid[0:n, 0:n] + 0.5
+    r = np.hypot(x - n / 2, y - n / 2) / (n / 2)
+    v = np.full((n, n), 34.0)
+    v[r < 0.98] = 22
+    v[(r < 0.9) & (r > 0.8)] = 48            # suspension
+    cone = r < 0.8
+    v[cone] = 26 + 14 * (1 - r[cone]) + 4 * np.sin(r[cone] * 40)
+    v[r < 0.26] = 58                          # cache-noyau
+    v[r < 0.2] = 70
+    return _png(np.stack([v, v, v + 3], -1))
+
+
+def tex_lentille(n=16):
+    y, x = np.mgrid[0:n, 0:n] + 0.5
+    r = np.hypot(x - n / 2, y - n / 2) / (n / 2)
+    c = np.zeros((n, n, 3))
+    c[:] = (40, 44, 52)
+    verre = r < 0.92
+    c[verre] = np.array([150, 190, 230]) * (1 - 0.45 * r[verre, None]) + 30
+    reflet = np.hypot(x - n * 0.35, y - n * 0.33) < n * 0.12
+    c[reflet] = (245, 250, 255)
+    return _png(c)
+
+
+def tex_leds(n=16):
+    y, x = np.mgrid[0:n, 0:n]
+    c = np.zeros((n, n, 3))
+    c[:] = (18, 18, 22)
+    cell = ((x % 4) > 0) & ((y % 16) > 3) & ((y % 16) < 12)
+    c[cell] = (225, 235, 255)
+    return _png(c)
+
+
+def tex_ecran(n=16):
+    y, x = np.mgrid[0:n, 0:n]
+    c = np.zeros((n, n, 3))
+    c[:] = (12, 20, 40)
+    c[(y > 3) & (y < 6) & (x > 2) & (x < 13)] = (60, 170, 230)
+    c[(y > 8) & (y < 10) & (x > 2) & (x < 9)] = (60, 170, 230)
+    return _png(c)
+
+
+def tex_or(n=16):
+    v = _bruit(n, 8, 5)
+    return _png(np.stack([214 + v, 164 + v, 52 + v * 0.5], -1))
+
+
+def tex_rouge(n=16):
+    v = _bruit(n, 6, 6)
+    return _png(np.stack([200 + v, 30 + v * 0.3, 30 + v * 0.3], -1))
+
+
+def tex_bois(n=16):
+    y, x = np.mgrid[0:n, 0:n]
+    v = 0.9 + 0.08 * np.sin(x * 0.9 + 1.5 * np.sin(y * 0.4)) + _bruit(n, 0.03, 7)
+    return _png(np.stack([110 * v, 78 * v, 50 * v], -1))
+
+
+TEXTURES = {
+    "noir": tex_noir, "metal": tex_metal, "alu": tex_alu, "grille": tex_grille, "woofer": tex_woofer,
+    "lentille": tex_lentille, "leds": tex_leds, "ecran": tex_ecran, "or": tex_or, "rouge": tex_rouge,
+    "bois": tex_bois,
+}
+PLEINE = {"woofer", "lentille", "ecran", "leds"}  # textures posées entières sur la face
+
+# ============================================================== géométrie
+
+FACES = ("north", "south", "east", "west", "up", "down")
+EL = []
+
+
+def _uv(f, t, face):
+    x0, y0, z0 = f
+    x1, y1, z1 = t
+    if face in ("north", "south"):
+        u, v = (x0, x1), (16 - y1, 16 - y0)
+    elif face in ("east", "west"):
+        u, v = (z0, z1), (16 - y1, 16 - y0)
+    else:
+        u, v = (x0, x1), (z0, z1)
+
+    def ramene(a0, a1):
+        span = min(a1 - a0, 16)
+        a0 = a0 % 16
+        if a0 + span > 16:
+            a0 = 16 - span
+        return round(a0, 3), round(a0 + span, 3)
+
+    u0, u1 = ramene(*u)
+    v0, v1 = ramene(*v)
+    return [u0, v0, u1, v1]
+
+
+def box(f, t, tex, rot=None, avant=None, faces=FACES):
+    """Boîte en pixels réels. avant = texture particulière de la face +z (south)."""
+    fs = {}
+    for k in faces:
+        tx = avant if (avant and k == "south") else tex
+        d = {"texture": "#" + tx}
+        d["uv"] = [0, 0, 16, 16] if tx in PLEINE else _uv(f, t, k)
+        fs[k] = d
+    e = {"from": list(map(float, f)), "to": list(map(float, t)), "faces": fs}
+    if rot:
+        e["rotation"] = {"angle": rot[0], "axis": rot[1], "origin": list(map(float, rot[2]))}
+    EL.append(e)
+    return e
+
+
+def cyl(c, r, y0, y1, tex, haut=None):
+    """Cylindre vertical approché par deux boîtes croisées (octogone)."""
+    box([c[0] - r, y0, c[1] - r * 0.42], [c[0] + r, y1, c[1] + r * 0.42], tex)
+    box([c[0] - r * 0.42, y0, c[1] - r], [c[0] + r * 0.42, y1, c[1] + r], tex)
+    box([c[0] - r * 0.71, y0, c[1] - r * 0.71], [c[0] + r * 0.71, y1, c[1] + r * 0.71], tex,
+        rot=(45, "y", (c[0], y0, c[1])))
+    if haut:
+        box([c[0] - r * 0.6, y1 - 0.01, c[1] - r * 0.6], [c[0] + r * 0.6, y1 + 0.2, c[1] + r * 0.6], haut,
+            faces=("up",))
+
+
+def miroir_y(elements, y_plan):
+    """Retourne une copie des éléments symétrisée par rapport au plan y = y_plan (pour les versions suspendues)."""
+    out = []
+    for e in elements:
+        e = json.loads(json.dumps(e))
+        f, t = e["from"], e["to"]
+        f[1], t[1] = 2 * y_plan - t[1], 2 * y_plan - f[1]
+        fs = e["faces"]
+        fs["up"], fs["down"] = fs.pop("down", None), fs.pop("up", None)
+        e["faces"] = {k: v for k, v in fs.items() if v is not None}
+        if "rotation" in e:
+            r = e["rotation"]
+            r["origin"][1] = 2 * y_plan - r["origin"][1]
+            if r["axis"] in ("x", "z"):
+                r["angle"] = -r["angle"]
+        out.append(e)
+    return out
+
+
+# ============================================================== modèles (pixels réels)
+
+def m_caisson():
+    """Caisson de basses 1,5 x 0,9 x 0,9 bloc : deux haut-parleurs de 18 pouces."""
+    box([-12, 1, -7], [12, 15, 7], "noir", avant="grille")
+    for x0 in (-11, 1):
+        box([x0, 2.5, 7], [x0 + 10, 12.5, 7.3], "noir", avant="woofer")
+    box([-12.2, 14.8, -7.2], [12.2, 15.2, 7.2], "metal")                 # bordure du dessus
+    box([-12.8, 9, -3], [-12, 10, 3], "metal")                           # poignées
+    box([12, 9, -3], [12.8, 10, 3], "metal")
+    for x in (-10, 8):                                                   # patins
+        for z in (-5, 3):
+            box([x, 0, z], [x + 2, 1, z + 2], "noir")
+
+
+def module_line_array(yc, angle, dz):
+    """Un module (20 x 5 x 10) centré en (0, yc, dz), incliné vers le bas de `angle`."""
+    rot = (angle, "x", (0, yc, dz)) if angle else None
+    box([-10, yc - 2.5, dz - 5], [10, yc + 2.5, dz + 5], "noir", rot=rot, avant="grille")
+    box([-10.4, yc - 2.5, dz - 5], [-10, yc + 2.5, dz - 1], "metal", rot=rot)   # ferrures d'accroche
+    box([10, yc - 2.5, dz - 5], [10.4, yc + 2.5, dz - 1], "metal", rot=rot)
+
+
+def m_line_array():
+    """Grappe de 12 modules en J, suspendue sous la barrière (pend d'environ 4 blocs)."""
+    # bumper (cadre d'accroche) juste sous le bloc
+    box([-11, -2, -6], [11, 0, 5], "metal")
+    box([-1, 0, -1], [1, 16, 1], "metal")                                # élingue dans le bloc
+    angles = [0] * 7 + [22.5] * 3 + [45] * 2
+    y, dz = -2.0, 0.0
+    for a in angles:
+        h = 5.0 * math.cos(math.radians(a)) if a < 45 else 4.4
+        yc = y - h / 2
+        module_line_array(yc, a, dz)
+        y -= h
+        dz -= 0.9 if a else 0.0
+
+
+def m_retour():
+    """Retour de scène (enceinte de sol inclinée vers l'artiste)."""
+    box([-8, 0, -4.5], [8, 4.5, 4.5], "noir")
+    o = (0, 5.5, 0.5)
+    box([-7.8, -0.5, -3.5], [7.8, 11.5, 0.5], "noir", rot=(-45, "x", o))
+    box([-8, -0.85, -0.75 + 0.5], [8, 11.85, 0.75 + 0.5], "noir", rot=(-45, "x", o), avant="grille")
+    box([-8.2, 0, -4.7], [8.2, 0.6, 4.7], "metal")
+
+
+def tete_lyre():
+    """Tête de lyre centrée sur son axe de bascule (0, 0, 0)."""
+    box([-4, -4, -4.5], [4, 4, 3.5], "noir")
+    box([-3.2, -3.2, 3.5], [3.2, 3.2, 4.2], "noir", avant="lentille")
+    box([-4.3, -1, -1], [-4, 1, 1], "metal")
+    box([4, -1, -1], [4.3, 1, 1], "metal")
+    box([-3, -3, -5.2], [3, 3, -4.5], "grille")                          # ventilation arrière
+
+
+def m_lyre_socle():
+    """Socle et lyre (bras) d'une lyre asservie, posée : axe de bascule à 10 px du sol."""
+    box([-6, 0, -5], [6, 4, 5], "noir", avant="ecran")
+    box([-2, 4, -2], [2, 5, 2], "metal")
+    box([-6, 5, -1.5], [6, 6.5, 1.5], "noir")
+    box([-6, 6.5, -1.5], [-4.6, 13, 1.5], "noir")
+    box([4.6, 6.5, -1.5], [6, 13, 1.5], "noir")
+
+
+def m_lyre_tete():
+    """Tête de lyre, levée de 22,5° (repos). Son axe de bascule est au centre du modèle (y = 8) :
+    elle est posée 2 px plus haut que le socle pour tomber sur l'axe des bras (y = 10)."""
+    n0 = len(EL)
+    tete_lyre()
+    for e in EL[n0:]:
+        e["from"][1] += 8
+        e["to"][1] += 8
+        e["rotation"] = {"angle": -22.5, "axis": "x", "origin": [0.0, 8.0, 0.0]}
+
+
+def m_par():
+    """Projecteur PAR LED sur lyre de fixation, posé."""
+    box([-4, 0, -3], [4, 1, 3], "metal")                                 # pied
+    box([-4.6, 1, -0.6], [-4, 9, 0.6], "metal")
+    box([4, 1, -0.6], [4.6, 9, 0.6], "metal")
+    rot = (22.5, "x", (0, 7, 0))
+    box([-3.8, 3.5, -5], [3.8, 10.5, 4], "noir", rot=rot)
+    box([-3.2, 4, 4], [3.2, 10, 4.6], "noir", rot=rot, avant="lentille")
+    box([-4.2, 3, 4.6], [4.2, 11, 5], "noir", rot=rot, faces=("north", "east", "west", "up", "down"))
+
+
+def m_barre_led():
+    """Barre LED d'un bloc, posée au sol ou sur la poutre."""
+    box([-8, 0, -2], [8, 1, 2], "metal")
+    box([-8, 1, -1.5], [8, 3.5, 1.5], "noir", avant="leds")
+    box([-8.4, 0, -2], [-8, 4, 2], "metal")
+    box([8, 0, -2], [8.4, 4, 2], "metal")
+
+
+def m_fumee():
+    """Machine à fumée avec sa buse vers l'avant et sa poignée."""
+    box([-5, 0, -9], [5, 7, 7], "noir")
+    box([-5.2, 0, -9.2], [5.2, 0.6, 7.2], "metal")
+    box([-1.5, 2, 7], [1.5, 5, 10], "metal")
+    box([-1, 2.5, 10], [1, 4.5, 10.4], "noir")
+    box([-4, 7, -1], [-3, 10, 1], "metal")
+    box([3, 7, -1], [4, 10, 1], "metal")
+    box([-4, 9.5, -1], [4, 10.5, 1], "noir")
+    box([-4.5, 2, -9.4], [4.5, 6, -9], "noir", faces=("north",))
+    box([2, 4.5, 7], [4, 6, 7.2], "rouge")                               # voyant
+
+
+def m_lance_flammes():
+    """Projecteur de flammes (pyrotechnie) : socle lesté et buse verticale."""
+    box([-5, 0, -5], [5, 2, 5], "metal")
+    box([-5.2, 2, -5.2], [5.2, 2.4, 5.2], "noir")
+    cyl((0, 0), 2.2, 2.4, 9, "noir", haut="metal")
+    cyl((0, 0), 1.2, 9, 11, "metal")
+    box([-4.8, 2, 4.8], [-2, 3.5, 5.3], "rouge")                         # boîtier de commande
+
+
+def m_canon_co2():
+    """Canon à CO2 (jet blanc) : socle, flexible et buse orientable."""
+    box([-5, 0, -5], [5, 1.5, 5], "metal")
+    box([-1.5, 1.5, -1.5], [1.5, 6, 1.5], "noir")
+    rot = (-22.5, "x", (0, 6, 0))
+    box([-1.6, 5, -2], [1.6, 8, 6], "alu", rot=rot)
+    box([-2, 4.6, 6], [2, 8.4, 7], "noir", rot=rot)
+
+
+def m_flight_case():
+    """Flight case 1 x 0,6 x 0,6 bloc, coins et cornières en aluminium."""
+    box([-8, 0.5, -5], [8, 10, 5], "noir")
+    for (x0, x1) in ((-8.3, -7.4), (7.4, 8.3)):
+        box([x0, 0.3, -5.3], [x1, 10.3, 5.3], "alu")
+    box([-8.3, 9.4, -5.3], [8.3, 10.3, 5.3], "alu", faces=("up", "north", "south"))
+    box([-8.3, 0.3, -5.3], [8.3, 1.2, 5.3], "alu", faces=("down", "north", "south"))
+    box([-2, 5, 5], [2, 6, 5.6], "metal")
+    for x in (-6.5, 5.5):
+        for z in (-4, 3):
+            box([x, 0, z], [x + 1, 0.5, z + 1], "noir")
+
+
+def m_pupitre_dj():
+    """Régie DJ : table noire, platines et table de mixage, logo d'or sur la façade."""
+    box([-16, 0, -6], [16, 14, 6], "noir", avant="noir")
+    box([-6, 4, 6], [6, 10, 6.3], "or")
+    box([-16.3, 14, -6.3], [16.3, 15, 6.3], "metal")
+    for x in (-11, 7):
+        box([x - 4, 15, -4], [x + 4, 16, 4], "noir")
+        box([x - 3, 16, -3], [x + 3, 16.3, 3], "noir", faces=("up",), avant=None)
+        box([x - 2.5, 16.3, -2.5], [x + 2.5, 16.5, 2.5], "woofer", faces=("up",))
+    box([-3, 15, -4], [3, 16.5, 4], "noir")
+    box([-2.5, 16.5, -3.5], [2.5, 16.7, 3.5], "leds", faces=("up",))
+
+
+# ============================================================== catalogue
+
+# nom : (fonction, libellé, suspendu ?, conseil de pose)
+CATALOGUE = {
+    "line_array": (m_line_array, "Line array (grappe de 12 modules)", True,
+                   "barrière SOUS la poutre : la grappe pend d'environ 4 blocs"),
+    "caisson_basses": (m_caisson, "Caisson de basses", False, "au sol, face au public"),
+    "retour_scene": (m_retour, "Retour de scène", False, "au sol, en regardant l'artiste"),
+    "lyre_socle": (m_lyre_socle, "Lyre asservie", False, "au sol ou sur la poutre, face au public"),
+    "par_led": (m_par, "Projecteur PAR LED", False, "au sol ou sur la poutre"),
+    "barre_led": (m_barre_led, "Barre LED", False, "au sol ou sur la poutre"),
+    "machine_fumee": (m_fumee, "Machine à fumée", False, "au sol, buse vers le public"),
+    "lance_flammes": (m_lance_flammes, "Lance-flammes de scène", False, "au sol, en bord de scène"),
+    "canon_co2": (m_canon_co2, "Canon à CO2", False, "au sol, buse vers le public"),
+    "flight_case": (m_flight_case, "Flight case", False, "au sol"),
+    "regie_dj": (m_pupitre_dj, "Régie DJ", False, "au sol, face au public (2 blocs de large)"),
+}
+# modèles annexes (posés automatiquement avec leur objet)
+ANNEXES = {"lyre_tete": m_lyre_tete}
+SUSPENDUES = {"lyre_socle": "lyre_suspendue", "par_led": "par_suspendu"}  # variantes retournées
+
+
+def construire(fn):
+    EL.clear()
+    fn()
+    return [e for e in EL]
+
+
+def exporter(elements, nom):
+    """Ramène les pixels réels dans -16..32 et écrit le modèle et sa définition d'objet."""
+    pts = []
+    for e in elements:
+        pts += [e["from"], e["to"]]
+    pts = np.array(pts)
+    lo, hi = pts.min(0), pts.max(0)
+    besoin = max(np.max(np.abs(lo[[0, 2]])), np.max(np.abs(hi[[0, 2]])), abs(lo[1] - 8), abs(hi[1] - 8)) / 23.9
+    s = max(1, int(math.ceil(besoin * 4)) / 4)
+    if s > 4:
+        raise ValueError(f"{nom} trop grand")
+
+    def conv(p):
+        return [round(8 + p[0] / s, 4), round(8 + (p[1] - 8) / s, 4), round(8 + p[2] / s, 4)]
+
+    els = []
+    for e in elements:
+        e = json.loads(json.dumps(e))
+        e["from"], e["to"] = conv(e["from"]), conv(e["to"])
+        if "rotation" in e:
+            e["rotation"]["origin"] = conv(e["rotation"]["origin"])
+        els.append(e)
+
+    plo = np.array([conv(lo)]).ravel()
+    phi = np.array([conv(hi)]).ravel()
+    ext = float(max(phi - plo))
+    centre = (plo + phi) / 2
+    g = round(0.625 * 16 / max(ext, 16), 4)
+
+    def vue(rotation, k):
+        sc = round(g * k, 4)
+        return {"rotation": rotation, "scale": [sc, sc, sc],
+                "translation": [round(-(centre[i] - 8) * sc, 3) for i in range(3)]}
+
+    textures = {k: f"{NS}:item/scene/{k}" for k in TEXTURES}
+    textures["particle"] = f"{NS}:item/scene/noir"
+    modele = {
+        "credit": "Empire Consulaire de Wozorfoz",
+        "textures": textures,
+        "elements": els,
+        "display": {
+            "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [s, s, s]},
+            "gui": vue([30, 225, 0], 1.0),
+            "ground": vue([0, 0, 0], 0.5),
+            "thirdperson_righthand": vue([75, 45, 0], 0.6),
+            "thirdperson_lefthand": vue([75, 45, 0], 0.6),
+            "firstperson_righthand": vue([0, 45, 0], 0.6),
+            "firstperson_lefthand": vue([0, 225, 0], 0.6),
+        },
+    }
+    os.makedirs(f"{ASSETS}/models/item/scene", exist_ok=True)
+    with open(f"{ASSETS}/models/item/scene/{nom}.json", "w", encoding="utf-8") as fh:
+        json.dump(modele, fh, separators=(",", ":"))
+    with open(f"{ASSETS}/items/{nom}.json", "w", encoding="utf-8") as fh:
+        json.dump({"model": {"type": "minecraft:model", "model": f"{NS}:item/scene/{nom}"}}, fh, indent=1)
+    return modele, s
+
+
+# ============================================================== datapack
+
+ROT = [("-45..45", 0), ("45..135", 90), ("135..180", 180), ("-180..-135", 180), ("-135..-45", -90)]
+
+
+def summon(modele, tags, dy=0.0, rot=None):
+    r = "{rot}"
+    return (f'summon item_display ~0.5 ~{0.5 + dy} ~0.5 {{Tags:[{",".join(json.dumps(t) for t in tags)}],'
+            f'Rotation:[{r}f,0f],item_display:"fixed",view_range:4f,'
+            f'transformation:{{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],'
+            f'translation:[0f,0f,0f],scale:[1f,1f,1f]}},'
+            f'item:{{id:"minecraft:paper",count:1,components:{{"minecraft:item_model":"{NS}:{modele}"}}}}}}')
+
+
+def fonctions_objet(nom, parties):
+    """parties : liste de (modèle, tags supplémentaires, décalage vertical en blocs)."""
+    f = {}
+    f[f"main_{nom}"] = (f"advancement revoke @s only {DP}:pose_{nom}\n"
+                        f"scoreboard players set #ray wz_scene 0\n"
+                        f"execute anchored eyes positioned ^ ^ ^ run function {DP}:rayon_{nom}\n")
+    f[f"rayon_{nom}"] = (
+        f"execute if block ~ ~ ~ barrier align xyz unless entity @e[type=item_display,tag=wz_sc_obj,dx=0,dy=0,dz=0]"
+        f" run return run function {DP}:habiller_{nom}\n"
+        f"scoreboard players add #ray wz_scene 1\n"
+        f"execute if score #ray wz_scene matches ..140 positioned ^ ^ ^0.05 run function {DP}:rayon_{nom}\n")
+    lignes = [f"# (au coin du bloc barrière) pose : {nom}"]
+    for plage, angle in ROT:
+        for (modele, tags, dy) in parties:
+            cmd = summon(modele, ["wz_sc_obj", f"wz_sc_{nom}"] + tags, dy).replace("{rot}", str(angle))
+            lignes.append(f"execute if entity @s[y_rotation={plage}] run {cmd}")
+    f[f"habiller_{nom}"] = "\n".join(lignes) + "\n"
+    return f
+
+
+def avancement(nom):
+    return {
+        "criteria": {"pose": {"trigger": "minecraft:placed_block", "conditions": {"location": [{
+            "condition": "minecraft:match_tool",
+            "predicate": {"items": "minecraft:barrier", "components": {"minecraft:item_model": f"{NS}:{nom}"}}}]}}},
+        "rewards": {"function": f"{DP}:main_{nom}"},
+    }
+
+
+def datapack(objets):
+    """objets : nom -> (libellé, conseil, parties)."""
+    fichiers = {}
+    fn = {}
+    for nom, (lib, conseil, parties) in objets.items():
+        fn.update(fonctions_objet(nom, parties))
+        fichiers[f"data/{DP}/advancement/pose_{nom}.json"] = json.dumps(avancement(nom), indent=2, ensure_ascii=False)
+
+    fn["load"] = "scoreboard objectives add wz_scene dummy\n"
+    dons = []
+    for nom, (lib, conseil, parties) in objets.items():
+        dons.append(f'give @s barrier[item_model="{NS}:{nom}",item_name={{text:"{lib}",color:"gold"}}] 4')
+    conseils = [{"text": "Matériel de scène : ", "color": "gold", "bold": True},
+                {"text": "pose la barrière en regardant dans la direction où l'objet doit faire face au public… "
+                         "c'est-à-dire en te tenant face à l'endroit d'où on le regardera.\n", "bold": False}]
+    for nom, (lib, conseil, parties) in objets.items():
+        conseils.append({"text": lib + " : ", "bold": True})
+        conseils.append({"text": conseil + ".\n", "bold": False})
+    fn["objets"] = "\n".join(dons) + "\ntellraw @s " + json.dumps(conseils, ensure_ascii=False) + "\n"
+    fn["tourner"] = ("# Tourne d'un quart de tour l'objet le plus proche (3 blocs), avec ses parties\n"
+                     "execute as @e[type=item_display,tag=wz_sc_obj,tag=!wz_sc_partie,distance=..3,sort=nearest,limit=1] at @s "
+                     "run function wz_scene:tourner_ici\n")
+    fn["tourner_ici"] = ("execute as @e[type=item_display,tag=wz_sc_partie,distance=..0.3] at @s run tp @s ~ ~ ~ ~90 0\n"
+                         "tp @s ~ ~ ~ ~90 0\n")
+    fn["retirer"] = ("# Retire l'objet le plus proche (4 blocs) avec son bloc barrière\n"
+                     "execute as @e[type=item_display,tag=wz_sc_obj,tag=!wz_sc_partie,distance=..4,sort=nearest,limit=1] "
+                     "at @s run function wz_scene:retirer_ici\n")
+    fn["retirer_ici"] = ("execute align xyz positioned ~0.5 ~0.5 ~0.5 run kill @e[type=item_display,tag=wz_sc_partie,distance=..0.3]\n"
+                         "execute if block ~ ~ ~ barrier run setblock ~ ~ ~ air\n"
+                         "kill @s\n")
+    fn["nettoyer"] = ("# Retire les objets dont le bloc barrière a été cassé à la main\n"
+                      "execute as @e[type=item_display,tag=wz_sc_obj,tag=!wz_sc_partie] at @s unless block ~ ~ ~ barrier "
+                      "run function wz_scene:retirer_ici\n"
+                      'tellraw @s {"text":"Matériel orphelin retiré.","color":"gold"}\n')
+    fn["aide"] = ('tellraw @s [{"text":"Matériel de scène\\n","color":"gold","bold":true},'
+                  '{"text":"/function wz_scene:objets — donne le matériel et explique la pose\\n'
+                  '/function wz_scene:tourner | retirer | nettoyer","color":"yellow","bold":false}]\n')
+
+    for k, v in fn.items():
+        fichiers[f"data/{DP}/function/{k}.mcfunction"] = v
+    fichiers["data/minecraft/tags/function/load.json"] = json.dumps({"values": [f"{DP}:load"]}, indent=2)
+    fichiers["pack.mcmeta"] = json.dumps({"pack": {"description": "Matériel de scène du concert (Wôzorfôz)",
+                                                   "pack_format": 88, "min_format": 88, "max_format": 88}},
+                                         indent=2, ensure_ascii=False)
+    chemin = os.path.join(RACINE, "datapacks", f"{DP}.zip")
+    with zipfile.ZipFile(chemin, "w", zipfile.ZIP_DEFLATED) as z:
+        for nom in sorted(fichiers):
+            z.writestr(nom, fichiers[nom])
+    return chemin, len(fichiers)
+
+
+# ============================================================== principal
+
+def main():
+    os.makedirs(f"{ASSETS}/textures/item/scene", exist_ok=True)
+    for k, fn in TEXTURES.items():
+        Image.fromarray(fn()).save(f"{ASSETS}/textures/item/scene/{k}.png")
+
+    modeles = {}
+    for nom, (fn, lib, susp, conseil) in CATALOGUE.items():
+        modeles[nom] = construire(fn)
+    for nom, fn in ANNEXES.items():
+        modeles[nom] = construire(fn)
+    # variantes suspendues : retournées autour du haut du bloc barrière (y = 16)
+    modeles["lyre_suspendue"] = miroir_y(modeles["lyre_socle"], 8)
+    modeles["lyre_tete_suspendue"] = miroir_y(modeles["lyre_tete"], 8)
+    modeles["par_suspendu"] = miroir_y(modeles["par_led"], 8)
+
+    echelles = {}
+    for nom, els in modeles.items():
+        _, s = exporter(els, nom)
+        echelles[nom] = s
+
+    objets = {}
+    for nom, (fn, lib, susp, conseil) in CATALOGUE.items():
+        parties = [(nom, [], 0.0)]
+        if nom == "lyre_socle":
+            parties.append(("lyre_tete", ["wz_sc_partie", "wz_sc_lyre_tete"], 0.125))
+        objets[nom] = (lib, conseil, parties)
+    objets["lyre_suspendue"] = ("Lyre asservie (suspendue)", "barrière SOUS la poutre, face au public",
+                                [("lyre_suspendue", [], 0.0),
+                                 ("lyre_tete_suspendue", ["wz_sc_partie", "wz_sc_lyre_tete"], -0.125)])
+    objets["par_suspendu"] = ("Projecteur PAR LED (suspendu)", "barrière SOUS la poutre", [("par_suspendu", [], 0.0)])
+    chemin, n = datapack(objets)
+    print(f"{len(modeles)} modèles, échelles : {echelles}")
+    print(f"datapack : {chemin} ({n} fichiers)")
+    return modeles
+
+
+if __name__ == "__main__":
+    main()
