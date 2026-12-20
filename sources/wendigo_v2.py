@@ -191,7 +191,16 @@ def construire(P):
         mc.box([x - 0.25, y - 0.2, 7.75], [x + 0.25, y + 0.2, 8.25], "os_sale")
     T = 1.45
     hx, hy = t[0] + 0.5, t[1] + 0.4
-    B = lambda f, to, tex, rot=None: mc.box([hx + f[0] * T, hy + f[1] * T, 8 + f[2] * T], [hx + to[0] * T, hy + to[1] * T, 8 + to[2] * T], tex, rot)
+    machoire = []
+
+    def B(f, to, tex, rot=None):
+        """élément de la tête (unités T autour de hx, hy) ; rot == "M" : élément de la mâchoire (os à part, fermée)."""
+        e = mc.box([hx + f[0] * T, hy + f[1] * T, 8 + f[2] * T], [hx + to[0] * T, hy + to[1] * T, 8 + to[2] * T], tex,
+                   None if rot == "M" else rot)
+        if rot == "M":
+            mc.EL.remove(e)
+            machoire.append(e)
+        return e
     m = P.get("museau", 1.0)
     # boîte crânienne arrondie en gradins, arcade sourcilière, pommettes
     B((-0.9, -0.6, -0.75), (0.75, 0.8, 0.75), "crane")
@@ -217,7 +226,9 @@ def construire(P):
         for sz in (-1, 1):
             B((x, -0.55 - long_, 0.3 * sz - 0.07), (x + 0.16, -0.55, 0.3 * sz + 0.07), "dent")
     # mâchoire inférieure entrouverte, avec ses dents
-    rj = {"angle": -22.5, "axis": "z", "origin": [hx + 0.5 * T, hy - 0.7 * T, 8]}
+    # mâchoire : os à part (articulée sous l'arrière du crâne), modélisée fermée ; les poses l'ouvrent
+    rj = "M"
+    PIVOTS["machoire"] = (hx + 0.5 * T, hy - 0.7 * T, 8.0)
     B((0.5, -1.15, -0.42), (0.5 + 2.1 * m, -0.82, 0.42), "crane", rj)
     for k in range(5):
         x = 1.0 + k * 0.33 * m
@@ -243,6 +254,7 @@ def construire(P):
                 if fd["texture"] == "#bois_sombre":
                     fd["texture"] = "#" + P["bois_tex"]
     os_["tete"] = list(mc.EL)
+    os_["machoire"] = machoire
     return os_
 
 

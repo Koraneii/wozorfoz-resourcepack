@@ -77,10 +77,10 @@ def ajuster(pose, parts, poser):
         pose["tronc"] = (tr[0], tr[1], tr[2] + dt)
         k = 0
         pose["tete"] = (rx, ry, rz)
-        while mini(pose, ["tete"]) < 0.3 and k < 36:
+        while mini(pose, ["tete", "machoire"]) < 0.3 and k < 36:
             k += 2
             pose["tete"] = (rx, ry, rz + k)
-        if mini(pose, ["tete"]) >= 0.3:
+        if mini(pose, ["tete", "machoire"]) >= 0.3:
             break
     for c in ("g", "d"):
         chaine = ["bras_" + c, "avbras_" + c, "main_" + c]
@@ -95,3 +95,12 @@ def ajuster(pose, parts, poser):
                 break
         pose["bras_" + c] = (b[0], b[1], b[2] + (meilleur or 0))
     return pose
+
+# mâchoire (os à part, rz < 0 = ouverte) : entrouverte au repos, béante pour mordre, bondir et courir
+MACHOIRE = {"repos": -12, "repas": -8, "morsure": -40, "arrache": -26, "debout": -16, "bond": -42,
+            "marche_a": -10, "marche_b": -14, "course_a": -30, "course_b": -24}
+for _n, _a in MACHOIRE.items():
+    POSES[_n]["machoire"] = (0, 0, _a)
+
+# mastication : la pose du repas, mâchoire grande ouverte ; dans l'antre elle alterne avec « repas » (mâchoire presque fermée)
+POSES["mache"] = dict(POSES["repas"], machoire=(0, 0, -28))

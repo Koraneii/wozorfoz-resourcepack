@@ -8,7 +8,7 @@ F = DP + "/data/wz_nature/function/"
 fn = {}
 
 CODES = [("repos", 10), ("repas", 10), ("morsure", 4), ("arrache", 4), ("debout", 10), ("bond", 4),
-         ("marche_a", 20), ("marche_b", 20), ("course_a", 2), ("course_b", 2)]
+         ("marche_a", 20), ("marche_b", 20), ("course_a", 2), ("course_b", 2), ("mache", 4)]
 
 fn["w2_tick"] = (
     "# (chaque tick) chaque wendigo est suivi par son squelette articulé ; les os sans wendigo disparaissent\n"
@@ -79,7 +79,12 @@ fn["w2_etat_antre"] = (
     "execute if score #mast wz_nat matches 0 run scoreboard players set #wp wz_nat 3\n"
     "execute if score #mast wz_nat matches 1 run scoreboard players set #wp wz_nat 4\n"
     "execute if entity @s[tag=wz_nat_antre_debout] run scoreboard players set #wp wz_nat 5\n"
-    "execute if entity @s[tag=wz_nat_w2bond] run scoreboard players set #wp wz_nat 6\n")
+    "execute if entity @s[tag=wz_nat_w2bond] run scoreboard players set #wp wz_nat 6\n"
+    "# il mâche : pendant le repas, la mâchoire s'ouvre et se referme (cycle de 16 ticks)\n"
+    "execute store result score #mch wz_nat run time query gametime\n"
+    "scoreboard players set #c16 wz_nat 16\n"
+    "scoreboard players operation #mch wz_nat %= #c16 wz_nat\n"
+    "execute if score #wp wz_nat matches 2 if score #mch wz_nat matches 8.. run scoreboard players set #wp wz_nat 11\n")
 fn["w2_etat_foret"] = (
     "scoreboard players set #wp wz_nat 7\n"
     "execute if entity @s[tag=wz_nat_w2pas] run scoreboard players set #wp wz_nat 8\n"

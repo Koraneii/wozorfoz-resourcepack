@@ -57,7 +57,7 @@ def matrice(G):
 fn = {}
 for nom, pose in POSES.items():
     W, _ = wo.poser(ajuster(pose, parts, wo.poser), parts)
-    for duree in (4, 10, 20):
+    for duree in (2, 4, 10, 20):
         s = f"# pose « {nom} » du wendigo articulé (en tant que n'importe quel os, exécuté sur tout le squelette #w2)\n"
         for o in OS_VISIBLES:
             s += (f"execute as @e[type=item_display,tag=wz_nat_w2_{o}] if score @s wz_nat_w2id = #w2 wz_nat run data merge entity @s "
@@ -85,7 +85,7 @@ fn["w2_essai"] = ("# (test) wendigo articulé à 4 blocs devant toi, qui enchaî
                   "scoreboard players operation #w2_essai wz_nat = #w2 wz_nat\n"
                   "scoreboard players set #w2_pas wz_nat 0\n"
                   "schedule function wz_nature:w2_essai_pas 30t replace\n")
-SEQ = ["repas", "morsure", "arrache", "morsure", "arrache", "repas", "debout", "bond", "debout", "repos"]
+SEQ = ["repas", "mache", "repas", "mache", "morsure", "arrache", "morsure", "arrache", "repas", "debout", "bond", "debout", "course_a", "course_b", "repos"]
 # #w2 est réécrit à chaque tick par les wendigos pilotés (antre, forêt) : on revise le squelette d'essai
 p = "scoreboard players operation #w2 wz_nat = #w2_essai wz_nat\nscoreboard players add #w2_pas wz_nat 1\n"
 for i, n in enumerate(SEQ, 1):
