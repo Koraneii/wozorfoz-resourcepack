@@ -193,6 +193,10 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                         (float) s.getDouble("repos"), (float) s.getDouble("lacet-base"));
                 p.plugin = this;
                 p.longueur = (float) s.getDouble("longueur", 0);
+                if (p.type == Projecteur.Type.PAR) {
+                    p.pan = (float) s.getDouble("pan", 0);
+                    p.elevation = (float) s.getDouble("inclinaison", p.repos);
+                }
                 projecteurs.put(nom, p);
             } catch (RuntimeException ex) {
                 getLogger().warning("Projecteur « " + nom + " » illisible dans lumieres.yml : " + ex.getMessage());
@@ -212,6 +216,10 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
             s.set("repos", p.repos);
             s.set("lacet-base", p.lacetBase);
             if (p.longueur > 0) s.set("longueur", p.longueur);
+            if (p.type == Projecteur.Type.PAR && (p.pan != 0 || p.elevation != p.repos)) {
+                s.set("pan", p.pan);
+                s.set("inclinaison", p.elevation);
+            }
         }
         try {
             y.save(fichier);
@@ -564,6 +572,29 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                     p.finFlash = tick + Math.max(1, t.intValue());
                 }
             }
+            case "incliner" -> {
+                if (a.length < 3) {
+                    s.sendMessage("§c/lumiere incliner <cible> <inclinaison> [pan] [ticks] §7(PAR ; -90 = vers le sol, 0 = horizontal, pan + = sa droite)");
+                    return;
+                }
+                Float el = nombre(s, a[2]);
+                Float pan = a.length >= 4 ? nombre(s, a[3]) : null;
+                Float t = a.length >= 5 ? nombre(s, a[4]) : Float.valueOf(10);
+                if (el == null || (a.length >= 4 && pan == null) || t == null) return;
+                int n = 0;
+                for (Projecteur p : l) {
+                    if (p.type != Projecteur.Type.PAR) continue;
+                    p.plugin = this;
+                    p.orienter(pan != null ? Math.max(-90, Math.min(90, pan)) : p.pan, el, t.intValue());
+                    n++;
+                }
+                if (n == 0) {
+                    s.sendMessage("§e/lumiere incliner ne règle que les PAR (les lyres se pilotent avec viser).");
+                    return;
+                }
+                sauver();
+                s.sendMessage("§a" + n + " PAR réglé(s) : inclinaison §f" + el + "°§a" + (pan != null ? ", pan §f" + pan + "°" : "") + "§a.");
+            }
             case "longueur" -> {
                 if (a.length < 3) {
                     s.sendMessage("§c/lumiere longueur <cible> <blocs> §7(0 = valeur par défaut)");
@@ -751,6 +782,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         s.sendMessage("§e/lumiere balayage <cible> <pan_min> <pan_max> <ticks> [décalage] [inclinaison] [miroir]");
         s.sendMessage("§e/lumiere strobe <cible> <ticks> §7| §estop <cible> §7| §erepos <cible> [ticks]");
         s.sendMessage("§e/lumiere longueur <cible> <blocs> §7: longueur des faisceaux (0 = config.yml)");
+        s.sendMessage("§e/lumiere incliner <cible> <inclinaison> [pan] [ticks] §7: règle les PAR (-90 = sol, 0 = horizontal ; posés à ±22,5)");
         s.sendMessage("§e/lumiere chenillard <cible> <ticks> [nb] §7| §earcenciel <cible> <ticks> [écart] §7| §ealterner <cible> <c1> <c2> <ticks> §7| §eflash <cible> [ticks]");
         s.sendMessage("§e/lumiere liste §7| §eretirer <nom> §7| §egroupe <cible> <groupe>");
         s.sendMessage("§7Couleurs : " + String.join(", ", COULEURS.keySet()));
@@ -761,7 +793,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         List<String> c = new ArrayList<>();
         if (a.length == 1) {
             c.addAll(List.of("aide", "ajouter", "retirer", "groupe", "liste", "scene", "allumer", "eteindre", "couleur", "viser", "eventail",
-                    "pointer", "balayage", "strobe", "stop", "repos", "longueur", "chenillard", "arcenciel", "alterner", "flash"));
+                    "pointer", "balayage", "strobe", "stop", "repos", "longueur", "incliner", "chenillard", "arcenciel", "alterner", "flash"));
         } else if (a.length == 2 && !a[0].equalsIgnoreCase("ajouter") && !a[0].equalsIgnoreCase("liste")
                 && !a[0].equalsIgnoreCase("scene")) {
             TreeSet<String> n = new TreeSet<>(projecteurs.keySet());

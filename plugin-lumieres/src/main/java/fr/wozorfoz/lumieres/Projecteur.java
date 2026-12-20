@@ -123,6 +123,9 @@ final class Projecteur {
             // socle : seulement le pan ; tête : pan puis bascule (son modèle est déjà incliné de `repos`)
             transformer(Bukkit.getEntity(socle), rotation(pan, 0), new Vector3f(), new Vector3f(1, 1, 1), d);
             transformer(entiteTete(), rotation(pan, elevation - repos), new Vector3f(), new Vector3f(1, 1, 1), d);
+        } else if (type == Type.PAR) {
+            // PAR : réglé une fois (pas de mouvement en spectacle), le modèle tourne sur lui-même
+            transformer(entiteTete(), rotation(pan, elevation - repos), new Vector3f(), new Vector3f(1, 1, 1), d);
         }
         BlockDisplay b = entiteFaisceau();
         if (b != null) appliquerFaisceau(b, d);

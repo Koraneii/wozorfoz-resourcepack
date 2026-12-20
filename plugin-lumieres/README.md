@@ -2,7 +2,7 @@
 
 Plugin Paper 1.21.9 qui donne des faisceaux aux **lyres** et aux **PAR**, et allume les **barres LED**, posés par le datapack `wz_scene`.
 
-Les lyres bougent ; les PAR et les barres LED sont fixes (allumage, couleur, strobe et effets de groupe).
+Les lyres bougent ; les PAR se règlent une fois avec `/lumiere incliner` ; les barres LED sont fixes (allumage, couleur, strobe et effets de groupe).
 
 ## Pourquoi il est léger
 
@@ -32,6 +32,7 @@ Une **cible** est un nom de projecteur, un groupe, `tout`, une **zone** vue du p
 | `/lumiere pointer <cible> <x> <y> <z> [ticks]` | Toutes les lyres visent le même point (croisement de faisceaux) |
 | `/lumiere balayage <cible> <pan_min> <pan_max> <ticks> [décalage] [inclinaison] [miroir]` | Va-et-vient permanent ; `décalage` décale chaque lyre du groupe (effet de vague) ; `miroir` inverse le mouvement des lyres de gauche (symétrie) |
 | `/lumiere strobe <cible> <ticks>` | Clignotement (0 = arrêt), compatible avec un balayage en cours |
+| `/lumiere incliner <cible> <inclinaison> [pan] [ticks]` | Règle l'orientation des PAR, enregistrée : -90 = vers le sol, 0 = horizontal, 90 = vers le ciel ; pan + = vers la droite du PAR. Posés, ils sont à -22,5 (suspendus) ou 22,5 (au sol) |
 | `/lumiere longueur <cible> <blocs>` | Longueur des faisceaux, enregistrée par projecteur (0 = valeur de `config.yml`) |
 | `/lumiere chenillard <cible> <ticks> [nb]` | Les projecteurs s'allument à tour de rôle, de gauche à droite (nb allumés en même temps) |
 | `/lumiere arcenciel <cible> <ticks> [écart]` | Les couleurs tournent ; avec un écart, chaque voisin est décalé d'une couleur (vague arc-en-ciel) |
