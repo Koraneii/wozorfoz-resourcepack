@@ -121,8 +121,8 @@ final class Projecteur {
     }
 
     private void appliquerFaisceau(BlockDisplay b, int ticks) {
-        float k = visible ? 1f : 0f;
-        float largeur = plugin.largeur(type) * k, longueur = plugin.longueur(type) * k;
+        float largeur = plugin.largeur(type);
+        float longueur = longueurUtile(plugin.longueur(type));
         // Le faisceau part de l'axe de la tête et s'étend le long de +z local, retourné d'un demi-tour pour
         // suivre l'optique (-z local). Aucun décalage le long du faisceau : pendant un mouvement, le jeu
         // interpole la translation en ligne droite et la rotation en arc ; une translation longue (la
@@ -130,6 +130,25 @@ final class Projecteur {
         Quaternionf q = rotation(pan, elevation).rotateY((float) Math.PI);
         Vector3f decalage = new Vector3f(-largeur / 2, -largeur / 2, 0);
         transformer(b, q, q.transform(decalage), new Vector3f(largeur, largeur, longueur), ticks);
+    }
+
+    /**
+     * Longueur jusqu'au premier bloc plein rencontré (sol, mur, décor), au plus `max`.
+     * Calculé une fois par mouvement : 4 essais par bloc, sur la position d'arrivée du faisceau.
+     * Barrières, vitres, barreaux, tapis et feuillages ne l'arrêtent pas.
+     */
+    private float longueurUtile(float max) {
+        Location o = origine();
+        if (o == null) return max;
+        double lacet = Math.toRadians(lacetBase + pan), tangage = Math.toRadians(-elevation);
+        double dx = -Math.sin(lacet) * Math.cos(tangage), dy = -Math.sin(tangage), dz = Math.cos(lacet) * Math.cos(tangage);
+        org.bukkit.World w = o.getWorld();
+        for (double t = 0.5; t <= max; t += 0.25) {
+            int x = (int) Math.floor(o.getX() + dx * t), y = (int) Math.floor(o.getY() + dy * t), z = (int) Math.floor(o.getZ() + dz * t);
+            if (!w.isChunkLoaded(x >> 4, z >> 4)) return (float) t;
+            if (w.getBlockAt(x, y, z).getType().isOccluding()) return (float) Math.max(0.5, t);
+        }
+        return max;
     }
 
     private static void transformer(Entity e, Quaternionf q, Vector3f translation, Vector3f echelle, int ticks) {
@@ -160,10 +179,9 @@ final class Projecteur {
                 d.setShadowRadius(0);
             });
             faisceau = b.getUniqueId();
-        } else {
-            b.setBlock(Bukkit.createBlockData(couleur));
         }
         visible = true;
+        b.setBlock(Bukkit.createBlockData(couleur));
         appliquerFaisceau(b, 0);
     }
 
@@ -179,13 +197,17 @@ final class Projecteur {
     void changerCouleur(Material m) {
         couleur = m;
         BlockDisplay b = entiteFaisceau();
-        if (b != null) b.setBlock(Bukkit.createBlockData(m));
+        if (b != null && visible) b.setBlock(Bukkit.createBlockData(m));
     }
 
+    /**
+     * Strobe : on change seulement le bloc affiché (verre ou rien), sans toucher à la transformation,
+     * pour ne pas interrompre un mouvement en cours.
+     */
     void appliquerVisibilite(LumieresPlugin plugin) {
         this.plugin = plugin;
         BlockDisplay b = entiteFaisceau();
-        if (b != null) appliquerFaisceau(b, 0);
+        if (b != null) b.setBlock(Bukkit.createBlockData(visible ? couleur : Material.AIR));
     }
 
     static float normaliser(float a) {
