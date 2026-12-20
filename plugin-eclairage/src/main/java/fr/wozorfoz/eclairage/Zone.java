@@ -6,8 +6,12 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.type.Light;
 
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Une zone éclairée : une grille de blocs de lumière invisibles posée sur la couche du haut d'une boîte.
@@ -20,6 +24,11 @@ final class Zone {
     final int x1, y1, z1, x2, y2, z2;   // coins rangés (x1 <= x2…)
     final int espacement;
     int niveau;                          // niveau affiché (0 à 15)
+    String groupe = "";
+
+    // projecteur : tache de lumière au sol (points choisis) et optique qui s'illumine
+    List<int[]> pointsPerso;             // null pour une zone en grille
+    UUID optique;
 
     // fondu en cours
     int cible = -1;
@@ -44,6 +53,10 @@ final class Zone {
         World w = Bukkit.getWorld(monde);
         List<Block> l = new ArrayList<>();
         if (w == null) return l;
+        if (pointsPerso != null) {
+            for (int[] p : pointsPerso) l.add(w.getBlockAt(p[0], p[1], p[2]));
+            return l;
+        }
         int ox = x1 + ((x2 - x1) % espacement) / 2, oz = z1 + ((z2 - z1) % espacement) / 2;
         for (int x = ox; x <= x2; x += espacement) {
             for (int z = oz; z <= z2; z += espacement) {
@@ -69,7 +82,20 @@ final class Zone {
             data.setLevel(niveau);
             if (t != Material.LIGHT || ((Light) b.getBlockData()).getLevel() != niveau) b.setBlockData(data, false);
         }
+        majOptique();
         return utilises;
+    }
+
+    boolean estProjecteur() {
+        return optique != null;
+    }
+
+    /** L'optique du projecteur brille à proportion du niveau ; éteinte, elle reprend la lumière ambiante. */
+    void majOptique() {
+        if (optique == null) return;
+        Entity e = Bukkit.getEntity(optique);
+        if (!(e instanceof Display d)) return;
+        d.setBrightness(niveau > 0 ? new Display.Brightness(niveau, 15) : null);
     }
 
     /** Lance un fondu vers `vers` en `ticks` ticks : un niveau à la fois, à intervalles réguliers. */

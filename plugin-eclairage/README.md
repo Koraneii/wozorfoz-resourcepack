@@ -17,11 +17,22 @@ Plugin Paper 1.21.9 qui éclaire **réellement** la scène et le public avec des
 
 Exemples de zones : `scene` (le plateau), `fosse` (le public), `fond` (derrière l'écran).
 
+## Projecteurs d'éclairage (wash, découpe, blinder, poursuite)
+
+Les projecteurs posés avec `wz_scene` font une **tache de lumière** là où ils visent, et leur **optique s'illumine** quand ils sont allumés.
+
+1. Vise le projecteur : `/eclairage projecteur ajouter face1 3 washs` (rayon de la tache 3 blocs, groupe `washs`).
+2. Vise le sol qu'il doit éclairer : `/eclairage projecteur sol`.
+3. `/eclairage niveau face1 14 20`, ou tout le groupe : `/eclairage niveau washs 14 20`.
+
+Un projecteur se comporte comme une zone : niveaux, fondus, groupes, ambiances. Pour déplacer sa tache : `/eclairage projecteur sol face1` en visant le nouveau sol.
+
 ## Commandes (permission `wzeclairage.admin`, op par défaut)
 
 | Commande | Effet |
 | --- | --- |
-| `/eclairage niveau <zone\|tout> <0-15> [fondu_ticks]` | Change la lumière d'une zone, avec un fondu (20 ticks = 1 s) |
+| `/eclairage niveau <zone\|projecteur\|groupe\|tout> <0-15> [fondu_ticks]` | Change la lumière, avec un fondu (20 ticks = 1 s) |
+| `/eclairage groupe <nom> <groupe>` | Range une zone ou un projecteur dans un groupe (`-` pour aucun) |
 | `/eclairage noir [fondu_ticks]` | Noir complet sur toutes les zones |
 | `/eclairage ambiance enregistrer <nom>` | Retient les niveaux actuels de toutes les zones |
 | `/eclairage ambiance <nom> [fondu_ticks]` | Rappelle une ambiance, avec un fondu |

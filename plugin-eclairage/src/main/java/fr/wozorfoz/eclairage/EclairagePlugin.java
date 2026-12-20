@@ -74,8 +74,19 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
             for (String nom : zs.getKeys(false)) {
                 ConfigurationSection s = zs.getConfigurationSection(nom);
                 if (s == null) continue;
-                zones.put(nom, new Zone(nom, s.getString("monde"), s.getInt("x1"), s.getInt("y1"), s.getInt("z1"),
-                        s.getInt("x2"), s.getInt("y2"), s.getInt("z2"), s.getInt("espacement", 4), s.getInt("niveau")));
+                Zone z = new Zone(nom, s.getString("monde"), s.getInt("x1"), s.getInt("y1"), s.getInt("z1"),
+                        s.getInt("x2"), s.getInt("y2"), s.getInt("z2"), s.getInt("espacement", 4), s.getInt("niveau"));
+                z.groupe = s.getString("groupe", "");
+                String opt = s.getString("optique");
+                if (opt != null && !opt.isEmpty()) z.optique = UUID.fromString(opt);
+                if (s.isList("points")) {
+                    z.pointsPerso = new ArrayList<>();
+                    for (String p : s.getStringList("points")) {
+                        String[] c = p.split(",");
+                        z.pointsPerso.add(new int[]{Integer.parseInt(c[0]), Integer.parseInt(c[1]), Integer.parseInt(c[2])});
+                    }
+                }
+                zones.put(nom, z);
             }
         }
         ConfigurationSection as = y.getConfigurationSection("ambiances");
@@ -103,6 +114,13 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
             s.set("z2", z.z2);
             s.set("espacement", z.espacement);
             s.set("niveau", z.cible >= 0 ? z.cible : z.niveau);
+            if (!z.groupe.isEmpty()) s.set("groupe", z.groupe);
+            if (z.optique != null) s.set("optique", z.optique.toString());
+            if (z.pointsPerso != null) {
+                List<String> pts = new ArrayList<>();
+                for (int[] p : z.pointsPerso) pts.add(p[0] + "," + p[1] + "," + p[2]);
+                s.set("points", pts);
+            }
         }
         for (var e : ambiances.entrySet()) {
             ConfigurationSection s = y.createSection("ambiances." + e.getKey());
@@ -131,7 +149,8 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
         List<Zone> l = new ArrayList<>();
         if (c.equalsIgnoreCase("tout")) l.addAll(zones.values());
         else if (zones.containsKey(c)) l.add(zones.get(c));
-        if (l.isEmpty()) s.sendMessage("§cAucune zone « " + c + " ».");
+        else for (Zone z : zones.values()) if (z.groupe.equalsIgnoreCase(c)) l.add(z);
+        if (l.isEmpty()) s.sendMessage("§cAucune zone, projecteur ou groupe « " + c + " ».");
         return l;
     }
 
@@ -173,6 +192,16 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
                 if (f == 0) sauver();
             }
             case "ambiance" -> ambiance(s, a);
+            case "projecteur" -> projecteur(s, a);
+            case "groupe" -> {
+                if (a.length < 3) {
+                    s.sendMessage("§c/eclairage groupe <zone|projecteur> <groupe> §7(« - » pour aucun)");
+                    return true;
+                }
+                for (Zone z : cible(s, a[1])) z.groupe = a[2].equals("-") ? "" : a[2];
+                sauver();
+                s.sendMessage("§aGroupe mis à jour.");
+            }
             case "liste" -> liste(s);
             case "montrer" -> {
                 if (!(s instanceof Player j) || a.length < 2) {
@@ -188,6 +217,87 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
             default -> aide(s);
         }
         return true;
+    }
+
+    /** Projecteur en attente de sa tache au sol, par joueur. */
+    private final Map<UUID, Zone> enAttente = new HashMap<>();
+
+    private void projecteur(CommandSender s, String[] a) {
+        if (!(s instanceof Player j) || a.length < 2) {
+            s.sendMessage("§c/eclairage projecteur ajouter <nom> [rayon] [groupe] §7puis §c/eclairage projecteur sol");
+            return;
+        }
+        switch (a[1].toLowerCase(Locale.ROOT)) {
+            case "ajouter" -> {
+                if (a.length < 3) {
+                    s.sendMessage("§c/eclairage projecteur ajouter <nom> [rayon] [groupe] §7(en visant le projecteur)");
+                    return;
+                }
+                Integer r = a.length >= 4 ? entier(s, a[3], 1, 8) : Integer.valueOf(3);
+                if (r == null) return;
+                Block b = j.getTargetBlockExact(32);
+                Location visee = b != null ? b.getLocation().add(0.5, 0.5, 0.5) : j.getEyeLocation();
+                org.bukkit.entity.Entity choix = null;
+                double meilleur = 9;
+                for (var e : visee.getWorld().getNearbyEntities(visee, 2.5, 2.5, 2.5,
+                        en -> en.getScoreboardTags().contains("wz_sc_optique"))) {
+                    double d = e.getLocation().distanceSquared(visee);
+                    if (d < meilleur && !optiquePrise(e.getUniqueId())) {
+                        meilleur = d;
+                        choix = e;
+                    }
+                }
+                if (choix == null) {
+                    s.sendMessage("§cAucun projecteur d'éclairage libre près du bloc visé (wash, découpe, blinder, poursuite de wz_scene).");
+                    return;
+                }
+                Location o = choix.getLocation();
+                Zone z = new Zone(a[2], o.getWorld().getName(), o.getBlockX(), o.getBlockY(), o.getBlockZ(),
+                        o.getBlockX(), o.getBlockY(), o.getBlockZ(), r, 0);
+                z.optique = choix.getUniqueId();
+                z.pointsPerso = new ArrayList<>();
+                if (a.length >= 5) z.groupe = a[4];
+                Zone ancienne = zones.put(z.nom, z);
+                if (ancienne != null) ancienne.appliquer(0);
+                enAttente.put(j.getUniqueId(), z);
+                sauver();
+                s.sendMessage("§aProjecteur « " + z.nom + " » trouvé. §eVise maintenant le sol qu'il doit éclairer §aet tape §e/eclairage projecteur sol");
+            }
+            case "sol" -> {
+                Zone z = a.length >= 3 ? zones.get(a[2]) : enAttente.get(j.getUniqueId());
+                if (z == null || !z.estProjecteur()) {
+                    s.sendMessage("§cAucun projecteur en attente. §7/eclairage projecteur sol <nom> pour en déplacer un.");
+                    return;
+                }
+                Block sol = j.getTargetBlockExact(96);
+                if (sol == null) {
+                    s.sendMessage("§cVise un bloc du sol (96 blocs au plus).");
+                    return;
+                }
+                int niveau = z.niveau;
+                z.appliquer(0);
+                // tache ronde : un point tous les 2 blocs dans le rayon, juste au-dessus du sol visé
+                int r = z.espacement;
+                z.pointsPerso = new ArrayList<>();
+                int cx = sol.getX(), cy = sol.getY() + 1, cz = sol.getZ();
+                for (int dx = -r; dx <= r; dx += 2) {
+                    for (int dz = -r; dz <= r; dz += 2) {
+                        if (dx * dx + dz * dz <= r * r) z.pointsPerso.add(new int[]{cx + dx, cy, cz + dz});
+                    }
+                }
+                enAttente.remove(j.getUniqueId());
+                z.appliquer(niveau);
+                sauver();
+                s.sendMessage("§aTache de lumière de « " + z.nom + " » : §f" + z.pointsPerso.size() + " §apoints autour de "
+                        + cx + " " + cy + " " + cz + ". §7Essaie §e/eclairage niveau " + z.nom + " 14 20");
+            }
+            default -> s.sendMessage("§c/eclairage projecteur ajouter <nom> [rayon] [groupe] §7| §cprojecteur sol [nom]");
+        }
+    }
+
+    private boolean optiquePrise(UUID id) {
+        for (Zone z : zones.values()) if (id.equals(z.optique)) return true;
+        return false;
     }
 
     private void zone(CommandSender s, String[] a) {
@@ -291,9 +401,11 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
     private void liste(CommandSender s) {
         s.sendMessage("§6Zones d'éclairage :");
         for (Zone z : zones.values()) {
-            s.sendMessage("§e" + z.nom + " §7niveau §f" + z.niveau + (z.cible >= 0 ? " §7→ " + z.cible : "")
-                    + " §7(" + z.x1 + " " + z.y2 + " " + z.z1 + " → " + z.x2 + " " + z.y2 + " " + z.z2
-                    + ", tous les " + z.espacement + ")");
+            String quoi = z.estProjecteur()
+                    ? "projecteur, " + (z.pointsPerso == null || z.pointsPerso.isEmpty() ? "§csol non choisi§7" : z.pointsPerso.size() + " points au sol")
+                    : z.x1 + " " + z.y2 + " " + z.z1 + " → " + z.x2 + " " + z.y2 + " " + z.z2 + ", tous les " + z.espacement;
+            s.sendMessage("§e" + z.nom + (z.groupe.isEmpty() ? "" : " §7[" + z.groupe + "]") + " §7niveau §f" + z.niveau
+                    + (z.cible >= 0 ? " §7→ " + z.cible : "") + " §7(" + quoi + ")");
         }
         s.sendMessage("§6Ambiances : §f" + String.join(", ", ambiances.keySet()));
     }
@@ -302,7 +414,8 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
         s.sendMessage("§6WzÉclairage §7— éclairage réel par blocs de lumière invisibles");
         s.sendMessage("§e/eclairage pos1 §7| §epos2 §7: coins de la zone, à ta position ; les lumières vont à la hauteur la plus haute des deux");
         s.sendMessage("§e/eclairage zone creer <nom> [espacement] §7| §ezone supprimer <nom> §7| §emontrer <zone>");
-        s.sendMessage("§e/eclairage niveau <zone|tout> <0-15> [fondu_ticks] §7| §enoir [fondu_ticks]");
+        s.sendMessage("§e/eclairage projecteur ajouter <nom> [rayon] [groupe] §7(en visant le projecteur) puis §eprojecteur sol §7(en visant le sol)");
+        s.sendMessage("§e/eclairage niveau <zone|projecteur|groupe|tout> <0-15> [fondu_ticks] §7| §enoir [fondu_ticks] §7| §egroupe <nom> <groupe>");
         s.sendMessage("§e/eclairage ambiance enregistrer <nom> §7: retient les niveaux actuels de toutes les zones");
         s.sendMessage("§e/eclairage ambiance <nom> [fondu_ticks] §7| §eambiance liste §7| §eambiance supprimer <nom>");
     }
@@ -311,12 +424,15 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> c = new ArrayList<>();
         if (a.length == 1) {
-            c.addAll(List.of("aide", "pos1", "pos2", "zone", "niveau", "noir", "ambiance", "liste", "montrer"));
+            c.addAll(List.of("aide", "pos1", "pos2", "zone", "projecteur", "groupe", "niveau", "noir", "ambiance", "liste", "montrer"));
         } else if (a.length == 2) {
             switch (a[0].toLowerCase(Locale.ROOT)) {
                 case "zone" -> c.addAll(List.of("creer", "supprimer"));
+                case "projecteur" -> c.addAll(List.of("ajouter", "sol"));
+                case "groupe" -> c.addAll(zones.keySet());
                 case "niveau" -> {
                     c.addAll(zones.keySet());
+                    for (Zone z : zones.values()) if (!z.groupe.isEmpty() && !c.contains(z.groupe)) c.add(z.groupe);
                     c.add("tout");
                 }
                 case "montrer" -> c.addAll(zones.keySet());
