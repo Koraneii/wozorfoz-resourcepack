@@ -640,6 +640,23 @@ def _jupe(n):
     box([-8, 46.6, 6.2], [-8 + 16 * n, 48, 7.8], "metal")                     # rail d'accroche sous le plateau
 
 
+def _jupe_angle(cote):
+    """Angle de jupe : bord avant et bord de côté du même bloc (cote = -1 gauche, +1 droite, vu du public)."""
+    _jupe(1)
+    x = 7.0 * cote
+    for j in range(3):
+        box([x - 0.4, 16 * j, -8], [x + 0.4, 16 * (j + 1), 7.4], "tissu")
+    box([x - 0.8, 46.6, -8], [x + 0.8, 48, 7.8], "metal")
+
+
+def m_jupe_angle_g():
+    _jupe_angle(-1)
+
+
+def m_jupe_angle_d():
+    _jupe_angle(1)
+
+
 def m_jupe_1():
     _jupe(1)
 
@@ -682,6 +699,10 @@ CATALOGUE = {
                "au sol, sous le bord de la scène, en regardant la scène depuis le public : 3 blocs de haut"),
     "jupe_4": (m_jupe_4, "Jupe de scène (4 blocs)", False,
                "au sol sous le bord de la scène, sur le bloc le plus à gauche vu du public : elle couvre 4 blocs vers la droite"),
+    "jupe_angle_g": (m_jupe_angle_g, "Jupe de scène, angle gauche", False,
+                     "au coin avant gauche de la scène (vu du public), même pose que les autres jupes"),
+    "jupe_angle_d": (m_jupe_angle_d, "Jupe de scène, angle droit", False,
+                     "au coin avant droit de la scène (vu du public), même pose que les autres jupes"),
     "dj_booth": (m_dj_booth, "DJ booth (7 blocs, façade LED)", False, "au centre de l'estrade, face au public : il s'étend sur 3 blocs de chaque côté"),
 }
 NEONS = {   # nom : (lettre, hauteur en blocs, libellé)
