@@ -284,6 +284,26 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         return d > 0.5 ? 1 : d < -0.5 ? -1 : 0;
     }
 
+    /** Distance vers le public (+ = plus près du public), en blocs. */
+    private double avance(Projecteur p) {
+        if (sceneCentre == null) return 0;
+        Location o = p.origine();
+        if (o == null) return 0;
+        double a = Math.toRadians(sceneLacet);
+        return (o.getX() - sceneCentre.getX()) * -Math.sin(a) + (o.getZ() - sceneCentre.getZ()) * Math.cos(a);
+    }
+
+    /**
+     * Rang d'un projecteur sur sa poutre : les projecteurs alignés à la même position gauche/droite (même poutre
+     * perpendiculaire) sont numérotés de l'avant vers l'arrière. Sert aux vagues : chaque poutre ondule pareil.
+     */
+    private int rangSurPoutre(Projecteur p, List<Projecteur> l) {
+        double x = lateral(p), z = avance(p);
+        int r = 0;
+        for (Projecteur q : l) if (q != p && Math.abs(lateral(q) - x) < 1.0 && avance(q) > z + 0.01) r++;
+        return r;
+    }
+
     /** Position de gauche à droite vue du public (pour ordonner les vagues). */
     private double lateral(Projecteur p) {
         if (sceneCentre == null) return 0;
@@ -422,7 +442,8 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         }
         if (l.isEmpty()) s.sendMessage("§cAucun projecteur pour « " + c + " ».");
         // ordre de gauche à droite vu du public : les vagues (décalage) se propagent dans ce sens
-        if (sceneCentre != null) l.sort(java.util.Comparator.comparingDouble(this::lateral));
+        if (sceneCentre != null) l.sort(java.util.Comparator.comparingDouble((Projecteur p) -> Math.round(lateral(p) * 2) / 2.0)
+                .thenComparing(java.util.Comparator.comparingDouble(this::avance).reversed()));
         return l;
     }
 
@@ -697,15 +718,22 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 Float dec = a.length >= 6 ? nombre(s, a[5]) : Float.valueOf(0);
                 Float el = a.length >= 7 ? nombre(s, a[6]) : null;
                 if (p1 == null || p2 == null || d == null || dec == null || (a.length >= 7 && el == null)) return;
+                List<Projecteur> ly = lyres(s, l);
+                // vague : sur des poutres perpendiculaires, elle part de l'avant de chaque poutre en même temps ;
+                // sinon (projecteurs alignés de gauche à droite), elle va de gauche à droite
+                boolean poutres = false;
+                for (Projecteur p : ly) if (rangSurPoutre(p, ly) > 0) { poutres = true; break; }
                 int i = 0;
-                for (Projecteur p : lyres(s, l)) {
+                for (Projecteur p : ly) {
+                    int rang = poutres ? rangSurPoutre(p, ly) : i;
+                    i++;
                     Projecteur.Balayage b = new Projecteur.Balayage();
                     int sens = miroir && cote(p) < 0 ? -1 : 1;   // à gauche, le mouvement est inversé
                     b.panA = panPropre(p, p1 * sens);
                     b.panB = panPropre(p, p2 * sens);
                     b.demi = Math.max(2, d.intValue());
                     b.elevation = el != null ? el : p.elevation;
-                    b.prochain = tick + (long) (dec * i++);
+                    b.prochain = tick + (long) (dec * rang);
                     p.balayage = b;
                 }
             }
