@@ -276,7 +276,7 @@ def m_par():
     box([-4, 0, -3], [4, 1, 3], "metal")                                 # pied
     box([-4.6, 1, -0.6], [-4, 9, 0.6], "metal")
     box([4, 1, -0.6], [4.6, 9, 0.6], "metal")
-    rot = (22.5, "x", (0, 7, 0))
+    rot = (-22.5, "x", (0, 7, 0))   # posé : vers le haut ; suspendu (retourné) : vers le bas
     box([-3.8, 3.5, -5], [3.8, 10.5, 4], "noir", rot=rot)
     box([-3.2, 4, 4], [3.2, 10, 4.6], "noir", rot=rot, avant="lentille")
     box([-4.2, 3, 4.6], [4.2, 11, 5], "noir", rot=rot, faces=("north", "east", "west", "up", "down"))

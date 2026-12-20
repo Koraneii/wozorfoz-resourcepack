@@ -1,0 +1,468 @@
+package fr.wozorfoz.lumieres;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabExecutor;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeSet;
+import java.util.UUID;
+import java.util.logging.Level;
+
+public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
+
+    static final Map<String, Material> COULEURS = new LinkedHashMap<>();
+
+    static {
+        COULEURS.put("blanc", Material.WHITE_STAINED_GLASS);
+        COULEURS.put("rouge", Material.RED_STAINED_GLASS);
+        COULEURS.put("orange", Material.ORANGE_STAINED_GLASS);
+        COULEURS.put("jaune", Material.YELLOW_STAINED_GLASS);
+        COULEURS.put("vert", Material.LIME_STAINED_GLASS);
+        COULEURS.put("vert_fonce", Material.GREEN_STAINED_GLASS);
+        COULEURS.put("cyan", Material.CYAN_STAINED_GLASS);
+        COULEURS.put("bleu_clair", Material.LIGHT_BLUE_STAINED_GLASS);
+        COULEURS.put("bleu", Material.BLUE_STAINED_GLASS);
+        COULEURS.put("violet", Material.PURPLE_STAINED_GLASS);
+        COULEURS.put("magenta", Material.MAGENTA_STAINED_GLASS);
+        COULEURS.put("rose", Material.PINK_STAINED_GLASS);
+    }
+
+    private final Map<String, Projecteur> projecteurs = new LinkedHashMap<>();
+    private File fichier;
+    private long tick;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        fichier = new File(getDataFolder(), "lumieres.yml");
+        charger();
+        var c = getCommand("lumiere");
+        if (c != null) {
+            c.setExecutor(this);
+            c.setTabCompleter(this);
+        }
+        getServer().getScheduler().runTaskTimer(this, this::boucle, 1L, 1L);
+        // anciens faisceaux restés dans le monde (arrêt brutal)
+        getServer().getScheduler().runTask(this, () -> {
+            for (World w : Bukkit.getWorlds()) {
+                for (Entity e : w.getEntities()) if (e.getScoreboardTags().contains("wzl_faisceau")) e.remove();
+            }
+        });
+    }
+
+    @Override
+    public void onDisable() {
+        for (Projecteur p : projecteurs.values()) {
+            var b = p.entiteFaisceau();
+            if (b != null) b.remove();
+        }
+    }
+
+    float largeur(Projecteur.Type t) {
+        return (float) getConfig().getDouble(t == Projecteur.Type.LYRE ? "lyre.largeur" : "par.largeur", 0.3);
+    }
+
+    float longueur(Projecteur.Type t) {
+        return (float) getConfig().getDouble(t == Projecteur.Type.LYRE ? "lyre.longueur" : "par.longueur", 24);
+    }
+
+    float porteeAffichage() {
+        return (float) getConfig().getDouble("portee-affichage", 3.0);
+    }
+
+    // ---------------------------------------------------------------- boucle
+
+    /** Ne travaille que pour les effets en cours, et seulement aux ticks où quelque chose change. */
+    private void boucle() {
+        tick++;
+        for (Projecteur p : projecteurs.values()) {
+            if (!p.allume) continue;
+            Projecteur.Balayage b = p.balayage;
+            if (b != null && tick >= b.prochain) {
+                p.orienter(b.versB ? b.panB : b.panA, b.elevation, b.demi);
+                b.versB = !b.versB;
+                b.prochain = tick + b.demi;
+            }
+            if (p.strobe > 0 && tick >= p.prochainStrobe) {
+                p.visible = !p.visible;
+                p.appliquerVisibilite(this);
+                p.prochainStrobe = tick + Math.max(1, p.strobe / 2);
+            }
+        }
+        // faisceaux perdus (tronçon de monde déchargé puis rechargé) : une vérification toutes les 2 s
+        if (tick % 40 == 0) {
+            for (Projecteur p : projecteurs.values()) {
+                if (p.allume && p.entiteFaisceau() == null && p.entiteTete() != null) {
+                    p.faisceau = null;
+                    p.allumer(this);
+                    p.orienter(p.pan, p.elevation, 0);
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- sauvegarde
+
+    private void charger() {
+        projecteurs.clear();
+        if (!fichier.exists()) return;
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(fichier);
+        for (String nom : y.getKeys(false)) {
+            ConfigurationSection s = y.getConfigurationSection(nom);
+            if (s == null) continue;
+            try {
+                String socle = s.getString("socle");
+                Projecteur p = new Projecteur(nom, s.getString("groupe", ""), Projecteur.Type.valueOf(s.getString("type")),
+                        s.getString("monde"), UUID.fromString(s.getString("tete")),
+                        socle == null || socle.isEmpty() ? null : UUID.fromString(socle),
+                        (float) s.getDouble("repos"), (float) s.getDouble("lacet-base"));
+                projecteurs.put(nom, p);
+            } catch (RuntimeException ex) {
+                getLogger().warning("Projecteur « " + nom + " » illisible dans lumieres.yml : " + ex.getMessage());
+            }
+        }
+    }
+
+    private void sauver() {
+        YamlConfiguration y = new YamlConfiguration();
+        for (Projecteur p : projecteurs.values()) {
+            ConfigurationSection s = y.createSection(p.nom);
+            s.set("groupe", p.groupe);
+            s.set("type", p.type.name());
+            s.set("monde", p.monde);
+            s.set("tete", p.tete.toString());
+            s.set("socle", p.socle == null ? "" : p.socle.toString());
+            s.set("repos", p.repos);
+            s.set("lacet-base", p.lacetBase);
+        }
+        try {
+            y.save(fichier);
+        } catch (IOException e) {
+            getLogger().log(Level.WARNING, "Sauvegarde de lumieres.yml impossible", e);
+        }
+    }
+
+    // ---------------------------------------------------------------- détection des objets du datapack
+
+    private static String modele(Entity e) {
+        if (!(e instanceof ItemDisplay d)) return "";
+        ItemStack it = d.getItemStack();
+        if (it == null || !it.hasItemMeta()) return "";
+        ItemMeta m = it.getItemMeta();
+        NamespacedKey k = m.hasItemModel() ? m.getItemModel() : null;
+        return k == null ? "" : k.getKey();
+    }
+
+    /** Ajoute la lyre ou le PAR le plus proche du bloc visé. */
+    private void ajouter(Player j, String nom, String groupe) {
+        if (projecteurs.containsKey(nom)) {
+            j.sendMessage("§cUn projecteur « " + nom + " » existe déjà.");
+            return;
+        }
+        Block b = j.getTargetBlockExact(32);
+        Location visee = b != null ? b.getLocation().add(0.5, 0.5, 0.5) : j.getEyeLocation();
+        Entity choix = null;
+        double meilleur = 9;
+        for (Entity e : visee.getWorld().getNearbyEntities(visee, 2.5, 2.5, 2.5, en -> en instanceof ItemDisplay)) {
+            String m = modele(e);
+            if (!(m.startsWith("lyre_tete") || m.equals("par_led") || m.equals("par_suspendu"))) continue;
+            if (dejaPris(e.getUniqueId())) continue;
+            double d = e.getLocation().distanceSquared(visee);
+            if (d < meilleur) {
+                meilleur = d;
+                choix = e;
+            }
+        }
+        if (choix == null) {
+            j.sendMessage("§cAucune lyre ni PAR libre près du bloc visé (posés avec /function wz_scene:objets).");
+            return;
+        }
+        String m = modele(choix);
+        Projecteur.Type type = m.startsWith("lyre_tete") ? Projecteur.Type.LYRE : Projecteur.Type.PAR;
+        float repos = m.contains("suspend") ? -22.5f : 22.5f;
+        UUID socle = null;
+        if (type == Projecteur.Type.LYRE) {
+            for (Entity e : choix.getNearbyEntities(0.3, 0.3, 0.3)) {
+                String ms = modele(e);
+                if (ms.equals("lyre_socle") || ms.equals("lyre_suspendue")) {
+                    socle = e.getUniqueId();
+                    break;
+                }
+            }
+        }
+        float lacetBase = Projecteur.normaliser(choix.getLocation().getYaw() + 180);
+        Projecteur p = new Projecteur(nom, groupe, type, choix.getWorld().getName(), choix.getUniqueId(), socle, repos, lacetBase);
+        projecteurs.put(nom, p);
+        sauver();
+        j.sendMessage("§a" + (type == Projecteur.Type.LYRE ? "Lyre" : "PAR") + " « " + nom + " » ajoutée"
+                + (groupe.isEmpty() ? "" : " au groupe « " + groupe + " »") + ". Essaie : §e/lumiere allumer " + nom + " bleu");
+    }
+
+    private boolean dejaPris(UUID id) {
+        for (Projecteur p : projecteurs.values()) if (p.tete.equals(id)) return true;
+        return false;
+    }
+
+    // ---------------------------------------------------------------- commandes
+
+    private List<Projecteur> cible(CommandSender s, String c) {
+        List<Projecteur> l = new ArrayList<>();
+        if (c.equalsIgnoreCase("tout")) l.addAll(projecteurs.values());
+        else if (projecteurs.containsKey(c)) l.add(projecteurs.get(c));
+        else for (Projecteur p : projecteurs.values()) if (p.groupe.equalsIgnoreCase(c)) l.add(p);
+        if (l.isEmpty()) s.sendMessage("§cAucun projecteur ni groupe « " + c + " ».");
+        return l;
+    }
+
+    private static Float nombre(CommandSender s, String v) {
+        try {
+            return Float.parseFloat(v.replace(',', '.'));
+        } catch (NumberFormatException e) {
+            s.sendMessage("§c« " + v + " » n'est pas un nombre.");
+            return null;
+        }
+    }
+
+    private static Material couleur(CommandSender s, String v) {
+        Material m = COULEURS.get(v.toLowerCase(Locale.ROOT));
+        if (m == null) s.sendMessage("§cCouleurs : " + String.join(", ", COULEURS.keySet()));
+        return m;
+    }
+
+    @Override
+    public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
+        if (a.length == 0 || a[0].equalsIgnoreCase("aide")) {
+            aide(s);
+            return true;
+        }
+        String sous = a[0].toLowerCase(Locale.ROOT);
+        switch (sous) {
+            case "ajouter" -> {
+                if (!(s instanceof Player j)) {
+                    s.sendMessage("§cÀ faire en jeu, en visant la lyre ou le PAR.");
+                    return true;
+                }
+                if (a.length < 2) {
+                    s.sendMessage("§c/lumiere ajouter <nom> [groupe]");
+                    return true;
+                }
+                ajouter(j, a[1], a.length >= 3 ? a[2] : "");
+            }
+            case "retirer" -> {
+                if (a.length < 2 || !projecteurs.containsKey(a[1])) {
+                    s.sendMessage("§c/lumiere retirer <nom>");
+                    return true;
+                }
+                projecteurs.remove(a[1]).eteindre();
+                sauver();
+                s.sendMessage("§aProjecteur retiré de la liste (l'objet reste en place).");
+            }
+            case "groupe" -> {
+                if (a.length < 3) {
+                    s.sendMessage("§c/lumiere groupe <nom|groupe> <nouveau groupe>");
+                    return true;
+                }
+                for (Projecteur p : cible(s, a[1])) p.groupe = a[2];
+                sauver();
+                s.sendMessage("§aGroupe mis à jour.");
+            }
+            case "liste" -> liste(s);
+            default -> {
+                if (a.length < 2) {
+                    aide(s);
+                    return true;
+                }
+                List<Projecteur> l = cible(s, a[1]);
+                if (l.isEmpty()) return true;
+                piloter(s, sous, l, a);
+            }
+        }
+        return true;
+    }
+
+    private void piloter(CommandSender s, String sous, List<Projecteur> l, String[] a) {
+        switch (sous) {
+            case "allumer" -> {
+                Material m = a.length >= 3 ? couleur(s, a[2]) : null;
+                if (a.length >= 3 && m == null) return;
+                for (Projecteur p : l) {
+                    if (m != null) p.couleur = m;
+                    p.allumer(this);
+                    p.orienter(p.pan, p.elevation, 0);
+                }
+            }
+            case "eteindre" -> l.forEach(Projecteur::eteindre);
+            case "couleur" -> {
+                if (a.length < 3) {
+                    s.sendMessage("§c/lumiere couleur <cible> <couleur>");
+                    return;
+                }
+                Material m = couleur(s, a[2]);
+                if (m != null) for (Projecteur p : l) p.changerCouleur(m);
+            }
+            case "viser" -> {
+                if (a.length < 4) {
+                    s.sendMessage("§c/lumiere viser <cible> <pan> <inclinaison> [ticks]");
+                    return;
+                }
+                Float pan = nombre(s, a[2]), el = nombre(s, a[3]);
+                Float t = a.length >= 5 ? nombre(s, a[4]) : Float.valueOf(20);
+                if (pan == null || el == null || t == null) return;
+                for (Projecteur p : lyres(s, l)) {
+                    p.balayage = null;
+                    p.orienter(pan, el, t.intValue());
+                }
+            }
+            case "pointer" -> {
+                if (a.length < 5) {
+                    s.sendMessage("§c/lumiere pointer <cible> <x> <y> <z> [ticks]");
+                    return;
+                }
+                Float x = nombre(s, a[2]), y = nombre(s, a[3]), z = nombre(s, a[4]);
+                Float t = a.length >= 6 ? nombre(s, a[5]) : Float.valueOf(20);
+                if (x == null || y == null || z == null || t == null) return;
+                for (Projecteur p : lyres(s, l)) {
+                    Location o = p.origine();
+                    if (o == null) continue;
+                    Location dir = o.clone();
+                    dir.setDirection(new Location(o.getWorld(), x, y, z).toVector().subtract(o.toVector()));
+                    p.balayage = null;
+                    p.orienter(Projecteur.normaliser(dir.getYaw() - p.lacetBase), -dir.getPitch(), t.intValue());
+                }
+            }
+            case "balayage" -> {
+                if (a.length < 5) {
+                    s.sendMessage("§c/lumiere balayage <cible> <pan_min> <pan_max> <ticks_aller> [décalage_ticks] [inclinaison]");
+                    return;
+                }
+                Float p1 = nombre(s, a[2]), p2 = nombre(s, a[3]), d = nombre(s, a[4]);
+                Float dec = a.length >= 6 ? nombre(s, a[5]) : Float.valueOf(0);
+                Float el = a.length >= 7 ? nombre(s, a[6]) : null;
+                if (p1 == null || p2 == null || d == null || dec == null || (a.length >= 7 && el == null)) return;
+                int i = 0;
+                for (Projecteur p : lyres(s, l)) {
+                    Projecteur.Balayage b = new Projecteur.Balayage();
+                    b.panA = p1;
+                    b.panB = p2;
+                    b.demi = Math.max(2, Math.min(59, d.intValue()));
+                    b.elevation = el != null ? el : p.elevation;
+                    b.prochain = tick + (long) (dec * i++);
+                    p.balayage = b;
+                }
+            }
+            case "strobe" -> {
+                if (a.length < 3) {
+                    s.sendMessage("§c/lumiere strobe <cible> <période_ticks> (0 = arrêt)");
+                    return;
+                }
+                Float per = nombre(s, a[2]);
+                if (per == null) return;
+                for (Projecteur p : l) {
+                    p.strobe = Math.max(0, per.intValue());
+                    p.prochainStrobe = tick;
+                    if (p.strobe == 0 && !p.visible) {
+                        p.visible = true;
+                        p.appliquerVisibilite(this);
+                    }
+                }
+            }
+            case "stop" -> {
+                for (Projecteur p : l) {
+                    p.balayage = null;
+                    p.strobe = 0;
+                    if (!p.visible) {
+                        p.visible = true;
+                        p.appliquerVisibilite(this);
+                    }
+                }
+            }
+            case "repos" -> {
+                Float t = a.length >= 3 ? nombre(s, a[2]) : Float.valueOf(20);
+                if (t == null) return;
+                for (Projecteur p : lyres(s, l)) {
+                    p.balayage = null;
+                    p.orienter(0, p.repos, t.intValue());
+                }
+            }
+            default -> aide(s);
+        }
+    }
+
+    private static List<Projecteur> lyres(CommandSender s, List<Projecteur> l) {
+        List<Projecteur> r = new ArrayList<>();
+        for (Projecteur p : l) if (p.type == Projecteur.Type.LYRE) r.add(p);
+        if (r.isEmpty()) s.sendMessage("§eLes PAR sont fixes : seules les lyres bougent.");
+        return r;
+    }
+
+    private void liste(CommandSender s) {
+        s.sendMessage("§6Projecteurs (" + projecteurs.size() + ") :");
+        for (Projecteur p : projecteurs.values()) {
+            String etat = !p.allume ? "§8éteint" : "§a" + nomCouleur(p.couleur)
+                    + (p.balayage != null ? " §7balayage" : "") + (p.strobe > 0 ? " §7strobe" : "");
+            s.sendMessage("§e" + p.nom + " §7" + (p.type == Projecteur.Type.LYRE ? "lyre" : "PAR")
+                    + (p.groupe.isEmpty() ? "" : " [" + p.groupe + "]") + (p.entiteTete() == null ? " §c(introuvable ici)" : "")
+                    + " — " + etat);
+        }
+    }
+
+    private static String nomCouleur(Material m) {
+        for (var e : COULEURS.entrySet()) if (e.getValue() == m) return e.getKey();
+        return m.name();
+    }
+
+    private void aide(CommandSender s) {
+        s.sendMessage("§6WzLumières §7— cible = nom, groupe ou « tout »");
+        s.sendMessage("§e/lumiere ajouter <nom> [groupe] §7: en visant une lyre ou un PAR posés par wz_scene");
+        s.sendMessage("§e/lumiere allumer <cible> [couleur] §7| §eeteindre <cible> §7| §ecouleur <cible> <couleur>");
+        s.sendMessage("§e/lumiere viser <cible> <pan> <inclinaison> [ticks] §7: pan + = vers la droite du projecteur");
+        s.sendMessage("§e/lumiere pointer <cible> <x> <y> <z> [ticks] §7: croiser les faisceaux sur un point");
+        s.sendMessage("§e/lumiere balayage <cible> <pan_min> <pan_max> <ticks> [décalage] [inclinaison]");
+        s.sendMessage("§e/lumiere strobe <cible> <ticks> §7| §estop <cible> §7| §erepos <cible> [ticks]");
+        s.sendMessage("§e/lumiere liste §7| §eretirer <nom> §7| §egroupe <cible> <groupe>");
+        s.sendMessage("§7Couleurs : " + String.join(", ", COULEURS.keySet()));
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
+        List<String> c = new ArrayList<>();
+        if (a.length == 1) {
+            c.addAll(List.of("aide", "ajouter", "retirer", "groupe", "liste", "allumer", "eteindre", "couleur", "viser",
+                    "pointer", "balayage", "strobe", "stop", "repos"));
+        } else if (a.length == 2 && !a[0].equalsIgnoreCase("ajouter") && !a[0].equalsIgnoreCase("liste")) {
+            TreeSet<String> n = new TreeSet<>(projecteurs.keySet());
+            for (Projecteur p : projecteurs.values()) if (!p.groupe.isEmpty()) n.add(p.groupe);
+            n.add("tout");
+            c.addAll(n);
+        } else if (a.length == 3 && (a[0].equalsIgnoreCase("allumer") || a[0].equalsIgnoreCase("couleur"))) {
+            c.addAll(COULEURS.keySet());
+        } else if (a.length >= 3 && a.length <= 5 && a[0].equalsIgnoreCase("pointer") && s instanceof Player j) {
+            Block b = j.getTargetBlockExact(64);
+            if (b != null) c.add(String.valueOf(a.length == 3 ? b.getX() : a.length == 4 ? b.getY() : b.getZ()));
+        }
+        String debut = a[a.length - 1].toLowerCase(Locale.ROOT);
+        c.removeIf(x -> !x.toLowerCase(Locale.ROOT).startsWith(debut));
+        return c;
+    }
+}

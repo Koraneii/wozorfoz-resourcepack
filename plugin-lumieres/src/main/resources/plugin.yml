@@ -1,0 +1,14 @@
+name: WzLumieres
+version: '${version}'
+main: fr.wozorfoz.lumieres.LumieresPlugin
+api-version: '1.21'
+description: Faisceaux des lyres et projecteurs de scène de Wôzorfôz (datapack wz_scene)
+commands:
+  lumiere:
+    description: Pilote les lumières de scène
+    usage: /lumiere aide
+    permission: wzlumieres.admin
+permissions:
+  wzlumieres.admin:
+    description: Gérer et piloter les lumières
+    default: op

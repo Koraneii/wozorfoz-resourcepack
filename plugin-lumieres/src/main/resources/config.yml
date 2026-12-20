@@ -1,0 +1,10 @@
+# Faisceaux des lyres
+lyre:
+  longueur: 24        # en blocs
+  largeur: 0.3        # en blocs
+# Faisceaux des projecteurs PAR (fixes, plus larges et plus courts)
+par:
+  longueur: 12
+  largeur: 0.6
+# Distance d'affichage des faisceaux (1 = 64 blocs environ, comme les autres entités d'affichage)
+portee-affichage: 3.0
