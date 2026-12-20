@@ -18,14 +18,14 @@ Plugin Paper 1.21.9 qui donne des faisceaux aux **lyres** et aux **PAR** posés 
 
 ## Commandes (permission `wzlumieres.admin`, op par défaut)
 
-Une **cible** est un nom de projecteur, un groupe ou `tout`.
+Une **cible** est un nom de projecteur, un groupe, `tout`, une **zone** vue du public (`avant`, `arriere`, `milieu`, `gauche`, `droite`, `centre`, combinables : `avant-gauche`), ou un groupe suivi d'une zone (`lyres.arriere`). Les zones demandent le repère `/lumiere scene`. Avec le repère, les projecteurs d'une cible sont pris de gauche à droite : le `décalage` d'un balayage fait une vague qui traverse la scène.
 
 | Commande | Effet |
 | --- | --- |
 | `/lumiere allumer <cible> [couleur]` | Allume le faisceau |
 | `/lumiere eteindre <cible>` | Éteint et arrête les effets |
 | `/lumiere couleur <cible> <couleur>` | Change la couleur |
-| `/lumiere scene` | Enregistre le repère de scène : à faire au centre de la scène, en regardant le public |
+| `/lumiere scene` | Enregistre le repère de scène (au centre de la scène, en regardant le public) et affiche la répartition avant/arrière et gauche/droite |
 | `/lumiere viser <cible> <pan> <inclinaison> [ticks]` | Toutes les lyres visent dans la même direction (pan 0 = droit vers le public, + = vers la droite vue du public ; inclinaison + = vers le haut), mouvement lissé sur `ticks` |
 | `/lumiere eventail <cible> <ouverture> <inclinaison> [ticks]` | Symétrique : lyres de gauche et de droite s'ouvrent vers l'extérieur (ouverture négative = vers le centre) |
 | `/lumiere pointer <cible> <x> <y> <z> [ticks]` | Toutes les lyres visent le même point (croisement de faisceaux) |

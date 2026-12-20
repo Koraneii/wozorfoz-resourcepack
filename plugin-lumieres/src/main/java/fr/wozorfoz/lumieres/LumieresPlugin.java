@@ -208,6 +208,33 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         return d > 0.5 ? 1 : d < -0.5 ? -1 : 0;
     }
 
+    /** Profondeur vue du public : +1 à l'avant (côté public), -1 à l'arrière, 0 au milieu. */
+    private int profondeur(Projecteur p) {
+        if (sceneCentre == null) return 0;
+        Location o = p.origine();
+        if (o == null || o.getWorld() != sceneCentre.getWorld()) return 0;
+        double a = Math.toRadians(sceneLacet);
+        double d = (o.getX() - sceneCentre.getX()) * -Math.sin(a) + (o.getZ() - sceneCentre.getZ()) * Math.cos(a);
+        return d > 0.5 ? 1 : d < -0.5 ? -1 : 0;
+    }
+
+    /** Position de gauche à droite vue du public (pour ordonner les vagues). */
+    private double lateral(Projecteur p) {
+        if (sceneCentre == null) return 0;
+        Location o = p.origine();
+        if (o == null) return 0;
+        double a = Math.toRadians(sceneLacet + 270);
+        return (o.getX() - sceneCentre.getX()) * -Math.sin(a) + (o.getZ() - sceneCentre.getZ()) * Math.cos(a);
+    }
+
+    private String zone(Projecteur p) {
+        if (sceneCentre == null) return "";
+        int c = cote(p), d = profondeur(p);
+        String pr = d > 0 ? "avant" : d < 0 ? "arrière" : "milieu";
+        String co = c > 0 ? "droite" : c < 0 ? "gauche" : "centre";
+        return pr + "-" + co;
+    }
+
     /**
      * Pan « scène » (degrés, + = vers la droite vue du public, 0 = droit vers le public) converti en pan
      * propre au projecteur. Sans repère de scène, le pan reste celui du projecteur (+ = sa droite).
@@ -282,13 +309,59 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
 
     // ---------------------------------------------------------------- commandes
 
+    static final List<String> ZONES = List.of("avant", "arriere", "milieu", "gauche", "droite", "centre");
+
+    /**
+     * Cible : nom, groupe, « tout », une zone (avant, arriere, gauche, droite, milieu, centre, ou
+     * combinées : avant-gauche), ou un groupe suivi d'une zone (lyres.avant-gauche).
+     */
     private List<Projecteur> cible(CommandSender s, String c) {
         List<Projecteur> l = new ArrayList<>();
-        if (c.equalsIgnoreCase("tout")) l.addAll(projecteurs.values());
-        else if (projecteurs.containsKey(c)) l.add(projecteurs.get(c));
-        else for (Projecteur p : projecteurs.values()) if (p.groupe.equalsIgnoreCase(c)) l.add(p);
-        if (l.isEmpty()) s.sendMessage("§cAucun projecteur ni groupe « " + c + " ».");
+        String base = c, filtre = null;
+        int point = c.indexOf('.');
+        if (point > 0) {
+            base = c.substring(0, point);
+            filtre = c.substring(point + 1);
+        } else if (estZone(c)) {
+            base = "tout";
+            filtre = c;
+        }
+        if (base.equalsIgnoreCase("tout")) l.addAll(projecteurs.values());
+        else if (projecteurs.containsKey(base)) l.add(projecteurs.get(base));
+        else for (Projecteur p : projecteurs.values()) if (p.groupe.equalsIgnoreCase(base)) l.add(p);
+        if (filtre != null) {
+            if (sceneCentre == null) {
+                s.sendMessage("§cLes zones ont besoin du repère de scène : §e/lumiere scene");
+                return new ArrayList<>();
+            }
+            String[] mots = filtre.toLowerCase(Locale.ROOT).replace("arrière", "arriere").split("-");
+            l.removeIf(p -> {
+                for (String m : mots) {
+                    boolean ok = switch (m) {
+                        case "avant" -> profondeur(p) > 0;
+                        case "arriere" -> profondeur(p) < 0;
+                        case "milieu" -> profondeur(p) == 0;
+                        case "gauche" -> cote(p) < 0;
+                        case "droite" -> cote(p) > 0;
+                        case "centre" -> cote(p) == 0;
+                        default -> false;
+                    };
+                    if (!ok) return true;
+                }
+                return false;
+            });
+        }
+        if (l.isEmpty()) s.sendMessage("§cAucun projecteur pour « " + c + " ».");
+        // ordre de gauche à droite vu du public : les vagues (décalage) se propagent dans ce sens
+        if (sceneCentre != null) l.sort(java.util.Comparator.comparingDouble(this::lateral));
         return l;
+    }
+
+    private static boolean estZone(String c) {
+        for (String m : c.toLowerCase(Locale.ROOT).replace("arrière", "arriere").split("-")) {
+            if (!ZONES.contains(m)) return false;
+        }
+        return true;
     }
 
     private static Float nombre(CommandSender s, String v) {
@@ -352,14 +425,13 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 sceneCentre = j.getLocation().clone();
                 sceneLacet = Projecteur.normaliser(j.getLocation().getYaw());
                 sauverScene();
-                int g = 0, d = 0;
-                for (Projecteur p : projecteurs.values()) {
-                    int c = cote(p);
-                    if (c < 0) g++;
-                    else if (c > 0) d++;
-                }
-                s.sendMessage("§aRepère de scène enregistré. Vu du public : §f" + g + " §aprojecteur(s) à gauche, §f" + d
-                        + " §aà droite. Les pans sont maintenant comptés depuis le public (+ = vers la droite du public).");
+                Map<String, Integer> rep = new java.util.TreeMap<>();
+                for (Projecteur p : projecteurs.values()) rep.merge(zone(p), 1, Integer::sum);
+                s.sendMessage("§aRepère de scène enregistré. Les pans sont comptés depuis le public (+ = vers sa droite).");
+                StringBuilder sb = new StringBuilder("§7Répartition vue du public : ");
+                rep.forEach((z, n) -> sb.append("§f").append(z).append(" §7").append(n).append("  "));
+                s.sendMessage(sb.toString());
+                s.sendMessage("§7Zones utilisables comme cible : avant, arriere, gauche, droite, avant-gauche… ou lyres.avant");
             }
             default -> {
                 if (a.length < 2) {
@@ -523,7 +595,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                     + (p.balayage != null ? " §7balayage" : "") + (p.strobe > 0 ? " §7strobe" : "");
             s.sendMessage("§e" + p.nom + " §7" + (p.type == Projecteur.Type.LYRE ? "lyre" : "PAR")
                     + (p.groupe.isEmpty() ? "" : " [" + p.groupe + "]")
-                    + (sceneCentre == null ? "" : cote(p) < 0 ? " §7gauche" : cote(p) > 0 ? " §7droite" : " §7centre")
+                    + (sceneCentre == null ? "" : " §7" + zone(p))
                     + (p.entiteTete() == null ? " §c(introuvable ici)" : "")
                     + " — " + etat);
         }
@@ -535,7 +607,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
     }
 
     private void aide(CommandSender s) {
-        s.sendMessage("§6WzLumières §7— cible = nom, groupe ou « tout »");
+        s.sendMessage("§6WzLumières §7— cible = nom, groupe, « tout », zone (avant, arriere, gauche, droite, avant-gauche…) ou groupe.zone");
         s.sendMessage("§e/lumiere ajouter <nom> [groupe] §7: en visant une lyre ou un PAR posés par wz_scene");
         s.sendMessage("§e/lumiere allumer <cible> [couleur] §7| §eeteindre <cible> §7| §ecouleur <cible> <couleur>");
         s.sendMessage("§e/lumiere scene §7: au centre de la scène, en regardant le public (repère commun)");
@@ -559,6 +631,10 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
             TreeSet<String> n = new TreeSet<>(projecteurs.keySet());
             for (Projecteur p : projecteurs.values()) if (!p.groupe.isEmpty()) n.add(p.groupe);
             n.add("tout");
+            if (sceneCentre != null) {
+                for (String z : List.of("avant", "arriere", "gauche", "droite", "avant-gauche", "avant-droite",
+                        "arriere-gauche", "arriere-droite")) n.add(z);
+            }
             c.addAll(n);
         } else if (a.length == 3 && (a[0].equalsIgnoreCase("allumer") || a[0].equalsIgnoreCase("couleur"))) {
             c.addAll(COULEURS.keySet());
