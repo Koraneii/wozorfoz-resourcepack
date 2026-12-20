@@ -104,3 +104,8 @@ for _n, _a in MACHOIRE.items():
 
 # mastication : la pose du repas, mâchoire grande ouverte ; dans l'antre elle alterne avec « repas » (mâchoire presque fermée)
 POSES["mache"] = dict(POSES["repas"], machoire=(0, 0, -28))
+
+# saisie (près de la porte) : dressé dans le dos de sa proie, bras levés vers l'avant, griffes ouvertes, gueule béante
+POSES["saisir"] = dict(POSES["debout"], tronc=(0, 0, -14), tete=(0, 0, -12), machoire=(0, 0, -42),
+                       bras_g=(10, 0, 85), avbras_g=(0, 0, 25), main_g=(0, 0, -10),
+                       bras_d=(-10, 0, 75), avbras_d=(0, 0, 30), main_d=(0, 0, -15))

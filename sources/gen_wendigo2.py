@@ -63,6 +63,16 @@ for nom, pose in POSES.items():
             s += (f"execute as @e[type=item_display,tag=wz_nat_w2_{o}] if score @s wz_nat_w2id = #w2 wz_nat run data merge entity @s "
                   f"{{start_interpolation:0,interpolation_duration:{duree},transformation:{matrice(W[o])}}}\n")
         fn[f"w2_pose_{nom}_{duree}"] = s
+    # statue (apparitions fugaces : hallucinations, panique, saisie à la porte) : squelette complet figé dans la pose,
+    # créé d'un coup ; macro : tags = liste des tags (texte SNBT), vr = distance d'affichage
+    s = (f"# wendigo figé dans la pose « {nom} » à la position et au lacet du contexte\n"
+         f"# function wz_nature:w2_statue_{nom} {{tags:'\"tag1\",\"tag2\"',vr:2}}\n")
+    for o in OS_VISIBLES + ["yeux"]:
+        m = matrice(W["tete" if o == "yeux" else o])
+        lum = "brightness:{sky:15,block:15}," if o == "yeux" else ""
+        s += (f'$summon item_display ~ ~ ~ {{Tags:[$(tags)],item_display:"fixed",view_range:$(vr)f,{lum}transformation:{m},'
+              f'item:{{id:"minecraft:paper",count:1,components:{{"minecraft:item_model":"wozorfoz:nature_wendigo2_{o}"}}}}}}\n')
+    fn[f"w2_statue_{nom}"] = s
 
 # création du squelette : tous les os au même endroit, même lacet (tête vers +x du modèle = vers l'avant)
 cr = ("# (position et rotation du contexte = celles du wendigo) crée un wendigo articulé ; #w2 = son identifiant\n"

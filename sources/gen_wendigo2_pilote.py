@@ -144,6 +144,28 @@ if "w2bond" not in s:
     assert a in s
     s = s.replace(a, "execute if score @s wz_nat_at matches 5 run tag @e[type=item_display,tag=wz_nat_antre_w] add wz_nat_w2bond\n" + a, 1)
     ecrire("antre_condamne", s)
+# apparitions fugaces (hallucinations, panique, saisie à la porte) : le nouveau wendigo, figé dans une pose
+import re
+def statue(f, pose, tags, vr):
+    s = lire(f)
+    lignes = []
+    fait = False
+    for l in s.split("\n"):
+        if '"wozorfoz:nature_wendigo"' in l or '"wozorfoz:nature_wendigo_yeux"' in l:
+            if not fait:
+                pre = l[:l.index("summon")]
+                pre = pre[:-4] if pre.endswith("run ") else pre
+                m = re.match(r"summon item_display (\S+ \S+ \S+)", l[len(pre):])
+                lignes.append(f"{pre}positioned {m.group(1)} run function wz_nature:w2_statue_{pose} {{tags:'{tags}',vr:{vr}}}"
+                              if pre else f"execute positioned {m.group(1)} run function wz_nature:w2_statue_{pose} {{tags:'{tags}',vr:{vr}}}")
+                fait = True
+            continue
+        lignes.append(l)
+    ecrire(f, "\n".join(lignes))
+statue("hallu_poser", "debout", '"wz_hallu","wz_nat_hallu","wz_nat_hallu_neuf"', 3)
+statue("panique_un", "bond", '"wz_hallu","wz_nat_panique","wz_nat_panique_neuf"', 2)
+statue("porte_saisir", "saisir", '"wz_nat_wtemp","wz_nat_wneuf_t"', 2)
+
 s = lire("load")
 if "wz_nat_w2x" not in s:
     s = s.rstrip("\n") + "\n" + "".join(f"scoreboard objectives add wz_nat_w2{k} dummy\n" for k in ("p", "x", "y", "z", "r"))
