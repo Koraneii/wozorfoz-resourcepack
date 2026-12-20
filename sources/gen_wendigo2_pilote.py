@@ -93,6 +93,13 @@ fn["w2_etat_foret"] = (
     "execute if entity @s[tag=wz_nat_wfonce] if score @s wz_nat_wf matches 2..3 run scoreboard players set #wp wz_nat 10\n"
     "execute if entity @s[tag=wz_nat_wbond] run scoreboard players set #wp wz_nat 6\n")
 
+fn["w2_refaire"] = (
+    "# reconstruit les squelettes des wendigos (forêt, antre) : après une mise à jour du modèle ou de ses os\n"
+    "kill @e[type=item_display,tag=wz_nat_w2,tag=!wz_nat_w2_libre]\n"
+    "scoreboard players reset @e[type=item_display,tag=wz_nat_wendigo] wz_nat_w2id\n"
+    "scoreboard players reset @e[type=item_display,tag=wz_nat_antre_w] wz_nat_w2id\n"
+    'tellraw @s {"text":"Squelettes des wendigos reconstruits.","color":"gold"}\n')
+
 for k, v in fn.items():
     open(F + k + ".mcfunction", "w").write(v)
 os.makedirs(DP + "/data/minecraft/tags/function", exist_ok=True)
