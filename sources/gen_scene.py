@@ -556,11 +556,17 @@ def fonctions_objet(nom, parties):
         f" run return run function {DP}:habiller_{nom}\n"
         f"scoreboard players add #ray wz_scene 1\n"
         f"execute if score #ray wz_scene matches ..140 positioned ^ ^ ^0.05 run function {DP}:rayon_{nom}\n")
-    lignes = [f"# (au coin du bloc barrière) pose : {nom}"]
+    lignes = [f"# (au coin du bloc barrière) pose : {nom}",
+              "# sur un tapis, l'objet descend se poser sur le tapis (15/16 de bloc plus bas)"]
     for plage, angle in ROT:
         for (modele, tags, dy) in parties:
             cmd = summon(modele, ["wz_sc_obj", f"wz_sc_{nom}"] + tags, dy).replace("{rot}", str(angle))
-            lignes.append(f"execute if entity @s[y_rotation={plage}] run {cmd}")
+            lignes.append(f"execute if entity @s[y_rotation={plage}] unless block ~ ~-1 ~ #minecraft:wool_carpets"
+                          f" run {cmd}")
+            cmd_t = summon(modele, ["wz_sc_obj", f"wz_sc_{nom}", "wz_sc_tapis"] + tags, dy - 0.9375) \
+                .replace("{rot}", str(angle))
+            lignes.append(f"execute if entity @s[y_rotation={plage}] if block ~ ~-1 ~ #minecraft:wool_carpets"
+                          f" run {cmd_t}")
     f[f"habiller_{nom}"] = "\n".join(lignes) + "\n"
     return f
 
@@ -602,11 +608,14 @@ def datapack(objets):
                      "execute as @e[type=item_display,tag=wz_sc_obj,tag=!wz_sc_partie,distance=..4,sort=nearest,limit=1] "
                      "at @s run function wz_scene:retirer_ici\n")
     fn["retirer_ici"] = ("execute align xyz positioned ~0.5 ~0.5 ~0.5 run kill @e[type=item_display,tag=wz_sc_partie,distance=..0.3]\n"
-                         "execute if block ~ ~ ~ barrier run setblock ~ ~ ~ air\n"
+                         "execute if entity @s[tag=!wz_sc_tapis] if block ~ ~ ~ barrier run setblock ~ ~ ~ air\n"
+                         "execute if entity @s[tag=wz_sc_tapis] if block ~ ~1 ~ barrier run setblock ~ ~1 ~ air\n"
                          "kill @s\n")
     fn["nettoyer"] = ("# Retire les objets dont le bloc barrière a été cassé à la main\n"
-                      "execute as @e[type=item_display,tag=wz_sc_obj,tag=!wz_sc_partie] at @s unless block ~ ~ ~ barrier "
-                      "run function wz_scene:retirer_ici\n"
+                      "execute as @e[type=item_display,tag=wz_sc_obj,tag=!wz_sc_partie,tag=!wz_sc_tapis] at @s "
+                      "unless block ~ ~ ~ barrier run function wz_scene:retirer_ici\n"
+                      "execute as @e[type=item_display,tag=wz_sc_obj,tag=!wz_sc_partie,tag=wz_sc_tapis] at @s "
+                      "unless block ~ ~1 ~ barrier run function wz_scene:retirer_ici\n"
                       'tellraw @s {"text":"Matériel orphelin retiré.","color":"gold"}\n')
     fn["aide"] = ('tellraw @s [{"text":"Matériel de scène\\n","color":"gold","bold":true},'
                   '{"text":"/function wz_scene:objets — donne le matériel et explique la pose\\n'
