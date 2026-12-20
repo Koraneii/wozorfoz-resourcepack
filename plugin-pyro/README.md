@@ -28,8 +28,8 @@ Durées en ticks (20 ticks = 1 s).
 
 | Commande | Effet | Par défaut |
 | --- | --- | --- |
-| `/pyro flamme <cible> [ticks] [hauteur]` | Colonne de flammes avec souffle et fumée en haut | 20 ticks, 5 blocs |
-| `/pyro co2 <cible> [ticks] [hauteur]` | Jet de CO2 blanc avec sifflement | 30 ticks, 6 blocs |
+| `/pyro flamme <cible> [ticks] [hauteur]` | Colonne de flammes avec souffle et fumée en haut ; elle éclaire vraiment autour d'elle pendant le tir | 20 ticks, 5 blocs |
+| `/pyro co2 <cible> [ticks] [hauteur]` | Jet de CO2 blanc dans l'axe de la buse (relevée de 22,5°), avec sifflement ; la hauteur est la longueur du jet | 30 ticks, 6 blocs |
 | `/pyro fumee <cible> [ticks] [couleur]` | Nappe de fumée au sol devant la machine, blanche ou colorée | 200 ticks, blanc |
 | `/pyro etincelles <cible> [ticks] [hauteur]` | Fontaine d'étincelles | 60 ticks, 3 blocs |
 | `/pyro confettis <cible> [ticks] [hauteur]` | Explosion puis pluie de confettis de couleur sur 6 blocs autour | 80 ticks, 8 blocs |

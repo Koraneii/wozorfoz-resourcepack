@@ -12,6 +12,7 @@ import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.type.Light;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -69,13 +70,19 @@ public final class PyroPlugin extends JavaPlugin implements TabExecutor, Listene
             return new Vector(-Math.sin(a), 0, Math.cos(a));
         }
 
+        /** Axe de la buse du canon à CO2 : vers l'avant, relevée de 22,5°. */
+        Vector jet() {
+            double a = Math.toRadians(22.5);
+            return avant().multiply(Math.cos(a)).setY(Math.sin(a));
+        }
+
         /** Sortie de l'effet : buse du lance-flammes, du canon, de la machine, ou le point lui-même. */
         Location sortie() {
             Location b = base();
             if (b == null) return null;
             return switch (type) {
                 case FLAMMES -> b.add(0, -0.5 + 11 / 16.0, 0);
-                case CO2 -> b.add(avant().multiply(7 / 16.0)).add(0, 0, 0);
+                case CO2 -> b.add(avant().multiply(6.3 / 16.0)).add(0, -0.5 + 9.1 / 16.0, 0);
                 case FUMEE -> b.add(avant().multiply(10.4 / 16.0)).add(0, -0.5 + 3.5 / 16.0, 0);
                 case POINT -> b;
             };
@@ -89,6 +96,7 @@ public final class PyroPlugin extends JavaPlugin implements TabExecutor, Listene
         double hauteur;
         Color couleur;
         int rayon;
+        final List<Block> lumieres = new ArrayList<>();
     }
 
     static final Map<String, Color> COULEURS = new LinkedHashMap<>();
@@ -148,6 +156,7 @@ public final class PyroPlugin extends JavaPlugin implements TabExecutor, Listene
         while (it.hasNext()) {
             Effet e = it.next();
             if (tick > e.fin) {
+                eteindre(e);
                 it.remove();
                 continue;
             }
@@ -164,10 +173,18 @@ public final class PyroPlugin extends JavaPlugin implements TabExecutor, Listene
                     }
                 }
                 case "co2" -> {
+                    // jet le long de l'axe de la buse (vertical pour un point de tir libre), qui s'évase en montant
+                    Vector dir = e.a.type == Type.CO2 ? e.a.jet() : new Vector(0, 1, 0);
                     double h = e.hauteur;
-                    Location c = s.clone().add(0, h / 2, 0).add(e.a.avant().multiply(e.a.type == Type.CO2 ? 0.6 : 0));
-                    w.spawnParticle(Particle.CLOUD, c, 16, 0.22, h / 2.6, 0.22, 0.02, null, true);
-                    if (tick % 2 == 0) w.spawnParticle(Particle.SNOWFLAKE, c, 4, 0.3, h / 3, 0.3, 0.01, null, true);
+                    for (double k = 0.3; k <= h; k += 0.6) {
+                        double ev = 0.06 + k * 0.05;
+                        Location c = s.clone().add(dir.clone().multiply(k));
+                        w.spawnParticle(Particle.CLOUD, c, 2, ev, ev, ev, 0.01, null, true);
+                    }
+                    if (tick % 2 == 0) {
+                        Location c = s.clone().add(dir.clone().multiply(h * 0.7));
+                        w.spawnParticle(Particle.SNOWFLAKE, c, 4, 0.4, 0.4, 0.4, 0.01, null, true);
+                    }
                 }
                 case "fumee" -> {
                     if (tick % 2 != 0) break;
@@ -198,6 +215,18 @@ public final class PyroPlugin extends JavaPlugin implements TabExecutor, Listene
         }
     }
 
+    /** Retire les blocs de lumière posés par un effet (seulement s'ils sont toujours là). */
+    private static void eteindre(Effet e) {
+        for (Block b : e.lumieres) if (b.getType() == Material.LIGHT) b.setType(Material.AIR, false);
+        e.lumieres.clear();
+    }
+
+    @Override
+    public void onDisable() {
+        for (Effet e : effets) eteindre(e);
+        effets.clear();
+    }
+
     private void son(Location l, Sound s, float volume, float hauteur) {
         l.getWorld().playSound(l, s, SoundCategory.RECORDS, volume, hauteur);
     }
@@ -210,10 +239,28 @@ public final class PyroPlugin extends JavaPlugin implements TabExecutor, Listene
         e.hauteur = hauteur;
         e.couleur = couleur;
         e.rayon = rayon;
-        effets.removeIf(x -> x.a == a && x.type.equals(type));
+        effets.removeIf(x -> {
+            if (x.a == a && x.type.equals(type)) {
+                eteindre(x);
+                return true;
+            }
+            return false;
+        });
         effets.add(e);
         Location s = a.sortie();
         if (s == null) return;
+        // vraie lumière : les flammes éclairent la scène et le public, les étincelles un peu moins
+        int lum = type.equals("flamme") ? 15 : type.equals("etincelles") ? 10 : 0;
+        if (lum > 0) {
+            for (double k = 1; k <= hauteur; k += 2) {
+                Block b = s.clone().add(0, k, 0).getBlock();
+                if (b.getType() != Material.AIR && b.getType() != Material.CAVE_AIR) continue;
+                Light l = (Light) Material.LIGHT.createBlockData();
+                l.setLevel(lum);
+                b.setBlockData(l, false);
+                e.lumieres.add(b);
+            }
+        }
         switch (type) {
             case "flamme" -> {
                 son(s, Sound.ENTITY_BLAZE_SHOOT, 4f, 0.6f);
@@ -354,7 +401,11 @@ public final class PyroPlugin extends JavaPlugin implements TabExecutor, Listene
                     return true;
                 }
                 List<Appareil> l = cible(s, a[1]);
-                effets.removeIf(e -> l.contains(e.a));
+                effets.removeIf(e -> {
+                    if (!l.contains(e.a)) return false;
+                    eteindre(e);
+                    return true;
+                });
             }
             case "flamme", "co2", "fumee", "etincelles", "confettis" -> {
                 if (a.length < 2) {
