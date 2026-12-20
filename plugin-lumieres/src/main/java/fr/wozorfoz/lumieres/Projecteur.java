@@ -22,7 +22,7 @@ import java.util.UUID;
  */
 final class Projecteur {
 
-    enum Type { LYRE, PAR }
+    enum Type { LYRE, PAR, LED }
 
     final String nom;
     String groupe;
@@ -46,6 +46,7 @@ final class Projecteur {
     // effets
     Balayage balayage;
     int strobe;             // période en ticks (0 = aucun)
+    long finFlash;          // tick de fin du flash en cours (0 = aucun)
     long prochainStrobe;
 
     static final class Balayage {
@@ -69,6 +70,21 @@ final class Projecteur {
 
     Entity entiteTete() {
         return Bukkit.getEntity(tete);
+    }
+
+    /** Bloc affiché pour une couleur : verre teinté pour les faisceaux, béton (plein, lumineux) pour les LED. */
+    org.bukkit.block.data.BlockData donnees(Material m) {
+        if (type == Type.LED && m.name().endsWith("_STAINED_GLASS")) {
+            Material beton = Material.matchMaterial(m.name().replace("_STAINED_GLASS", "_CONCRETE"));
+            if (beton != null) m = beton;
+        }
+        return Bukkit.createBlockData(m);
+    }
+
+    /** Couleur affichée un instant (flash) sans changer la couleur choisie. */
+    void afficherTemporaire(Material m) {
+        BlockDisplay b = entiteFaisceau();
+        if (b != null) b.setBlock(donnees(m));
     }
 
     BlockDisplay entiteFaisceau() {
@@ -122,6 +138,12 @@ final class Projecteur {
     }
 
     private void appliquerFaisceau(BlockDisplay b, int ticks) {
+        if (type == Type.LED) {
+            // plaque lumineuse sur la face avant de la barre (cellules entre 1 et 3,5 px du bas du bloc)
+            transformer(b, new Quaternionf(), new Vector3f(-0.5f, -7f / 16, -0.105f),
+                    new Vector3f(1f, 2.5f / 16, 0.02f), 0);
+            return;
+        }
         float largeur = plugin.largeur(type);
         float longueur = this.longueur > 0 ? this.longueur : plugin.longueur(type);
         // Le faisceau part de l'axe de la tête et s'étend le long de +z local, retourné d'un demi-tour pour
@@ -155,7 +177,7 @@ final class Projecteur {
             b = o.getWorld().spawn(o, BlockDisplay.class, d -> {
                 d.setPersistent(false);
                 d.addScoreboardTag("wzl_faisceau");
-                d.setBlock(Bukkit.createBlockData(couleur));
+                d.setBlock(donnees(couleur));
                 d.setBrightness(new Display.Brightness(15, 15));
                 d.setViewRange(plugin.porteeAffichage());
                 d.setShadowRadius(0);
@@ -163,7 +185,7 @@ final class Projecteur {
             faisceau = b.getUniqueId();
         }
         visible = true;
-        b.setBlock(Bukkit.createBlockData(couleur));
+        b.setBlock(donnees(couleur));
         appliquerFaisceau(b, 0);
     }
 
@@ -185,7 +207,7 @@ final class Projecteur {
     void changerCouleur(Material m) {
         couleur = m;
         BlockDisplay b = entiteFaisceau();
-        if (b != null && visible) b.setBlock(Bukkit.createBlockData(m));
+        if (b != null && visible) b.setBlock(donnees(m));
     }
 
     /**
@@ -195,7 +217,7 @@ final class Projecteur {
     void appliquerVisibilite(LumieresPlugin plugin) {
         this.plugin = plugin;
         BlockDisplay b = entiteFaisceau();
-        if (b != null) b.setBlock(Bukkit.createBlockData(visible ? couleur : Material.AIR));
+        if (b != null) b.setBlock(visible ? donnees(couleur) : Bukkit.createBlockData(Material.AIR));
     }
 
     static float normaliser(float a) {

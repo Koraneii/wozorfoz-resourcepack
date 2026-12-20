@@ -49,6 +49,23 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
     }
 
     private final Map<String, Projecteur> projecteurs = new LinkedHashMap<>();
+
+    /** Effet qui concerne plusieurs projecteurs à la fois (chenillard, arc-en-ciel, alternance). */
+    private static final class Effet {
+        String type;
+        List<Projecteur> membres;
+        int pas;           // ticks entre deux étapes
+        long prochain;
+        int etape;
+        int largeur = 1;   // chenillard : projecteurs allumés en même temps
+        int decalage;      // arc-en-ciel : écart de couleur entre voisins
+        Material c1, c2;   // alternance
+    }
+
+    private final List<Effet> effets = new ArrayList<>();
+    static final List<Material> ARC = List.of(Material.RED_STAINED_GLASS, Material.ORANGE_STAINED_GLASS,
+            Material.YELLOW_STAINED_GLASS, Material.LIME_STAINED_GLASS, Material.CYAN_STAINED_GLASS,
+            Material.BLUE_STAINED_GLASS, Material.PURPLE_STAINED_GLASS, Material.MAGENTA_STAINED_GLASS);
     private File fichier;
     private File fichierScene;
     /** Repère de la scène : centre et lacet du regard vers le public (null tant que /lumiere scene n'a pas servi). */
@@ -115,6 +132,36 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 p.visible = !p.visible;
                 p.appliquerVisibilite(this);
                 p.prochainStrobe = tick + Math.max(1, p.strobe / 2);
+            }
+        }
+        for (Effet e : effets) {
+            if (tick < e.prochain) continue;
+            e.prochain = tick + e.pas;
+            int n = e.membres.size();
+            for (int i = 0; i < n; i++) {
+                Projecteur p = e.membres.get(i);
+                if (!p.allume) continue;
+                switch (e.type) {
+                    case "chenillard" -> {
+                        // aller de gauche à droite, une fenêtre de `largeur` projecteurs allumés
+                        int pos = e.etape % n;
+                        boolean dedans = ((i - pos) % n + n) % n < e.largeur;
+                        if (p.visible != dedans) {
+                            p.visible = dedans;
+                            p.appliquerVisibilite(this);
+                        }
+                    }
+                    case "arcenciel" -> p.changerCouleur(ARC.get(Math.floorMod(e.etape + i * e.decalage, ARC.size())));
+                    case "alterner" -> p.changerCouleur(((i + e.etape) % 2 == 0) ? e.c1 : e.c2);
+                    default -> { }
+                }
+            }
+            e.etape++;
+        }
+        for (Projecteur p : projecteurs.values()) {
+            if (p.finFlash > 0 && tick >= p.finFlash) {
+                p.finFlash = 0;
+                if (p.allume && p.visible) p.afficherTemporaire(p.couleur);
             }
         }
         // faisceaux perdus (tronçon de monde déchargé puis rechargé) : une vérification toutes les 2 s
@@ -270,7 +317,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         double meilleur = 9;
         for (Entity e : visee.getWorld().getNearbyEntities(visee, 2.5, 2.5, 2.5, en -> en instanceof ItemDisplay)) {
             String m = modele(e);
-            if (!(m.startsWith("lyre_tete") || m.equals("par_led") || m.equals("par_suspendu"))) continue;
+            if (!(m.startsWith("lyre_tete") || m.equals("par_led") || m.equals("par_suspendu") || m.equals("barre_led"))) continue;
             if (dejaPris(e.getUniqueId())) continue;
             double d = e.getLocation().distanceSquared(visee);
             if (d < meilleur) {
@@ -279,11 +326,12 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
             }
         }
         if (choix == null) {
-            j.sendMessage("§cAucune lyre ni PAR libre près du bloc visé (posés avec /function wz_scene:objets).");
+            j.sendMessage("§cAucune lyre, PAR ou barre LED libre près du bloc visé (posés avec /function wz_scene:objets).");
             return;
         }
         String m = modele(choix);
-        Projecteur.Type type = m.startsWith("lyre_tete") ? Projecteur.Type.LYRE : Projecteur.Type.PAR;
+        Projecteur.Type type = m.startsWith("lyre_tete") ? Projecteur.Type.LYRE
+                : m.equals("barre_led") ? Projecteur.Type.LED : Projecteur.Type.PAR;
         float repos = m.contains("suspend") ? -22.5f : 22.5f;
         UUID socle = null;
         if (type == Projecteur.Type.LYRE) {
@@ -300,7 +348,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         p.plugin = this;
         projecteurs.put(nom, p);
         sauver();
-        j.sendMessage("§a" + (type == Projecteur.Type.LYRE ? "Lyre" : "PAR") + " « " + nom + " » ajoutée"
+        j.sendMessage("§a" + libelle(type) + " « " + nom + " » ajoutée"
                 + (groupe.isEmpty() ? "" : " au groupe « " + groupe + " »") + ". Essaie : §e/lumiere allumer " + nom + " bleu");
     }
 
@@ -460,7 +508,62 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                     p.orienter(p.pan, p.elevation, 0);
                 }
             }
-            case "eteindre" -> l.forEach(Projecteur::eteindre);
+            case "eteindre" -> {
+                retirerDesEffets(l);
+                l.forEach(Projecteur::eteindre);
+            }
+            case "chenillard", "arcenciel", "alterner" -> {
+                Effet e = new Effet();
+                e.type = sous;
+                if (sous.equals("alterner")) {
+                    if (a.length < 5) {
+                        s.sendMessage("§c/lumiere alterner <cible> <couleur1> <couleur2> <ticks>");
+                        return;
+                    }
+                    e.c1 = couleur(s, a[2]);
+                    e.c2 = e.c1 == null ? null : couleur(s, a[3]);
+                    Float t = e.c2 == null ? null : nombre(s, a[4]);
+                    if (t == null) return;
+                    e.pas = Math.max(1, t.intValue());
+                } else {
+                    if (a.length < 3) {
+                        s.sendMessage(sous.equals("chenillard")
+                                ? "§c/lumiere chenillard <cible> <ticks_par_pas> [nombre_allumés]"
+                                : "§c/lumiere arcenciel <cible> <ticks_par_pas> [écart_entre_voisins]");
+                        return;
+                    }
+                    Float t = nombre(s, a[2]);
+                    Float x = a.length >= 4 ? nombre(s, a[3]) : Float.valueOf(1);
+                    if (t == null || x == null) return;
+                    e.pas = Math.max(1, t.intValue());
+                    if (sous.equals("chenillard")) e.largeur = Math.max(1, x.intValue());
+                    else e.decalage = x.intValue();
+                }
+                retirerDesEffets(l);
+                e.membres = new ArrayList<>(l);
+                e.prochain = tick;
+                for (Projecteur p : l) {
+                    if (!p.allume) {
+                        p.allumer(this);
+                        p.orienter(p.pan, p.elevation, 0);
+                    }
+                }
+                effets.add(e);
+            }
+            case "flash" -> {
+                Float t = a.length >= 3 ? nombre(s, a[2]) : Float.valueOf(4);
+                if (t == null) return;
+                for (Projecteur p : l) {
+                    if (!p.allume) continue;
+                    p.afficherTemporaire(Material.WHITE_STAINED_GLASS);
+                    if (!p.visible) {
+                        p.visible = true;
+                        p.appliquerVisibilite(this);
+                        p.afficherTemporaire(Material.WHITE_STAINED_GLASS);
+                    }
+                    p.finFlash = tick + Math.max(1, t.intValue());
+                }
+            }
             case "longueur" -> {
                 if (a.length < 3) {
                     s.sendMessage("§c/lumiere longueur <cible> <blocs> §7(0 = valeur par défaut)");
@@ -576,6 +679,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 }
             }
             case "stop" -> {
+                retirerDesEffets(l);
                 for (Projecteur p : l) {
                     p.balayage = null;
                     p.strobe = 0;
@@ -597,10 +701,24 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         }
     }
 
+    /** Sort ces projecteurs des effets de groupe en cours (un effet vide disparaît). */
+    private void retirerDesEffets(List<Projecteur> l) {
+        for (Effet e : effets) e.membres.removeAll(l);
+        effets.removeIf(e -> e.membres.isEmpty());
+    }
+
+    static String libelle(Projecteur.Type t) {
+        return switch (t) {
+            case LYRE -> "Lyre";
+            case PAR -> "PAR";
+            case LED -> "Barre LED";
+        };
+    }
+
     private static List<Projecteur> lyres(CommandSender s, List<Projecteur> l) {
         List<Projecteur> r = new ArrayList<>();
         for (Projecteur p : l) if (p.type == Projecteur.Type.LYRE) r.add(p);
-        if (r.isEmpty()) s.sendMessage("§eLes PAR sont fixes : seules les lyres bougent.");
+        if (r.isEmpty()) s.sendMessage("§eLes PAR et les barres LED sont fixes : seules les lyres bougent.");
         return r;
     }
 
@@ -609,7 +727,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         for (Projecteur p : projecteurs.values()) {
             String etat = !p.allume ? "§8éteint" : "§a" + nomCouleur(p.couleur)
                     + (p.balayage != null ? " §7balayage" : "") + (p.strobe > 0 ? " §7strobe" : "");
-            s.sendMessage("§e" + p.nom + " §7" + (p.type == Projecteur.Type.LYRE ? "lyre" : "PAR")
+            s.sendMessage("§e" + p.nom + " §7" + libelle(p.type).toLowerCase(Locale.ROOT)
                     + (p.groupe.isEmpty() ? "" : " [" + p.groupe + "]")
                     + (sceneCentre == null ? "" : " §7" + zone(p))
                     + (p.entiteTete() == null ? " §c(introuvable ici)" : "")
@@ -633,6 +751,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         s.sendMessage("§e/lumiere balayage <cible> <pan_min> <pan_max> <ticks> [décalage] [inclinaison] [miroir]");
         s.sendMessage("§e/lumiere strobe <cible> <ticks> §7| §estop <cible> §7| §erepos <cible> [ticks]");
         s.sendMessage("§e/lumiere longueur <cible> <blocs> §7: longueur des faisceaux (0 = config.yml)");
+        s.sendMessage("§e/lumiere chenillard <cible> <ticks> [nb] §7| §earcenciel <cible> <ticks> [écart] §7| §ealterner <cible> <c1> <c2> <ticks> §7| §eflash <cible> [ticks]");
         s.sendMessage("§e/lumiere liste §7| §eretirer <nom> §7| §egroupe <cible> <groupe>");
         s.sendMessage("§7Couleurs : " + String.join(", ", COULEURS.keySet()));
     }
@@ -642,7 +761,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         List<String> c = new ArrayList<>();
         if (a.length == 1) {
             c.addAll(List.of("aide", "ajouter", "retirer", "groupe", "liste", "scene", "allumer", "eteindre", "couleur", "viser", "eventail",
-                    "pointer", "balayage", "strobe", "stop", "repos", "longueur"));
+                    "pointer", "balayage", "strobe", "stop", "repos", "longueur", "chenillard", "arcenciel", "alterner", "flash"));
         } else if (a.length == 2 && !a[0].equalsIgnoreCase("ajouter") && !a[0].equalsIgnoreCase("liste")
                 && !a[0].equalsIgnoreCase("scene")) {
             TreeSet<String> n = new TreeSet<>(projecteurs.keySet());
@@ -653,7 +772,8 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                         "arriere-gauche", "arriere-droite")) n.add(z);
             }
             c.addAll(n);
-        } else if (a.length == 3 && (a[0].equalsIgnoreCase("allumer") || a[0].equalsIgnoreCase("couleur"))) {
+        } else if ((a.length == 3 && (a[0].equalsIgnoreCase("allumer") || a[0].equalsIgnoreCase("couleur")
+                || a[0].equalsIgnoreCase("alterner"))) || (a.length == 4 && a[0].equalsIgnoreCase("alterner"))) {
             c.addAll(COULEURS.keySet());
         } else if (a.length >= 3 && a.length <= 5 && a[0].equalsIgnoreCase("pointer") && s instanceof Player j) {
             Block b = j.getTargetBlockExact(64);

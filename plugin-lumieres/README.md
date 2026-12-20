@@ -1,6 +1,8 @@
 # WzLumieres — lumières de scène
 
-Plugin Paper 1.21.9 qui donne des faisceaux aux **lyres** et aux **PAR** posés par le datapack `wz_scene`.
+Plugin Paper 1.21.9 qui donne des faisceaux aux **lyres** et aux **PAR**, et allume les **barres LED**, posés par le datapack `wz_scene`.
+
+Les lyres bougent ; les PAR et les barres LED sont fixes (allumage, couleur, strobe et effets de groupe).
 
 ## Pourquoi il est léger
 
@@ -31,7 +33,11 @@ Une **cible** est un nom de projecteur, un groupe, `tout`, une **zone** vue du p
 | `/lumiere balayage <cible> <pan_min> <pan_max> <ticks> [décalage] [inclinaison] [miroir]` | Va-et-vient permanent ; `décalage` décale chaque lyre du groupe (effet de vague) ; `miroir` inverse le mouvement des lyres de gauche (symétrie) |
 | `/lumiere strobe <cible> <ticks>` | Clignotement (0 = arrêt), compatible avec un balayage en cours |
 | `/lumiere longueur <cible> <blocs>` | Longueur des faisceaux, enregistrée par projecteur (0 = valeur de `config.yml`) |
-| `/lumiere stop <cible>` | Arrête balayage et strobe, garde la position |
+| `/lumiere chenillard <cible> <ticks> [nb]` | Les projecteurs s'allument à tour de rôle, de gauche à droite (nb allumés en même temps) |
+| `/lumiere arcenciel <cible> <ticks> [écart]` | Les couleurs tournent ; avec un écart, chaque voisin est décalé d'une couleur (vague arc-en-ciel) |
+| `/lumiere alterner <cible> <couleur1> <couleur2> <ticks>` | Un sur deux en couleur 1, les autres en couleur 2, puis inversion |
+| `/lumiere flash <cible> [ticks]` | Éclair blanc puis retour à la couleur |
+| `/lumiere stop <cible>` | Arrête balayage, strobe et effets de groupe, garde la position |
 | `/lumiere repos <cible> [ticks]` | Retour à la position de repos |
 | `/lumiere liste`, `retirer <nom>`, `groupe <cible> <groupe>` | Gestion |
 
