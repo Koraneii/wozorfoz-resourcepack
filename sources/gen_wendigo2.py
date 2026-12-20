@@ -81,7 +81,7 @@ fn["w2_creer"] = cr
 # essai : devant le joueur, la tête tournée vers lui ; enchaîne les poses toutes les 2 s puis disparaît
 fn["w2_essai"] = ("# (test) wendigo articulé à 4 blocs devant toi, qui enchaîne ses poses (repas, morsure, arrachage, debout, bond)\n"
                   "kill @e[type=item_display,tag=wz_nat_w2_libre]\n"
-                  "execute rotated ~ 0 positioned ^ ^ ^4 facing entity @s feet rotated ~-90 0 run function wz_nature:w2_creer\n"
+                  "execute rotated ~ 0 positioned ^ ^0.5 ^4 facing entity @s feet rotated ~-90 0 run function wz_nature:w2_creer\n"
                   "scoreboard players operation #w2_essai wz_nat = #w2 wz_nat\n"
                   "scoreboard players set #w2_pas wz_nat 0\n"
                   "schedule function wz_nature:w2_essai_pas 30t replace\n")
