@@ -1,0 +1,7 @@
+# Distance (en blocs) sous laquelle un joueur reçoit les images d'un écran.
+# Un joueur qui entre dans cette zone reçoit l'image en cours, puis seulement les changements.
+distance-envoi: 128
+
+# Premier numéro de carte réservé aux écrans. Ces cartes n'existent pas côté serveur :
+# rien n'est enregistré dans le monde, tout passe par paquets. Garder un nombre très élevé.
+premier-id-carte: 1900000

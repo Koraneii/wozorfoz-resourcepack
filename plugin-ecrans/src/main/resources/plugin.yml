@@ -1,0 +1,14 @@
+name: WzEcrans
+version: '${version}'
+main: fr.wozorfoz.ecrans.EcransPlugin
+api-version: '1.21'
+description: Écrans de scène légers (murs de cartes) pour les spectacles de Wôzorfôz
+commands:
+  ecran:
+    description: Gère les écrans de scène
+    usage: /ecran <definir|poser|retirer|supprimer|afficher|noir|stop|liste|recharger>
+    permission: wzecrans.admin
+permissions:
+  wzecrans.admin:
+    description: Gérer et piloter les écrans
+    default: op
