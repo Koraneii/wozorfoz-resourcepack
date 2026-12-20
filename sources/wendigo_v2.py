@@ -40,6 +40,7 @@ def seg_x(p0, p1, w, d, tex):
 
 
 _BOIS = None
+PIVOTS = {}   # rempli par construire() : point d'articulation (px) de chaque os, pour le squelette
 
 
 def bois_existants(base, ech, brise=False):
@@ -66,6 +67,7 @@ def bois_existants(base, ech, brise=False):
 def construire(P):
     """renvoie {os: [éléments]} pour les paramètres P."""
     os_ = {}
+    PIVOTS.clear()
 
     def os(nom):
         mc.EL.clear()
@@ -78,6 +80,7 @@ def construire(P):
         hanche = (8.4, 9.2 * H, z)
         genou = (8.4 + 1.2, 5.4 * H, z)
         cheville = (8.2, 1.0, z)
+        PIVOTS.update({"cuisse_" + c: hanche, "jambe_" + c: genou, "pied_" + c: cheville})
         os("cuisse_" + c)
         seg(hanche, genou, 1.15 * P.get("chair", 1), 1.15 * P.get("chair", 1), "peau_cendre")
         mc.box([hanche[0] - 0.5, hanche[1] - 0.9, z - 0.7], [hanche[0] + 0.5, hanche[1] + 0.2, z + 0.7], "os_sale")  # grand trochanter saillant
@@ -101,6 +104,7 @@ def construire(P):
     poitrine = (8.9 + lean * 1.3, 14.0 * H)
     epaules = (9.3 + lean * 2.2, 16.0 * H - lean * 0.35)
     ch = P.get("chair", 1)
+    PIVOTS.update({"bassin": (b[0], b[1] - 0.2, 8), "tronc": (b[0], b[1], 8)})
     mc.box([b[0] - 1.1 * ch, b[1] - 0.6, 8 - 1.4 * ch], [b[0] + 1.0 * ch, b[1] + 0.9, 8 + 1.4 * ch], "peau_cendre")   # bassin
     seg((b[0], b[1], 8), (taille[0], taille[1], 8), 1.3 * ch, 1.5 * ch, "peau_cendre")                                # ventre creux
     c1 = seg((taille[0], taille[1], 8), (poitrine[0], poitrine[1], 8), 2.9 * ch, P["cage"], P.get("tex_cage", "cotes"))      # cage
@@ -149,6 +153,7 @@ def construire(P):
         ep = (epaules[0] - 0.1, epaules[1] - 0.3, z)
         coude = (ep[0] + 0.4, ep[1] - 4.6 * LB, z)
         poignet = (coude[0] + 0.8, coude[1] - 4.2 * LB, z)
+        PIVOTS.update({"bras_" + c: ep, "avbras_" + c: coude, "main_" + c: poignet})
         os("bras_" + c)
         seg(ep, coude, 0.8 * P.get("chair", 1), 0.8 * P.get("chair", 1), "peau_cendre")
         mc.box([ep[0] - 0.55, ep[1] - 0.5, z - 0.55], [ep[0] + 0.55, ep[1] + 0.5, z + 0.55], "os_sale")  # tête de l'humérus
@@ -178,6 +183,7 @@ def construire(P):
     os("tete")
     cou0 = (epaules[0] + 0.3, epaules[1] - 0.2, 8)
     t = (cou0[0] + 1.8, cou0[1] + 0.5 * P["tete_haut"], 8)
+    PIVOTS["tete"] = cou0
     seg(cou0, t, 0.8 * P.get("chair", 1), 0.8 * P.get("chair", 1), "peau_cendre")
     for k in range(3):                                                    # vertèbres du cou
         x = cou0[0] + (t[0] - cou0[0]) * (k + 0.5) / 3 - 0.2

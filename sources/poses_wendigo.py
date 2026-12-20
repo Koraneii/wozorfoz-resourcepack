@@ -59,3 +59,39 @@ POSES["course_a"] = {"tronc": (0, 0, -38), "tete": (0, 0, 18),
                      "bras_g": (8, 0, -40), "avbras_g": (0, 0, 60), "main_g": (0, 0, 10),
                      "bras_d": (-8, 0, 70), "avbras_d": (0, 0, 35), "main_d": (0, 0, -10)}
 POSES["course_b"] = _miroir(POSES["course_a"])
+
+
+def ajuster(pose, parts, poser):
+    """adapte une pose à un modèle donné : rien ne passe sous le sol (tête relevée, épaules corrigées)."""
+    import copy
+    pose = copy.deepcopy(pose)
+
+    def mini(p, os_):
+        W, _ = poser(p, parts)
+        from wendigo_os import bas
+        return min(bas(W, parts, o) for o in os_ if parts.get(o))
+
+    rx, ry, rz = pose.get("tete", (0, 0, 0))
+    tr = pose.get("tronc", (0, 0, 0))
+    for dt in range(0, 31, 3):                       # buste un peu moins plongé si la tête seule ne suffit pas
+        pose["tronc"] = (tr[0], tr[1], tr[2] + dt)
+        k = 0
+        pose["tete"] = (rx, ry, rz)
+        while mini(pose, ["tete"]) < 0.3 and k < 36:
+            k += 2
+            pose["tete"] = (rx, ry, rz + k)
+        if mini(pose, ["tete"]) >= 0.3:
+            break
+    for c in ("g", "d"):
+        chaine = ["bras_" + c, "avbras_" + c, "main_" + c]
+        if mini(pose, chaine) >= -0.05:
+            continue
+        b = pose.get("bras_" + c, (0, 0, 0))
+        meilleur = None
+        for d in sorted(range(-70, 71), key=abs):
+            pose["bras_" + c] = (b[0], b[1], b[2] + d)
+            if mini(pose, chaine) >= -0.05:
+                meilleur = d
+                break
+        pose["bras_" + c] = (b[0], b[1], b[2] + (meilleur or 0))
+    return pose
