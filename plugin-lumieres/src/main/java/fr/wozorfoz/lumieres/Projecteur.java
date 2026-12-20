@@ -123,10 +123,12 @@ final class Projecteur {
     private void appliquerFaisceau(BlockDisplay b, int ticks) {
         float k = visible ? 1f : 0f;
         float largeur = plugin.largeur(type) * k, longueur = plugin.longueur(type) * k;
-        // le faisceau est créé avec l'orientation de pose de l'objet (lacet de base, à l'horizontale) ;
-        // son axe est -z local, comme l'optique de la tête retournée
-        Quaternionf q = rotation(pan, elevation);
-        Vector3f decalage = new Vector3f(-largeur / 2, -largeur / 2, -0.3f - longueur);
+        // Le faisceau part de l'axe de la tête et s'étend le long de +z local, retourné d'un demi-tour pour
+        // suivre l'optique (-z local). Aucun décalage le long du faisceau : pendant un mouvement, le jeu
+        // interpole la translation en ligne droite et la rotation en arc ; une translation longue (la
+        // longueur du faisceau) ferait décrocher le faisceau de la lyre en cours de mouvement.
+        Quaternionf q = rotation(pan, elevation).rotateY((float) Math.PI);
+        Vector3f decalage = new Vector3f(-largeur / 2, -largeur / 2, 0);
         transformer(b, q, q.transform(decalage), new Vector3f(largeur, largeur, longueur), ticks);
     }
 
