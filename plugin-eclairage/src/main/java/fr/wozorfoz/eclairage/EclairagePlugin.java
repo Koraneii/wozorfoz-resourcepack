@@ -57,7 +57,7 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
     public void onDisable() {
         // un fondu interrompu : on pose directement le niveau visé
         for (Zone z : zones.values()) {
-            if (z.cible >= 0) z.appliquer(z.cible);
+            if (z.avantFlash >= 0 || z.cible >= 0) z.appliquer(z.niveauStable());
         }
         sauver();
     }
@@ -113,7 +113,7 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
             s.set("y2", z.y2);
             s.set("z2", z.z2);
             s.set("espacement", z.espacement);
-            s.set("niveau", z.cible >= 0 ? z.cible : z.niveau);
+            s.set("niveau", z.niveauStable());
             if (!z.groupe.isEmpty()) s.set("groupe", z.groupe);
             if (z.optique != null) s.set("optique", z.optique.toString());
             if (z.pointsPerso != null) {
@@ -184,6 +184,17 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
                 if (n == null || f == null) return true;
                 for (Zone z : cible(s, a[1])) z.fondu(n, f, tick);
                 if (f == 0) sauver();
+            }
+            case "flash" -> {
+                if (a.length < 2) {
+                    s.sendMessage("§c/eclairage flash <projecteur|zone|groupe|tout> [durée_ticks] [niveau] [descente_ticks]");
+                    return true;
+                }
+                Integer d = a.length >= 3 ? entier(s, a[2], 1, 200) : Integer.valueOf(3);
+                Integer n = a.length >= 4 ? entier(s, a[3], 0, 15) : Integer.valueOf(15);
+                Integer r = a.length >= 5 ? entier(s, a[4], 0, 200) : Integer.valueOf(8);
+                if (d == null || n == null || r == null) return true;
+                for (Zone z : cible(s, a[1])) z.flash(n, d, r, tick);
             }
             case "noir" -> {
                 Integer f = a.length >= 2 ? entier(s, a[1], 0, 72000) : Integer.valueOf(0);
@@ -364,7 +375,7 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
                     return;
                 }
                 Map<String, Integer> m = new LinkedHashMap<>();
-                for (Zone z : zones.values()) m.put(z.nom, z.cible >= 0 ? z.cible : z.niveau);
+                for (Zone z : zones.values()) m.put(z.nom, z.niveauStable());
                 ambiances.put(a[2], m);
                 sauver();
                 s.sendMessage("§aAmbiance « " + a[2] + " » enregistrée avec les niveaux actuels : §f" + m);
@@ -416,6 +427,7 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
         s.sendMessage("§e/eclairage zone creer <nom> [espacement] §7| §ezone supprimer <nom> §7| §emontrer <zone>");
         s.sendMessage("§e/eclairage projecteur ajouter <nom> [rayon] [groupe] §7(en visant le projecteur) puis §eprojecteur sol §7(en visant le sol)");
         s.sendMessage("§e/eclairage niveau <zone|projecteur|groupe|tout> <0-15> [fondu_ticks] §7| §enoir [fondu_ticks] §7| §egroupe <nom> <groupe>");
+        s.sendMessage("§e/eclairage flash <cible> [durée_ticks] [niveau] [descente_ticks] §7: coup de lumière (par défaut 3 ticks à 15, retour en 8 ticks)");
         s.sendMessage("§e/eclairage ambiance enregistrer <nom> §7: retient les niveaux actuels de toutes les zones");
         s.sendMessage("§e/eclairage ambiance <nom> [fondu_ticks] §7| §eambiance liste §7| §eambiance supprimer <nom>");
     }
@@ -424,13 +436,13 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> c = new ArrayList<>();
         if (a.length == 1) {
-            c.addAll(List.of("aide", "pos1", "pos2", "zone", "projecteur", "groupe", "niveau", "noir", "ambiance", "liste", "montrer"));
+            c.addAll(List.of("aide", "pos1", "pos2", "zone", "projecteur", "groupe", "niveau", "flash", "noir", "ambiance", "liste", "montrer"));
         } else if (a.length == 2) {
             switch (a[0].toLowerCase(Locale.ROOT)) {
                 case "zone" -> c.addAll(List.of("creer", "supprimer"));
                 case "projecteur" -> c.addAll(List.of("ajouter", "sol"));
                 case "groupe" -> c.addAll(zones.keySet());
-                case "niveau" -> {
+                case "niveau", "flash" -> {
                     c.addAll(zones.keySet());
                     for (Zone z : zones.values()) if (!z.groupe.isEmpty() && !c.contains(z.groupe)) c.add(z.groupe);
                     c.add("tout");

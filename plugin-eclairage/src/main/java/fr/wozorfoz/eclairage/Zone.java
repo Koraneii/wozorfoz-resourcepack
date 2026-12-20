@@ -35,6 +35,25 @@ final class Zone {
     int pasTicks;
     long prochain;
 
+    // flash : niveau à retrouver, fin du coup de lumière, durée de la redescente
+    int avantFlash = -1;
+    long finFlash;
+    int descente;
+
+    /** Niveau « normal », hors fondu et hors flash : celui qu'on sauvegarde et qu'on retient dans les ambiances. */
+    int niveauStable() {
+        return avantFlash >= 0 ? avantFlash : cible >= 0 ? cible : niveau;
+    }
+
+    /** Coup de lumière : `fort` tout de suite, pendant `duree` ticks, puis retour au niveau d'avant en `descente` ticks. */
+    void flash(int fort, int duree, int descente, long maintenant) {
+        if (avantFlash < 0) avantFlash = cible >= 0 ? cible : niveau;
+        cible = -1;
+        appliquer(Math.max(0, Math.min(15, fort)));
+        finFlash = maintenant + Math.max(1, duree);
+        this.descente = descente;
+    }
+
     Zone(String nom, String monde, int ax, int ay, int az, int bx, int by, int bz, int espacement, int niveau) {
         this.nom = nom;
         this.monde = monde;
@@ -100,6 +119,7 @@ final class Zone {
 
     /** Lance un fondu vers `vers` en `ticks` ticks : un niveau à la fois, à intervalles réguliers. */
     void fondu(int vers, int ticks, long maintenant) {
+        avantFlash = -1;   // un nouvel ordre remplace un flash en cours
         vers = Math.max(0, Math.min(15, vers));
         int ecart = Math.abs(vers - niveau);
         if (ticks <= 0 || ecart == 0) {
@@ -114,6 +134,11 @@ final class Zone {
 
     /** Une étape du fondu si c'est le moment. */
     void tick(long maintenant) {
+        if (avantFlash >= 0 && maintenant >= finFlash) {
+            int v = avantFlash;
+            avantFlash = -1;
+            fondu(v, descente, maintenant);
+        }
         if (cible < 0 || maintenant < prochain) return;
         appliquer(niveau + Integer.signum(cible - niveau));
         prochain = maintenant + pasTicks;
