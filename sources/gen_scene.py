@@ -212,26 +212,25 @@ def m_caisson():
 
 
 def module_line_array(yc, angle, dz):
-    """Un module (20 x 5 x 10) centré en (0, yc, dz), incliné vers le bas de `angle`."""
+    """Un module (32 x 12 x 20, soit 2 blocs de large) centré en (0, yc, dz), incliné vers le bas de `angle`."""
     rot = (angle, "x", (0, yc, dz)) if angle else None
-    box([-10, yc - 2.5, dz - 5], [10, yc + 2.5, dz + 5], "noir", rot=rot, avant="grille")
-    box([-10.4, yc - 2.5, dz - 5], [-10, yc + 2.5, dz - 1], "metal", rot=rot)   # ferrures d'accroche
-    box([10, yc - 2.5, dz - 5], [10.4, yc + 2.5, dz - 1], "metal", rot=rot)
+    box([-16, yc - 6, dz - 10], [16, yc + 6, dz + 10], "noir", rot=rot, avant="grille")
+    box([-16.6, yc - 6, dz - 10], [-16, yc + 6, dz - 3], "metal", rot=rot)    # ferrures d'accroche
+    box([16, yc - 6, dz - 10], [16.6, yc + 6, dz - 3], "metal", rot=rot)
+    box([-15, yc - 6.3, dz + 9.6], [15, yc - 5.7, dz + 10.2], "metal", rot=rot)  # joint entre modules
 
 
 def m_line_array():
-    """Grappe de 12 modules en J, suspendue sous la barrière (pend d'environ 4 blocs)."""
-    # bumper (cadre d'accroche) juste sous le bloc
-    box([-11, -2, -6], [11, 0, 5], "metal")
-    box([-1, 0, -1], [1, 16, 1], "metal")                                # élingue dans le bloc
-    angles = [0] * 7 + [22.5] * 3 + [45] * 2
-    y, dz = -2.0, 0.0
+    """Grappe de 16 modules en J, suspendue sous la barrière : 2 blocs de large, environ 13 blocs de haut."""
+    box([-17, -4, -11], [17, 0, 9], "metal")                             # bumper (cadre d'accroche)
+    box([-1.5, 0, -1.5], [1.5, 16, 1.5], "metal")                        # élingue dans le bloc
+    angles = [0] * 9 + [22.5] * 4 + [45] * 3
+    y, dz = -4.0, 0.0
     for a in angles:
-        h = 5.0 * math.cos(math.radians(a)) if a < 45 else 4.4
-        yc = y - h / 2
-        module_line_array(yc, a, dz)
+        h = 12.0 * math.cos(math.radians(a)) + (2.0 if a == 45 else 0.0)
+        module_line_array(y - h / 2, a, dz)
         y -= h
-        dz -= 0.9 if a else 0.0
+        dz -= 2.5 if a == 22.5 else (5.0 if a == 45 else 0.0)
 
 
 def m_retour():
@@ -352,8 +351,8 @@ def m_pupitre_dj():
 
 # nom : (fonction, libellé, suspendu ?, conseil de pose)
 CATALOGUE = {
-    "line_array": (m_line_array, "Line array (grappe de 12 modules)", True,
-                   "barrière SOUS la poutre : la grappe pend d'environ 4 blocs"),
+    "line_array": (m_line_array, "Line array (grappe de 16 modules)", True,
+                   "barrière SOUS la poutre : la grappe pend d'environ 13 blocs (2 de large)"),
     "caisson_basses": (m_caisson, "Caisson de basses", False, "au sol, face au public"),
     "retour_scene": (m_retour, "Retour de scène", False, "au sol, en regardant l'artiste"),
     "lyre_socle": (m_lyre_socle, "Lyre asservie", False, "au sol ou sur la poutre, face au public"),
@@ -384,12 +383,15 @@ def exporter(elements, nom):
     pts = np.array(pts)
     lo, hi = pts.min(0), pts.max(0)
     besoin = max(np.max(np.abs(lo[[0, 2]])), np.max(np.abs(hi[[0, 2]])), abs(lo[1] - 8), abs(hi[1] - 8)) / 23.9
-    s = max(1, int(math.ceil(besoin * 4)) / 4)
-    if s > 4:
-        raise ValueError(f"{nom} trop grand")
+    f_total = max(1, int(math.ceil(besoin * 4)) / 4)
+    s = min(4.0, f_total) if f_total > 1 else 1
+    k = round(f_total / s, 4)  # au-delà de 4 (limite de l'affichage), le reste passe par l'entité
+    s = f_total / k
+
+    F = s * k
 
     def conv(p):
-        return [round(8 + p[0] / s, 4), round(8 + (p[1] - 8) / s, 4), round(8 + p[2] / s, 4)]
+        return [round(8 + p[0] / F, 4), round(8 + (p[1] - 8) / F, 4), round(8 + p[2] / F, 4)]
 
     els = []
     for e in elements:
@@ -417,7 +419,7 @@ def exporter(elements, nom):
         "textures": textures,
         "elements": els,
         "display": {
-            "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [s, s, s]},
+            "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [round(s, 4)] * 3},
             "gui": vue([30, 225, 0], 1.0),
             "ground": vue([0, 0, 0], 0.5),
             "thirdperson_righthand": vue([75, 45, 0], 0.6),
@@ -431,7 +433,7 @@ def exporter(elements, nom):
         json.dump(modele, fh, separators=(",", ":"))
     with open(f"{ASSETS}/items/{nom}.json", "w", encoding="utf-8") as fh:
         json.dump({"model": {"type": "minecraft:model", "model": f"{NS}:item/scene/{nom}"}}, fh, indent=1)
-    return modele, s
+    return modele, s, k
 
 
 # ============================================================== datapack
@@ -439,12 +441,16 @@ def exporter(elements, nom):
 ROT = [("-45..45", 0), ("45..135", 90), ("135..180", 180), ("-180..-135", 180), ("-135..-45", -90)]
 
 
+ECHELLE_ENTITE = {}
+
+
 def summon(modele, tags, dy=0.0, rot=None):
     r = "{rot}"
+    k = ECHELLE_ENTITE.get(modele, 1)
     return (f'summon item_display ~0.5 ~{0.5 + dy} ~0.5 {{Tags:[{",".join(json.dumps(t) for t in tags)}],'
             f'Rotation:[{r}f,0f],item_display:"fixed",view_range:4f,'
             f'transformation:{{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],'
-            f'translation:[0f,0f,0f],scale:[1f,1f,1f]}},'
+            f'translation:[0f,0f,0f],scale:[{k}f,{k}f,{k}f]}},'
             f'item:{{id:"minecraft:paper",count:1,components:{{"minecraft:item_model":"{NS}:{modele}"}}}}}}')
 
 
@@ -547,8 +553,9 @@ def main():
 
     echelles = {}
     for nom, els in modeles.items():
-        _, s = exporter(els, nom)
-        echelles[nom] = s
+        _, s, k = exporter(els, nom)
+        echelles[nom] = (round(s, 3), k)
+        ECHELLE_ENTITE[nom] = k
 
     objets = {}
     for nom, (fn, lib, susp, conseil) in CATALOGUE.items():
