@@ -12,7 +12,8 @@ Plugin Paper 1.21.9 qui donne des faisceaux aux **lyres** et aux **PAR** posés 
 
 1. Poser les lyres et les PAR avec `/function wz_scene:objets`.
 2. Viser chaque objet et l'enregistrer : `/lumiere ajouter <nom> [groupe]`, par exemple `/lumiere ajouter lyre1 lyres`.
-3. Tester : `/lumiere allumer lyres bleu`, puis `/lumiere balayage lyres -40 40 30`.
+3. Au centre de la scène, en regardant le public : `/lumiere scene`. Toutes les lyres partagent alors le même repère, et le plugin sait lesquelles sont à gauche ou à droite.
+4. Tester : `/lumiere allumer lyres bleu`, puis `/lumiere eventail lyres 30 -60` ou `/lumiere balayage lyres -40 40 30 0 -45 miroir`.
 
 ## Commandes (permission `wzlumieres.admin`, op par défaut)
 
@@ -23,9 +24,11 @@ Une **cible** est un nom de projecteur, un groupe ou `tout`.
 | `/lumiere allumer <cible> [couleur]` | Allume le faisceau |
 | `/lumiere eteindre <cible>` | Éteint et arrête les effets |
 | `/lumiere couleur <cible> <couleur>` | Change la couleur |
-| `/lumiere viser <cible> <pan> <inclinaison> [ticks]` | Oriente les lyres (pan + = vers la droite du projecteur, inclinaison + = vers le haut), mouvement lissé sur `ticks` |
+| `/lumiere scene` | Enregistre le repère de scène : à faire au centre de la scène, en regardant le public |
+| `/lumiere viser <cible> <pan> <inclinaison> [ticks]` | Toutes les lyres visent dans la même direction (pan 0 = droit vers le public, + = vers la droite vue du public ; inclinaison + = vers le haut), mouvement lissé sur `ticks` |
+| `/lumiere eventail <cible> <ouverture> <inclinaison> [ticks]` | Symétrique : lyres de gauche et de droite s'ouvrent vers l'extérieur (ouverture négative = vers le centre) |
 | `/lumiere pointer <cible> <x> <y> <z> [ticks]` | Toutes les lyres visent le même point (croisement de faisceaux) |
-| `/lumiere balayage <cible> <pan_min> <pan_max> <ticks> [décalage] [inclinaison]` | Va-et-vient permanent ; `décalage` décale chaque lyre du groupe (effet de vague) |
+| `/lumiere balayage <cible> <pan_min> <pan_max> <ticks> [décalage] [inclinaison] [miroir]` | Va-et-vient permanent ; `décalage` décale chaque lyre du groupe (effet de vague) ; `miroir` inverse le mouvement des lyres de gauche (symétrie) |
 | `/lumiere strobe <cible> <ticks>` | Clignotement (0 = arrêt) |
 | `/lumiere stop <cible>` | Arrête balayage et strobe, garde la position |
 | `/lumiere repos <cible> [ticks]` | Retour à la position de repos |
@@ -38,3 +41,5 @@ Les commandes marchent depuis la console : le Séquenceur les appellera par `com
 ## Réglages (`config.yml`)
 
 Longueur et largeur des faisceaux (lyres et PAR), distance d'affichage.
+
+Sans `/lumiere scene`, `viser` et `balayage` comptent le pan depuis chaque projecteur (+ = sa propre droite).

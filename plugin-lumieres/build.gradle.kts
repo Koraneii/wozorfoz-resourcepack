@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "fr.wozorfoz.lumieres"
-version = "1.0.2"
+version = "1.0.3"
 
 repositories {
     mavenCentral()

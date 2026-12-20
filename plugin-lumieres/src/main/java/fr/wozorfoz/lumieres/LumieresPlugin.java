@@ -50,13 +50,19 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
 
     private final Map<String, Projecteur> projecteurs = new LinkedHashMap<>();
     private File fichier;
+    private File fichierScene;
+    /** Repère de la scène : centre et lacet du regard vers le public (null tant que /lumiere scene n'a pas servi). */
+    private Location sceneCentre;
+    private float sceneLacet;
     private long tick;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         fichier = new File(getDataFolder(), "lumieres.yml");
+        fichierScene = new File(getDataFolder(), "scene.yml");
         charger();
+        chargerScene();
         for (Projecteur p : projecteurs.values()) p.plugin = this;
         var c = getCommand("lumiere");
         if (c != null) {
@@ -163,6 +169,53 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         } catch (IOException e) {
             getLogger().log(Level.WARNING, "Sauvegarde de lumieres.yml impossible", e);
         }
+    }
+
+    private void chargerScene() {
+        if (!fichierScene.exists()) return;
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(fichierScene);
+        World w = Bukkit.getWorld(y.getString("monde", ""));
+        if (w == null) return;
+        sceneCentre = new Location(w, y.getDouble("x"), y.getDouble("y"), y.getDouble("z"));
+        sceneLacet = (float) y.getDouble("lacet");
+    }
+
+    private void sauverScene() {
+        YamlConfiguration y = new YamlConfiguration();
+        y.set("monde", sceneCentre.getWorld().getName());
+        y.set("x", sceneCentre.getX());
+        y.set("y", sceneCentre.getY());
+        y.set("z", sceneCentre.getZ());
+        y.set("lacet", sceneLacet);
+        try {
+            y.save(fichierScene);
+        } catch (IOException e) {
+            getLogger().log(Level.WARNING, "Sauvegarde de scene.yml impossible", e);
+        }
+    }
+
+    /**
+     * Côté du projecteur vu du public : +1 à droite, -1 à gauche, 0 au centre (ou sans repère de scène).
+     * La droite du public, qui regarde la scène, est à lacet (scène + 180) + 90.
+     */
+    private int cote(Projecteur p) {
+        if (sceneCentre == null) return 0;
+        Location o = p.origine();
+        if (o == null || o.getWorld() != sceneCentre.getWorld()) return 0;
+        double a = Math.toRadians(sceneLacet + 270);
+        double dx = o.getX() - sceneCentre.getX(), dz = o.getZ() - sceneCentre.getZ();
+        double d = dx * -Math.sin(a) + dz * Math.cos(a);
+        return d > 0.5 ? 1 : d < -0.5 ? -1 : 0;
+    }
+
+    /**
+     * Pan « scène » (degrés, + = vers la droite vue du public, 0 = droit vers le public) converti en pan
+     * propre au projecteur. Sans repère de scène, le pan reste celui du projecteur (+ = sa droite).
+     */
+    private float panPropre(Projecteur p, float panScene) {
+        if (sceneCentre == null) return panScene;
+        float lacetMonde = sceneLacet - panScene;
+        return Projecteur.normaliser(lacetMonde - p.lacetBase);
     }
 
     // ---------------------------------------------------------------- détection des objets du datapack
@@ -291,6 +344,23 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 s.sendMessage("§aGroupe mis à jour.");
             }
             case "liste" -> liste(s);
+            case "scene" -> {
+                if (!(s instanceof Player j)) {
+                    s.sendMessage("§cÀ faire en jeu : au centre de la scène, en regardant le public.");
+                    return true;
+                }
+                sceneCentre = j.getLocation().clone();
+                sceneLacet = Projecteur.normaliser(j.getLocation().getYaw());
+                sauverScene();
+                int g = 0, d = 0;
+                for (Projecteur p : projecteurs.values()) {
+                    int c = cote(p);
+                    if (c < 0) g++;
+                    else if (c > 0) d++;
+                }
+                s.sendMessage("§aRepère de scène enregistré. Vu du public : §f" + g + " §aprojecteur(s) à gauche, §f" + d
+                        + " §aà droite. Les pans sont maintenant comptés depuis le public (+ = vers la droite du public).");
+            }
             default -> {
                 if (a.length < 2) {
                     aide(s);
@@ -304,7 +374,8 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         return true;
     }
 
-    private void piloter(CommandSender s, String sous, List<Projecteur> l, String[] a) {
+    private void piloter(CommandSender s, String sous, List<Projecteur> l, String[] args) {
+        String[] a = args;
         switch (sous) {
             case "allumer" -> {
                 Material m = a.length >= 3 ? couleur(s, a[2]) : null;
@@ -334,7 +405,25 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 if (pan == null || el == null || t == null) return;
                 for (Projecteur p : lyres(s, l)) {
                     p.balayage = null;
-                    p.orienter(pan, el, t.intValue());
+                    p.orienter(panPropre(p, pan), el, t.intValue());
+                }
+                if (sceneCentre == null) s.sendMessage("§7Astuce : §e/lumiere scene §7pour que toutes les lyres visent dans le même repère.");
+            }
+            case "eventail" -> {
+                if (a.length < 4) {
+                    s.sendMessage("§c/lumiere eventail <cible> <ouverture> <inclinaison> [ticks] §7(+ = vers l'extérieur)");
+                    return;
+                }
+                if (sceneCentre == null) {
+                    s.sendMessage("§cIl faut d'abord le repère de scène : §e/lumiere scene");
+                    return;
+                }
+                Float ouv = nombre(s, a[2]), el = nombre(s, a[3]);
+                Float t = a.length >= 5 ? nombre(s, a[4]) : Float.valueOf(20);
+                if (ouv == null || el == null || t == null) return;
+                for (Projecteur p : lyres(s, l)) {
+                    p.balayage = null;
+                    p.orienter(panPropre(p, ouv * cote(p)), el, t.intValue());
                 }
             }
             case "pointer" -> {
@@ -356,8 +445,14 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 }
             }
             case "balayage" -> {
+                boolean miroir = a.length > 0 && a[a.length - 1].equalsIgnoreCase("miroir");
+                if (miroir) a = java.util.Arrays.copyOf(a, a.length - 1);
+                if (miroir && sceneCentre == null) {
+                    s.sendMessage("§cLe mode miroir a besoin du repère de scène : §e/lumiere scene");
+                    return;
+                }
                 if (a.length < 5) {
-                    s.sendMessage("§c/lumiere balayage <cible> <pan_min> <pan_max> <ticks_aller> [décalage_ticks] [inclinaison]");
+                    s.sendMessage("§c/lumiere balayage <cible> <pan_min> <pan_max> <ticks_aller> [décalage_ticks] [inclinaison] [miroir]");
                     return;
                 }
                 Float p1 = nombre(s, a[2]), p2 = nombre(s, a[3]), d = nombre(s, a[4]);
@@ -367,8 +462,9 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 int i = 0;
                 for (Projecteur p : lyres(s, l)) {
                     Projecteur.Balayage b = new Projecteur.Balayage();
-                    b.panA = p1;
-                    b.panB = p2;
+                    int sens = miroir && cote(p) < 0 ? -1 : 1;   // à gauche, le mouvement est inversé
+                    b.panA = panPropre(p, p1 * sens);
+                    b.panB = panPropre(p, p2 * sens);
                     b.demi = Math.max(2, d.intValue());
                     b.elevation = el != null ? el : p.elevation;
                     b.prochain = tick + (long) (dec * i++);
@@ -426,7 +522,9 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
             String etat = !p.allume ? "§8éteint" : "§a" + nomCouleur(p.couleur)
                     + (p.balayage != null ? " §7balayage" : "") + (p.strobe > 0 ? " §7strobe" : "");
             s.sendMessage("§e" + p.nom + " §7" + (p.type == Projecteur.Type.LYRE ? "lyre" : "PAR")
-                    + (p.groupe.isEmpty() ? "" : " [" + p.groupe + "]") + (p.entiteTete() == null ? " §c(introuvable ici)" : "")
+                    + (p.groupe.isEmpty() ? "" : " [" + p.groupe + "]")
+                    + (sceneCentre == null ? "" : cote(p) < 0 ? " §7gauche" : cote(p) > 0 ? " §7droite" : " §7centre")
+                    + (p.entiteTete() == null ? " §c(introuvable ici)" : "")
                     + " — " + etat);
         }
     }
@@ -440,9 +538,11 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         s.sendMessage("§6WzLumières §7— cible = nom, groupe ou « tout »");
         s.sendMessage("§e/lumiere ajouter <nom> [groupe] §7: en visant une lyre ou un PAR posés par wz_scene");
         s.sendMessage("§e/lumiere allumer <cible> [couleur] §7| §eeteindre <cible> §7| §ecouleur <cible> <couleur>");
-        s.sendMessage("§e/lumiere viser <cible> <pan> <inclinaison> [ticks] §7: pan + = vers la droite du projecteur");
+        s.sendMessage("§e/lumiere scene §7: au centre de la scène, en regardant le public (repère commun)");
+        s.sendMessage("§e/lumiere viser <cible> <pan> <inclinaison> [ticks] §7: toutes dans la même direction (pan + = droite du public)");
+        s.sendMessage("§e/lumiere eventail <cible> <ouverture> <inclinaison> [ticks] §7: symétrique gauche/droite (+ = vers l'extérieur)");
         s.sendMessage("§e/lumiere pointer <cible> <x> <y> <z> [ticks] §7: croiser les faisceaux sur un point");
-        s.sendMessage("§e/lumiere balayage <cible> <pan_min> <pan_max> <ticks> [décalage] [inclinaison]");
+        s.sendMessage("§e/lumiere balayage <cible> <pan_min> <pan_max> <ticks> [décalage] [inclinaison] [miroir]");
         s.sendMessage("§e/lumiere strobe <cible> <ticks> §7| §estop <cible> §7| §erepos <cible> [ticks]");
         s.sendMessage("§e/lumiere liste §7| §eretirer <nom> §7| §egroupe <cible> <groupe>");
         s.sendMessage("§7Couleurs : " + String.join(", ", COULEURS.keySet()));
@@ -452,9 +552,10 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> c = new ArrayList<>();
         if (a.length == 1) {
-            c.addAll(List.of("aide", "ajouter", "retirer", "groupe", "liste", "allumer", "eteindre", "couleur", "viser",
+            c.addAll(List.of("aide", "ajouter", "retirer", "groupe", "liste", "scene", "allumer", "eteindre", "couleur", "viser", "eventail",
                     "pointer", "balayage", "strobe", "stop", "repos"));
-        } else if (a.length == 2 && !a[0].equalsIgnoreCase("ajouter") && !a[0].equalsIgnoreCase("liste")) {
+        } else if (a.length == 2 && !a[0].equalsIgnoreCase("ajouter") && !a[0].equalsIgnoreCase("liste")
+                && !a[0].equalsIgnoreCase("scene")) {
             TreeSet<String> n = new TreeSet<>(projecteurs.keySet());
             for (Projecteur p : projecteurs.values()) if (!p.groupe.isEmpty()) n.add(p.groupe);
             n.add("tout");
