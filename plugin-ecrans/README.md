@@ -9,10 +9,11 @@ Plugin Paper 1.21.9 qui affiche des images et des GIF sur des murs de cartes, pe
 - **Rien dans le monde** : les cartes n'existent pas côté serveur (numéros réservés à partir de 1 900 000). Pas de fichiers `map_*.dat`, pas de mise à jour automatique du serveur.
 - **Une seule tâche par tick**, qui ne travaille que si une animation est en cours. La portée des joueurs est vérifiée une fois par seconde.
 - **Un joueur qui arrive** reçoit l'image en cours en une fois, puis seulement les changements.
+- **Au redémarrage**, chaque écran reprend tout seul ce qu'il affichait (visuel ou noir), dès que les visuels sont prêts.
 
 ## Installation
 
-1. Mettre `wz-ecrans-1.0.1.jar` dans `plugins/`, redémarrer.
+1. Mettre `wz-ecrans-1.0.2.jar` dans `plugins/`, redémarrer.
 2. Déposer les visuels (PNG, JPG, GIF) dans `plugins/WzEcrans/visuels/`. Le nom du fichier sans extension devient le nom du visuel.
 3. Taille idéale d'un visuel : largeur x 128 et hauteur x 128 pixels de l'écran (ex. 1920 x 1152 pour un écran de 15 x 9). Sinon il est redimensionné, avec un avertissement en console.
 

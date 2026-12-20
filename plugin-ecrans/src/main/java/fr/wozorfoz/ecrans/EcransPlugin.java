@@ -205,8 +205,30 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
                         + (nbErreurs > 0 ? ", " + nbErreurs + " erreur(s) (voir la console)" : "");
                 getLogger().info(bilan);
                 if (demandeur != null) demandeur.sendMessage("§a" + bilan);
+                restaurer();
             });
         });
+    }
+
+    /** Remet sur chaque écran encore vide ce qu'il affichait avant l'arrêt du serveur. */
+    private void restaurer() {
+        int n = 0;
+        for (Ecran e : ecrans.values()) {
+            if (e.toile != null || e.memoire == null) continue;
+            if (e.memoire.equals("#noir")) {
+                e.remplir(convertisseur.noir, this);
+                n++;
+                continue;
+            }
+            Visuel v = visuels.get(Visuel.cle(e.memoire, e.colonnes, e.lignes));
+            if (v == null) {
+                getLogger().warning("Écran « " + e.nom + " » : visuel « " + e.memoire + " » introuvable, écran laissé vide");
+                continue;
+            }
+            e.afficher(v, e.memoireBoucle, this);
+            n++;
+        }
+        if (n > 0) getLogger().info(n + " écran(s) remis dans leur dernier état");
     }
 
     // ---------------------------------------------------------------- écrans
@@ -219,9 +241,12 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             ConfigurationSection s = y.getConfigurationSection(nom);
             if (s == null) continue;
             try {
-                ecrans.put(nom, new Ecran(nom, s.getString("monde"), s.getInt("x"), s.getInt("y"), s.getInt("z"),
+                Ecran e = new Ecran(nom, s.getString("monde"), s.getInt("x"), s.getInt("y"), s.getInt("z"),
                         BlockFace.valueOf(s.getString("face")), s.getInt("colonnes"), s.getInt("lignes"),
-                        s.getInt("premier-id")));
+                        s.getInt("premier-id"));
+                e.memoire = s.getString("affiche");
+                e.memoireBoucle = s.getBoolean("boucle", true);
+                ecrans.put(nom, e);
             } catch (RuntimeException ex) {
                 getLogger().warning("Écran « " + nom + " » mal défini dans ecrans.yml : " + ex.getMessage());
             }
@@ -240,6 +265,10 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             s.set("colonnes", e.colonnes);
             s.set("lignes", e.lignes);
             s.set("premier-id", e.premierId);
+            if (e.memoire != null) {
+                s.set("affiche", e.memoire);
+                s.set("boucle", e.memoireBoucle);
+            }
         }
         try {
             y.save(fichierEcrans);
@@ -336,7 +365,11 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             case "afficher" -> afficher(s, a);
             case "noir" -> {
                 Ecran e = ecran(s, a, 1);
-                if (e != null) e.remplir(convertisseur.noir, this);
+                if (e != null) {
+                    e.remplir(convertisseur.noir, this);
+                    e.memoire = "#noir";
+                    sauverEcrans();
+                }
             }
             case "stop" -> {
                 Ecran e = ecran(s, a, 1);
@@ -420,6 +453,11 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
         }
         boolean boucle = a.length < 4 || !a[3].equalsIgnoreCase("unefois");
         e.afficher(v, boucle, this);
+        if (!a[2].equalsIgnoreCase(e.memoire) || boucle != e.memoireBoucle) {
+            e.memoire = a[2].toLowerCase(Locale.ROOT);
+            e.memoireBoucle = boucle;
+            sauverEcrans(); // seulement quand le contenu change : le Séquenceur peut appeler cette commande souvent
+        }
     }
 
     private void liste(CommandSender s) {

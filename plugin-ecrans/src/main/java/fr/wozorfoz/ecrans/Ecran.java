@@ -33,6 +33,10 @@ final class Ecran {
     boolean lecture;
     Set<UUID> spectateurs = new HashSet<>();
 
+    /** Dernier contenu demandé, remis au redémarrage : nom du visuel, ou "#noir". */
+    String memoire;
+    boolean memoireBoucle = true;
+
     private final Map<Patch, Object> cache = new IdentityHashMap<>();
     private Visuel cacheDe;
 
