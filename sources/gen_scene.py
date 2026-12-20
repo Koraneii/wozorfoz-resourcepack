@@ -549,11 +549,13 @@ def fonctions_objet(nom, parties):
     """parties : liste de (modèle, tags supplémentaires, décalage vertical en blocs)."""
     f = {}
     f[f"main_{nom}"] = (f"advancement revoke @s only {DP}:pose_{nom}\n"
+                        f"advancement revoke @s only {DP}:utilise_{nom}\n"
                         f"scoreboard players set #ray wz_scene 0\n"
                         f"execute anchored eyes positioned ^ ^ ^ run function {DP}:rayon_{nom}\n")
     f[f"rayon_{nom}"] = (
         f"execute if block ~ ~ ~ barrier align xyz unless entity @e[type=item_display,tag=wz_sc_obj,dx=0,dy=0,dz=0]"
         f" run return run function {DP}:habiller_{nom}\n"
+        f"execute if block ~ ~ ~ barrier run return 0\n"
         f"scoreboard players add #ray wz_scene 1\n"
         f"execute if score #ray wz_scene matches ..140 positioned ^ ^ ^0.05 run function {DP}:rayon_{nom}\n")
     lignes = [f"# (au coin du bloc barrière) pose : {nom}",
@@ -571,9 +573,9 @@ def fonctions_objet(nom, parties):
     return f
 
 
-def avancement(nom):
+def avancement(nom, declencheur="minecraft:placed_block"):
     return {
-        "criteria": {"pose": {"trigger": "minecraft:placed_block", "conditions": {"location": [{
+        "criteria": {"pose": {"trigger": declencheur, "conditions": {"location": [{
             "condition": "minecraft:match_tool",
             "predicate": {"items": "minecraft:barrier", "components": {"minecraft:item_model": f"{NS}:{nom}"}}}]}}},
         "rewards": {"function": f"{DP}:main_{nom}"},
@@ -587,10 +589,14 @@ def datapack(objets):
     for nom, (lib, conseil, parties) in objets.items():
         fn.update(fonctions_objet(nom, parties))
         fichiers[f"data/{DP}/advancement/pose_{nom}.json"] = json.dumps(avancement(nom), indent=2, ensure_ascii=False)
+        # second déclencheur : sur certains sols (tapis), « bloc posé » ne se déclenche pas
+        fichiers[f"data/{DP}/advancement/utilise_{nom}.json"] = json.dumps(
+            avancement(nom, "minecraft:item_used_on_block"), indent=2, ensure_ascii=False)
 
     fn["load"] = ("scoreboard objectives add wz_scene dummy\n"
                   "# débloque les déclencheurs de pose restés accordés (mise à jour, erreur…)\n"
-                  + "".join(f"advancement revoke @a only {DP}:pose_{n}\n" for n in objets))
+                  + "".join(f"advancement revoke @a only {DP}:pose_{n}\n"
+                            f"advancement revoke @a only {DP}:utilise_{n}\n" for n in objets))
     dons = []
     for nom, (lib, conseil, parties) in objets.items():
         dons.append(f'give @s barrier[item_model="{NS}:{nom}",item_name={{text:"{lib}",color:"gold"}}] 4')
