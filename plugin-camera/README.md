@@ -16,6 +16,7 @@ Pour retransmettre le concert (Discord, OBS) à ceux qui ne peuvent pas se conne
 | `/camera aller <canal> <plan> [ticks] [lineaire]` | Travelling fluide depuis la position actuelle (80 ticks par défaut, départ et arrivée en douceur) |
 | `/camera travelling <canal> <départ> <arrivée> <ticks>` | Travelling d'un plan à un autre |
 | `/camera orbite <canal> <centre> <rayon> <hauteur> <ticks par tour> [inverse]` | Tourne autour d'un point en le regardant |
+| `/camera pister <canal> <joueur> [plan]` | Garde un joueur dans le cadre, même s'il bouge sans prévenir. Avec un plan : la caméra reste à cet endroit et tourne pour le suivre (comme une tête motorisée). Sans plan : elle l'accompagne en gardant la même distance et le même angle qu'au départ. Mouvements lissés |
 | `/camera suivre <canal> <joueur>` | Vue subjective d'un joueur (le DJ, un orateur) |
 | `/camera stop <canal>` | Fige la caméra |
 | `/camera plans` / `liste` / `liberer <canal>` | Plans enregistrés, canaux, libérer un caméraman |

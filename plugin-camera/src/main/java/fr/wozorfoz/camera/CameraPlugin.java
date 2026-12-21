@@ -45,6 +45,9 @@ public final class CameraPlugin extends JavaPlugin implements TabExecutor, Liste
         double rayon, hauteur, angle0;
         int sens = 1;
         boolean orbite, lisse = true;
+        UUID piste;            // joueur suivi des yeux (orateur, chanteur)
+        boolean fixe;          // true : la caméra reste au plan et tourne seulement ; false : elle accompagne
+        Vector ecart;          // accompagnement : écart caméra - joueur gardé constant
     }
 
     static final class Canal {
@@ -164,7 +167,18 @@ public final class CameraPlugin extends JavaPlugin implements TabExecutor, Liste
             if (m == null || k.camera == null || !(Bukkit.getEntity(k.camera) instanceof ItemDisplay cam)) continue;
             double f = m.duree <= 0 ? 1 : Math.min(1, (double) (tick - m.t0) / m.duree);
             Location l;
-            if (m.orbite) {
+            if (m.piste != null) {
+                Player j = Bukkit.getPlayer(m.piste);
+                if (j == null || !j.getWorld().equals(cam.getWorld())) continue;
+                Location cible = j.getEyeLocation();
+                Location ici = cam.getLocation();
+                double lissage = getConfig().getDouble("pistage-lissage", 0.12);
+                Location pos = m.fixe ? m.de.clone() : ici.clone().add(cible.toVector().add(m.ecart).subtract(ici.toVector()).multiply(lissage));
+                Location voulu = viser(pos, cible);
+                pos.setYaw(angle(ici.getYaw(), voulu.getYaw(), lissage * 1.5));
+                pos.setPitch((float) (ici.getPitch() + (voulu.getPitch() - ici.getPitch()) * lissage * 1.5));
+                l = pos;
+            } else if (m.orbite) {
                 double a = m.angle0 + m.sens * 2 * Math.PI * (double) (tick - m.t0) / Math.max(1, m.duree);
                 l = m.centre.clone().add(Math.cos(a) * m.rayon, m.hauteur, Math.sin(a) * m.rayon);
                 l = viser(l, m.centre);
@@ -287,6 +301,28 @@ public final class CameraPlugin extends JavaPlugin implements TabExecutor, Liste
                 k.suivi = j.getUniqueId(); k.mvt = null;
                 accrocher(k);
             }
+            case "pister" -> {             // /camera pister <canal> <joueur> [plan] : garde un joueur dans le cadre
+                if (a.length < 3) { s.sendMessage("§c/camera pister <canal> <joueur> [plan] §7(avec un plan : la caméra reste au plan et tourne)"); return true; }
+                Player j = Bukkit.getPlayerExact(a[2]);
+                if (j == null) { s.sendMessage("§cJoueur introuvable."); return true; }
+                Canal k = canal(a[1]);
+                k.suivi = null;
+                Mouvement m = new Mouvement();
+                m.piste = j.getUniqueId();
+                Location depart;
+                if (a.length > 3) {
+                    depart = plan(s, a[3]); if (depart == null) return true;
+                    m.fixe = true; m.de = depart;
+                } else {
+                    depart = camera(k, j.getEyeLocation()).getLocation();
+                    m.ecart = depart.toVector().subtract(j.getEyeLocation().toVector());
+                    if (m.ecart.lengthSquared() < 4) m.ecart = new Vector(0, 2, -8);
+                }
+                ItemDisplay c = camera(k, depart);
+                if (m.fixe) { c.setTeleportDuration(0); c.teleport(viser(depart, j.getEyeLocation())); Bukkit.getScheduler().runTaskLater(this, () -> c.setTeleportDuration(2), 2L); }
+                k.mvt = m;
+                accrocher(k);
+            }
             case "stop" -> { if (a.length > 1) { Canal k = canaux.get(a[1].toLowerCase(Locale.ROOT)); if (k != null) k.mvt = null; } }
             case "liste" -> {
                 for (Canal k : canaux.values()) {
@@ -299,6 +335,7 @@ public final class CameraPlugin extends JavaPlugin implements TabExecutor, Liste
                 s.sendMessage("§e/camera plan <nom> §7: enregistre ta position et ton regard comme plan | §eplans §7| §esupprimer <nom>");
                 s.sendMessage("§e/camera operateur <canal> <joueur> §7: ce joueur (en spectateur) filme le canal | §eliberer <canal>");
                 s.sendMessage("§e/camera coupe <canal> <plan> §7| §ealler <canal> <plan> [ticks] §7| §etravelling <canal> <a> <b> <ticks>");
+                s.sendMessage("§e/camera pister <canal> <joueur> [plan] §7: garde un joueur dans le cadre (depuis un plan fixe, ou en l'accompagnant)");
                 s.sendMessage("§e/camera orbite <canal> <centre> <rayon> <hauteur> <ticks/tour> [inverse] §7| §esuivre <canal> <joueur> §7| §estop <canal> §7| §eliste");
             }
         }
@@ -308,11 +345,12 @@ public final class CameraPlugin extends JavaPlugin implements TabExecutor, Liste
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> c = new ArrayList<>();
-        if (a.length == 1) c.addAll(List.of("plan", "plans", "supprimer", "operateur", "liberer", "coupe", "aller", "travelling", "orbite", "suivre", "stop", "liste"));
+        if (a.length == 1) c.addAll(List.of("plan", "plans", "supprimer", "operateur", "liberer", "coupe", "aller", "travelling", "orbite", "suivre", "pister", "stop", "liste"));
         else if (a.length == 2 && !List.of("plan", "plans", "supprimer").contains(a[0])) { c.addAll(canaux.keySet()); if (c.isEmpty()) c.add("cam1"); }
         else if (a.length == 2 && a[0].equals("supprimer")) c.addAll(plans.keySet());
         else if (a.length == 3 && List.of("coupe", "aller", "travelling", "orbite").contains(a[0])) c.addAll(plans.keySet());
-        else if (a.length == 3 && List.of("operateur", "suivre").contains(a[0])) Bukkit.getOnlinePlayers().forEach(p -> c.add(p.getName()));
+        else if (a.length == 3 && List.of("operateur", "suivre", "pister").contains(a[0])) Bukkit.getOnlinePlayers().forEach(p -> c.add(p.getName()));
+        else if (a.length == 4 && a[0].equals("pister")) c.addAll(plans.keySet());
         else if (a.length == 4 && a[0].equals("travelling")) c.addAll(plans.keySet());
         String d = a[a.length - 1].toLowerCase(Locale.ROOT);
         c.removeIf(x -> !x.toLowerCase(Locale.ROOT).startsWith(d));
