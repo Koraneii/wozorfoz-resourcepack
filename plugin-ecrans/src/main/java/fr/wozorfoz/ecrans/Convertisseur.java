@@ -110,6 +110,12 @@ final class Convertisseur {
         return new Visuel(base, colonnes, lignes, etat[0], diffs.toArray(new Patch[0][]), d);
     }
 
+    /** Visuel d'une seule image, à partir d'une image déjà dessinée (texte, compte à rebours). */
+    Visuel depuisImage(String nom, BufferedImage image, int colonnes, int lignes) {
+        byte[][] tuiles = decouper(convertir(mettreALaTaille(image, colonnes * 128, lignes * 128)), colonnes, lignes);
+        return new Visuel(nom, colonnes, lignes, tuiles, new Patch[][]{null}, new int[]{1});
+    }
+
     private interface Recepteur {
         void image(BufferedImage image, int delaiCentiemes) throws IOException;
     }

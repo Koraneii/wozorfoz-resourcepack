@@ -98,8 +98,42 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
 
     // ---------------------------------------------------------------- boucle
 
+    // comptes à rebours en cours : écran -> instant de fin (ms), couleurs et titre
+    private record Decompte(long fin, java.awt.Color fond, java.awt.Color encre, String titre) { }
+    private final Map<String, Decompte> decomptes = new HashMap<>();
+    private final Map<String, String> dernierDecompte = new HashMap<>();
+
+    private void majDecomptes() {
+        for (var en : new ArrayList<>(decomptes.entrySet())) {
+            Ecran e = ecrans.get(en.getKey());
+            if (e == null) { decomptes.remove(en.getKey()); continue; }
+            Decompte d = en.getValue();
+            long reste = Math.max(0, d.fin() - System.currentTimeMillis());
+            long sec = (reste + 999) / 1000;
+            String txt = (sec >= 3600 ? (sec / 3600) + ":" + String.format("%02d", (sec / 60) % 60) : String.valueOf(sec / 60))
+                    + ":" + String.format("%02d", sec % 60);
+            if (txt.equals(dernierDecompte.get(e.nom))) continue;
+            dernierDecompte.put(e.nom, txt);
+            String plein = d.titre().isEmpty() ? txt : d.titre() + "|" + txt;
+            int c = e.colonnes, l = e.lignes;
+            // dessin hors du fil principal, affichage au tick suivant
+            Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+                Visuel v = convertisseur.depuisImage("#decompte", Texte.dessiner(c * 128, l * 128, d.fond(), d.encre(), plein), c, l);
+                Bukkit.getScheduler().runTask(this, () -> { if (decomptes.get(e.nom) == d) e.afficher(v, false, this); });
+            });
+            if (reste == 0) decomptes.remove(en.getKey());
+        }
+    }
+
+    private java.awt.Color couleurTexte(CommandSender s, String n) {
+        java.awt.Color c = Texte.COULEURS.get(n.toLowerCase(Locale.ROOT));
+        if (c == null) s.sendMessage("§cCouleurs : " + String.join(", ", Texte.COULEURS.keySet()));
+        return c;
+    }
+
     private void tick() {
         tickCourant++;
+        if (tickCourant % 5 == 0 && !decomptes.isEmpty()) majDecomptes();
         for (Ecran e : ecrans.values()) e.tick(this);
         if (tickCourant % 20 == 0) majSpectateurs();
     }
@@ -362,10 +396,47 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
                 sauverEcrans();
                 s.sendMessage("§aÉcran « " + e.nom + " » supprimé (les cadres restent : /ecran retirer avant).");
             }
-            case "afficher" -> afficher(s, a);
+            case "afficher" -> { if (a.length > 1) decomptes.remove(a[1]); afficher(s, a); }
+            case "texte" -> {
+                // /ecran texte <écran> <fond> <encre> <texte… avec | pour aller à la ligne>
+                Ecran e = ecran(s, a, 1);
+                if (e == null) return true;
+                if (a.length < 5) { s.sendMessage("§c/ecran texte <écran> <fond> <encre> <texte, | pour changer de ligne>"); return true; }
+                java.awt.Color f = couleurTexte(s, a[2]), c = couleurTexte(s, a[3]);
+                if (f == null || c == null) return true;
+                String t = String.join(" ", java.util.Arrays.copyOfRange(a, 4, a.length));
+                decomptes.remove(e.nom);
+                int col = e.colonnes, lig = e.lignes;
+                Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+                    Visuel v = convertisseur.depuisImage("#texte", Texte.dessiner(col * 128, lig * 128, f, c, t), col, lig);
+                    Bukkit.getScheduler().runTask(this, () -> e.afficher(v, false, this));
+                });
+            }
+            case "decompte" -> {
+                // /ecran decompte <écran> <m:ss> [fond] [encre] [titre…]
+                Ecran e = ecran(s, a, 1);
+                if (e == null) return true;
+                if (a.length < 3) { s.sendMessage("§c/ecran decompte <écran> <m:ss> [fond] [encre] [titre…] §7| §e/ecran decompte <écran> stop"); return true; }
+                if (a[2].equalsIgnoreCase("stop")) { decomptes.remove(e.nom); return true; }
+                long ms;
+                try {
+                    String[] p = a[2].split(":");
+                    long sec = 0;
+                    for (String x : p) sec = sec * 60 + Long.parseLong(x.trim());
+                    ms = sec * 1000;
+                } catch (NumberFormatException ex) { s.sendMessage("§cDurée attendue en m:ss, par exemple 5:00"); return true; }
+                java.awt.Color f = a.length > 3 ? couleurTexte(s, a[3]) : Texte.COULEURS.get("noir");
+                java.awt.Color c = a.length > 4 ? couleurTexte(s, a[4]) : Texte.COULEURS.get("blanc");
+                if (f == null || c == null) return true;
+                String titre = a.length > 5 ? String.join(" ", java.util.Arrays.copyOfRange(a, 5, a.length)) : "";
+                dernierDecompte.remove(e.nom);
+                decomptes.put(e.nom, new Decompte(System.currentTimeMillis() + ms, f, c, titre));
+                e.lecture = false;
+            }
             case "noir" -> {
                 Ecran e = ecran(s, a, 1);
                 if (e != null) {
+                    decomptes.remove(e.nom);
                     e.remplir(convertisseur.noir, this);
                     e.memoire = "#noir";
                     sauverEcrans();
@@ -388,6 +459,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
         s.sendMessage("§e/ecran poser <nom> §7| §e/ecran retirer <nom> §7| §e/ecran supprimer <nom>");
         s.sendMessage("§e/ecran afficher <nom> <visuel> [boucle|unefois]");
         s.sendMessage("§e/ecran noir <nom> §7| §e/ecran stop <nom> §7| §e/ecran liste §7| §e/ecran recharger");
+        s.sendMessage("§e/ecran texte <nom> <fond> <encre> <texte, | = ligne> §7| §e/ecran decompte <nom> <m:ss> [fond] [encre] [titre]");
     }
 
     private Ecran ecran(CommandSender s, String[] a, int i) {
@@ -474,7 +546,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> choix = new ArrayList<>();
         if (a.length == 1) {
-            choix.addAll(List.of("definir", "poser", "retirer", "supprimer", "afficher", "noir", "stop", "liste",
+            choix.addAll(List.of("definir", "poser", "retirer", "supprimer", "afficher", "texte", "decompte", "noir", "stop", "liste",
                     "recharger"));
         } else if (a.length == 2 && !a[0].equalsIgnoreCase("liste") && !a[0].equalsIgnoreCase("recharger")) {
             choix.addAll(ecrans.keySet());
@@ -482,6 +554,11 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             choix.addAll(nomsVisuels);
         } else if (a.length == 4 && a[0].equalsIgnoreCase("afficher")) {
             choix.addAll(List.of("boucle", "unefois"));
+        } else if ((a[0].equalsIgnoreCase("texte") && (a.length == 3 || a.length == 4))
+                || (a[0].equalsIgnoreCase("decompte") && (a.length == 4 || a.length == 5))) {
+            choix.addAll(Texte.COULEURS.keySet());
+        } else if (a.length == 3 && a[0].equalsIgnoreCase("decompte")) {
+            choix.addAll(List.of("5:00", "1:00", "0:10", "stop"));
         }
         String debut = a[a.length - 1].toLowerCase(Locale.ROOT);
         choix.removeIf(c -> !c.toLowerCase(Locale.ROOT).startsWith(debut));

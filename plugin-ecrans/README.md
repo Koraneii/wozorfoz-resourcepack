@@ -44,3 +44,13 @@ Les commandes marchent depuis la console : le Séquenceur les appellera par `com
 - `premier-id-carte` (1900000) : premier numéro de carte réservé.
 
 Penser aussi à `spigot.yml` → `entity-tracking-range` → `misc: 128`, sinon les cadres ne sont pas visibles au-delà de 32 blocs.
+
+## Texte et compte à rebours
+
+| Commande | Effet |
+| --- | --- |
+| `/ecran texte <écran> <fond> <encre> <texte>` | Affiche un texte en aplats, centré et ajusté à l'écran. `|` passe à la ligne ; avec plusieurs lignes, la première est plus grande. Ex. `/ecran texte centre noir or Frozen Ier|Co-Consul de Wôzorfôz` |
+| `/ecran decompte <écran> <m:ss> [fond] [encre] [titre]` | Compte à rebours mis à jour chaque seconde (seuls les chiffres qui changent sont envoyés). Ex. `/ecran decompte centre 5:00 noir rouge Le concert commence dans` |
+| `/ecran decompte <écran> stop` | Arrête le compte à rebours (il s'arrête aussi tout seul à 0:00, ou dès qu'on affiche autre chose) |
+
+Couleurs : noir, blanc, rouge, orange, jaune, or, vert, cyan, bleu, bleu_nuit, violet, magenta, rose.
