@@ -1,0 +1,13 @@
+name: WzCamera
+version: '${version}'
+main: fr.wozorfoz.camera.CameraPlugin
+api-version: '1.21'
+description: Caméras du direct du concert (plans, travellings, orbites)
+commands:
+  camera:
+    description: Régie des caméras du direct
+    usage: /camera aide
+    permission: wzcamera.regie
+permissions:
+  wzcamera.regie:
+    default: op
