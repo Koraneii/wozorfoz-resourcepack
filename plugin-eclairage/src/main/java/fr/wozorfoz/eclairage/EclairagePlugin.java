@@ -160,6 +160,10 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
             aide(s);
             return true;
         }
+        if (a[0].equalsIgnoreCase("scene-preparer") || a[0].equalsIgnoreCase("scene-deplacer")) {
+            sceneDeplacement(s, a);
+            return true;
+        }
         switch (a[0].toLowerCase(Locale.ROOT)) {
             case "pos1", "pos2" -> {
                 if (!(s instanceof Player j)) {
@@ -456,6 +460,53 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
                 if (f == 0) sauver();
             }
         }
+    }
+
+    // ---------------------------------------------------------------- déplacement de la scène (WzScene)
+
+    private final Map<String, Integer> niveauxAvant = new LinkedHashMap<>();
+
+    /**
+     * Appelé par WzScene. « scene-preparer » retire les blocs de lumière des zones de la région (pour que
+     * WorldEdit ne les copie pas) en retenant leur niveau ; « scene-deplacer » recale les zones et les rallume.
+     */
+    private void sceneDeplacement(CommandSender s, String[] a) {
+        Transfo t = Transfo.lire(a, 1);
+        if (t == null) {
+            s.sendMessage("§cArguments de déplacement invalides.");
+            return;
+        }
+        if (a[0].equalsIgnoreCase("scene-preparer")) {
+            niveauxAvant.clear();
+            for (Zone z : zones.values()) {
+                if (!t.dansBloc(z.monde, Math.floorDiv(z.x1 + z.x2, 2), Math.floorDiv(z.y1 + z.y2, 2), Math.floorDiv(z.z1 + z.z2, 2))) continue;
+                niveauxAvant.put(z.nom, z.niveauStable());
+                z.cible = -1;
+                z.avantFlash = -1;
+                z.appliquer(0);
+            }
+            s.sendMessage("§7WzEclairage : " + niveauxAvant.size() + " zone(s) éteinte(s) avant le déplacement.");
+            return;
+        }
+        int n = 0;
+        for (var en : niveauxAvant.entrySet()) {
+            Zone z = zones.get(en.getKey());
+            if (z == null) continue;
+            int[] c1 = t.bloc(z.x1, z.y1, z.z1), c2 = t.bloc(z.x2, z.y2, z.z2);
+            Zone nz = new Zone(z.nom, z.monde, c1[0], c1[1], c1[2], c2[0], c2[1], c2[2], z.espacement, 0);
+            nz.groupe = z.groupe;
+            nz.optique = z.optique;
+            if (z.pointsPerso != null) {
+                nz.pointsPerso = new ArrayList<>();
+                for (int[] p : z.pointsPerso) nz.pointsPerso.add(t.bloc(p[0], p[1], p[2]));
+            }
+            zones.put(z.nom, nz);
+            nz.appliquer(en.getValue());
+            n++;
+        }
+        niveauxAvant.clear();
+        sauver();
+        s.sendMessage("§7WzEclairage : " + n + " zone(s) recalée(s) et rallumée(s).");
     }
 
     private void liste(CommandSender s) {

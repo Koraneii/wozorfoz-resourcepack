@@ -21,6 +21,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -475,6 +477,10 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
             aide(s);
             return true;
         }
+        if (a[0].equalsIgnoreCase("scene-preparer") || a[0].equalsIgnoreCase("scene-deplacer")) {
+            sceneDeplacement(s, a);
+            return true;
+        }
         String sous = a[0].toLowerCase(Locale.ROOT);
         switch (sous) {
             case "ajouter" -> {
@@ -777,6 +783,53 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
     }
 
     /** Sort ces projecteurs des effets de groupe en cours (un effet vide disparaît). */
+    // ---------------------------------------------------------------- déplacement de la scène (WzScene)
+
+    private final Set<String> aDeplacer = new HashSet<>();
+
+    /**
+     * Appelé par WzScene. « scene-preparer » éteint les projecteurs de la région avant le déplacement ;
+     * « scene-deplacer », une fois les entités déplacées par WzScene (mêmes UUID), recale leur orientation et le repère.
+     */
+    private void sceneDeplacement(CommandSender s, String[] a) {
+        Transfo t = Transfo.lire(a, 1);
+        if (t == null) {
+            s.sendMessage("§cArguments de déplacement invalides.");
+            return;
+        }
+        if (a[0].equalsIgnoreCase("scene-preparer")) {
+            aDeplacer.clear();
+            List<Projecteur> l = new ArrayList<>();
+            for (Projecteur p : projecteurs.values()) {
+                Entity e = p.entiteTete();
+                if (e != null && t.dans(e.getLocation())) {
+                    aDeplacer.add(p.nom);
+                    l.add(p);
+                }
+            }
+            retirerDesEffets(l);
+            l.forEach(Projecteur::eteindre);
+            s.sendMessage("§7WzLumieres : " + l.size() + " projecteur(s) éteint(s) avant le déplacement.");
+            return;
+        }
+        int n = 0;
+        for (String nom : aDeplacer) {
+            Projecteur p = projecteurs.get(nom);
+            if (p == null) continue;
+            p.lacetBase = t.lacet(p.lacetBase);
+            p.orienter(p.pan, p.elevation, 0);
+            n++;
+        }
+        aDeplacer.clear();
+        if (sceneCentre != null && t.dans(sceneCentre)) {
+            sceneCentre = t.location(sceneCentre);
+            sceneLacet = t.lacet(sceneLacet);
+            sauverScene();
+        }
+        sauver();
+        s.sendMessage("§7WzLumieres : " + n + " projecteur(s) recalé(s), à rallumer.");
+    }
+
     private void retirerDesEffets(List<Projecteur> l) {
         for (Effet e : effets) e.membres.removeAll(l);
         effets.removeIf(e -> e.membres.isEmpty());

@@ -290,6 +290,37 @@ public final class PyroPlugin extends JavaPlugin implements TabExecutor, Listene
         });
     }
 
+    // ---------------------------------------------------------------- déplacement de la scène (WzScene)
+
+    /** Appelé par WzScene : arrête les effets de la région, puis recale la position et l'orientation des appareils. */
+    private void sceneDeplacement(CommandSender s, String[] a) {
+        Transfo t = Transfo.lire(a, 1);
+        if (t == null) {
+            s.sendMessage("§cArguments de déplacement invalides.");
+            return;
+        }
+        if (a[0].equalsIgnoreCase("scene-preparer")) {
+            effets.removeIf(e -> {
+                if (!t.dans(e.a.monde, e.a.x, e.a.y, e.a.z)) return false;
+                eteindre(e);
+                return true;
+            });
+            return;
+        }
+        int n = 0;
+        for (Appareil ap : appareils.values()) {
+            if (!t.dans(ap.monde, ap.x, ap.y, ap.z)) continue;
+            double[] p = t.point(ap.x, ap.y, ap.z);
+            ap.x = p[0];
+            ap.y = p[1];
+            ap.z = p[2];
+            ap.lacet = t.lacet(ap.lacet);
+            n++;
+        }
+        sauver();
+        s.sendMessage("§7WzPyro : " + n + " appareil(s) recalé(s).");
+    }
+
     // ---------------------------------------------------------------- sauvegarde
 
     private void charger() {
@@ -365,6 +396,10 @@ public final class PyroPlugin extends JavaPlugin implements TabExecutor, Listene
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
         if (a.length == 0 || a[0].equalsIgnoreCase("aide")) {
             aide(s);
+            return true;
+        }
+        if (a[0].equalsIgnoreCase("scene-preparer") || a[0].equalsIgnoreCase("scene-deplacer")) {
+            sceneDeplacement(s, a);
             return true;
         }
         String sous = a[0].toLowerCase(Locale.ROOT);

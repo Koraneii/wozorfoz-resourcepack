@@ -228,6 +228,34 @@ public final class PublicPlugin extends JavaPlugin implements TabExecutor, Liste
         try { return a.length > i ? Integer.parseInt(a[i]) : def; } catch (NumberFormatException e) { return def; }
     }
 
+    /** Appelé par WzScene : recale la zone de la fosse et l'axe des vagues si la scène a tourné. */
+    private void sceneDeplacement(CommandSender s, String[] a) {
+        Transfo t = Transfo.lire(a, 1);
+        var z = getConfig().getConfigurationSection("zone");
+        if (t == null || z == null) return;
+        int x1 = z.getInt("x1"), y1 = z.getInt("y1"), z1 = z.getInt("z1");
+        int x2 = z.getInt("x2"), y2 = z.getInt("y2"), z2 = z.getInt("z2");
+        if (!t.dansBloc(z.getString("monde", ""), Math.floorDiv(x1 + x2, 2), Math.floorDiv(y1 + y2, 2), Math.floorDiv(z1 + z2, 2))) {
+            s.sendMessage("§7WzPublic : zone de la fosse hors de la scène, inchangée.");
+            return;
+        }
+        int[] c1 = t.bloc(x1, y1, z1), c2 = t.bloc(x2, y2, z2);
+        z.set("x1", Math.min(c1[0], c2[0]));
+        z.set("y1", Math.min(c1[1], c2[1]));
+        z.set("z1", Math.min(c1[2], c2[2]));
+        z.set("x2", Math.max(c1[0], c2[0]));
+        z.set("y2", Math.max(c1[1], c2[1]));
+        z.set("z2", Math.max(c1[2], c2[2]));
+        boolean axeX = !"z".equalsIgnoreCase(getConfig().getString("axe-vague", "x"));
+        double[] o = t.point(0, 0, 0), v = t.point(axeX ? 1 : 0, 0, axeX ? 0 : 1);
+        double vx = v[0] - o[0], vz = v[2] - o[2];
+        boolean nouveauX = Math.abs(vx) > Math.abs(vz);
+        getConfig().set("axe-vague", nouveauX ? "x" : "z");
+        if ((nouveauX ? vx : vz) < 0) getConfig().set("inverser-vague", !getConfig().getBoolean("inverser-vague", true));
+        saveConfig();
+        s.sendMessage("§7WzPublic : zone de la fosse recalée.");
+    }
+
     @Override
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
         if (cmd.getName().equals("baton")) {
@@ -241,6 +269,11 @@ public final class PublicPlugin extends JavaPlugin implements TabExecutor, Liste
             return true;
         }
         String sous = a.length == 0 ? "aide" : a[0].toLowerCase(Locale.ROOT);
+        if (sous.equals("scene-preparer")) return true;
+        if (sous.equals("scene-deplacer")) {
+            sceneDeplacement(s, a);
+            return true;
+        }
         switch (sous) {
             case "distribuer" -> { actif = true; s.sendMessage("§aBâtons distribués au public de la fosse."); }
             case "ramasser" -> {

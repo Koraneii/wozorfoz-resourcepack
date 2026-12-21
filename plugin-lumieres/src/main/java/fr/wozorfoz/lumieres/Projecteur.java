@@ -37,7 +37,7 @@ final class Projecteur {
     final UUID tete;        // tête de lyre, ou le PAR lui-même
     final UUID socle;       // socle de la lyre (null pour un PAR)
     final float repos;      // inclinaison de repos du modèle, en degrés vers le haut (négatif = vers le bas)
-    final float lacetBase;  // lacet du faisceau quand la lyre est au repos
+    float lacetBase;        // lacet du faisceau quand la lyre est au repos (change si la scène tourne)
 
     // état
     UUID faisceau;

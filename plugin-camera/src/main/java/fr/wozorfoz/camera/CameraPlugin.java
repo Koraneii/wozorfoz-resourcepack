@@ -212,6 +212,23 @@ public final class CameraPlugin extends JavaPlugin implements TabExecutor, Liste
     @Override
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
         String sous = a.length == 0 ? "aide" : a[0].toLowerCase(Locale.ROOT);
+        if (sous.equals("scene-preparer")) return true;
+        if (sous.equals("scene-deplacer")) {
+            Transfo t = Transfo.lire(a, 1);
+            if (t == null) {
+                s.sendMessage("§cArguments de déplacement invalides.");
+                return true;
+            }
+            int n = 0;
+            for (var en : plans.entrySet()) {
+                if (!t.dans(en.getValue())) continue;
+                en.setValue(t.location(en.getValue()));
+                n++;
+            }
+            sauver();
+            s.sendMessage("§7WzCamera : " + n + " plan(s) recalé(s) (les plans hors de la scène ne bougent pas).");
+            return true;
+        }
         switch (sous) {
             case "plan" -> {               // /camera plan <nom> : enregistre ta position et ton regard
                 if (!(s instanceof Player p) || a.length < 2) { s.sendMessage("§c/camera plan <nom> §7(en jeu, là où doit être la caméra)"); return true; }

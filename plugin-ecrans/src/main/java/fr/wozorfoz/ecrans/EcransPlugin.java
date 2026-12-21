@@ -318,6 +318,56 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
     }
 
     @SuppressWarnings("deprecation")
+    // ---------------------------------------------------------------- déplacement de la scène (WzScene)
+
+    private final Set<String> ecransADeplacer = new HashSet<>();
+
+    /**
+     * Appelé par WzScene. Les cadres ne peuvent pas être téléportés : « scene-preparer » les retire,
+     * « scene-deplacer » recale l'écran (position et orientation) et les repose avec le même contenu.
+     */
+    private void sceneDeplacement(CommandSender s, String[] a) {
+        Transfo t = Transfo.lire(a, 1);
+        if (t == null) {
+            s.sendMessage("§cArguments de déplacement invalides.");
+            return;
+        }
+        if (a[0].equalsIgnoreCase("scene-preparer")) {
+            ecransADeplacer.clear();
+            for (Ecran e : ecrans.values()) {
+                if (!t.dansBloc(e.monde, e.x, e.y, e.z)) continue;
+                World w = Bukkit.getWorld(e.monde);
+                if (w == null) continue;
+                for (int k = 0; k < e.tuiles(); k++) retirerCadres(w, e.blocCadre(w, k), e.nom);
+                ecransADeplacer.add(e.nom);
+            }
+            s.sendMessage("§7WzEcrans : cadres retirés pour " + ecransADeplacer.size() + " écran(s).");
+            return;
+        }
+        int n = 0;
+        for (String nom : ecransADeplacer) {
+            Ecran e = ecrans.get(nom);
+            World w = e == null ? null : Bukkit.getWorld(e.monde);
+            if (w == null) continue;
+            int[] b = t.bloc(e.x, e.y, e.z);
+            Ecran ne = new Ecran(e.nom, e.monde, b[0], b[1], b[2], t.face(e.face), e.colonnes, e.lignes, e.premierId);
+            ne.toile = e.toile;
+            ne.visuel = e.visuel;
+            ne.image = e.image;
+            ne.compte = e.compte;
+            ne.boucle = e.boucle;
+            ne.lecture = e.lecture;
+            ne.memoire = e.memoire;
+            ne.memoireBoucle = e.memoireBoucle;
+            ecrans.put(nom, ne);
+            poser(ne, w);
+            n++;
+        }
+        ecransADeplacer.clear();
+        sauverEcrans();
+        s.sendMessage("§7WzEcrans : " + n + " écran(s) recalé(s) et reposé(s).");
+    }
+
     private int poser(Ecran e, World w) {
         int poses = 0;
         for (int t = 0; t < e.tuiles(); t++) {
@@ -362,6 +412,10 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
         if (a.length == 0) {
             aide(s);
+            return true;
+        }
+        if (a[0].equalsIgnoreCase("scene-preparer") || a[0].equalsIgnoreCase("scene-deplacer")) {
+            sceneDeplacement(s, a);
             return true;
         }
         switch (a[0].toLowerCase(Locale.ROOT)) {

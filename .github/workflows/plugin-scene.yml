@@ -1,0 +1,35 @@
+name: Compiler le plugin WzScene
+
+on:
+  push:
+    branches: [main]
+    paths: ["plugin-scene/**", ".github/workflows/plugin-scene.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  compiler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Compilation
+        working-directory: plugin-scene
+        run: chmod +x gradlew && ./gradlew build --no-daemon
+      - name: Publier le plugin
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: plugin-scene
+          name: Plugin WzScene (déplacement de la scène)
+          make_latest: "false"
+          prerelease: true
+          files: plugin-scene/build/libs/*.jar
+          body: |
+            Plugin Paper 1.21.9 : déplace la scène du concert d un seul coup (blocs via WorldEdit, entités, réglages des plugins). Nécessite WorldEdit.
+            Télécharger le .jar ci-dessous et le mettre dans le dossier plugins du serveur, puis redémarrer. Pour l'enlever : supprimer le .jar.
+            Mode d'emploi : plugin-scene/README.md
