@@ -1,0 +1,22 @@
+# WzPublic — bâtons lumineux du public
+# Zone de la fosse (reprise de la zone « fosse » de WzÉclairage). Réglable en jeu : /public zone pos1 | pos2
+zone:
+  monde: crea
+  x1: -816
+  y1: -60
+  z1: 1468
+  x2: -759
+  y2: -56
+  z2: 1543
+
+# Axe des vagues (largeur de la fosse vue de la scène) : x ou z, et sens.
+axe-vague: x
+inverser-vague: true
+
+# Bâton au-dessus de la tête : hauteur, taille, distance d'affichage (1.0 = 64 blocs).
+hauteur: 0.35
+taille: 0.8
+portee-affichage: 2.0
+
+# Pourcentage de bâtons éteints à chaque instant en mode scintille.
+scintille-pourcent: 35

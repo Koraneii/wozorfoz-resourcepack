@@ -1,0 +1,19 @@
+name: WzPublic
+version: '${version}'
+main: fr.wozorfoz.publik.PublicPlugin
+api-version: '1.21'
+description: Bâtons lumineux du public, synchronisés avec le spectacle
+commands:
+  public:
+    description: Pilote les bâtons lumineux du public
+    usage: /public aide
+    permission: wzpublic.admin
+  baton:
+    description: Active ou retire ton bâton lumineux
+    usage: /baton
+    permission: wzpublic.joueur
+permissions:
+  wzpublic.admin:
+    default: op
+  wzpublic.joueur:
+    default: true

@@ -665,6 +665,28 @@ def m_jupe_4():
     _jupe(4)
 
 
+def m_baton_lumineux():
+    """Bâton lumineux du public (porté au-dessus de la tête par WzPublic, teinté et allumé par le plugin)."""
+    box([-1.2, 0, -1.2], [1.2, 3, 1.2], "noir")                               # poignée
+    box([-1, 3, -1], [1, 12, 1], "neon")                                       # tube lumineux
+
+
+def m_pied_micro():
+    """Pied de micro de scène : embase ronde, perche, micro incliné vers l'orateur."""
+    box([-4, 0, -4], [4, 0.8, 4], "noir")
+    box([-0.5, 0.8, -0.5], [0.5, 22, 0.5], "metal")
+    box([-0.4, 21.5, -0.4], [0.4, 22.3, 6], "metal", rot=(22.5, "x", (0, 22, 0)))
+    box([-1, 22, 5.5], [1, 23.6, 9], "grille", rot=(22.5, "x", (0, 22, 0)))
+
+
+def m_pupitre():
+    """Pupitre d'orateur noir, plateau incliné vers l'orateur, liseré doré."""
+    box([-7, 0, -5], [7, 1, 5], "noir")
+    box([-5, 1, -3.5], [5, 17, 3.5], "noir")
+    box([-5.2, 9, 3.4], [5.2, 10, 3.7], "or")
+    box([-7, 17, -5], [7, 18, 5], "noir", rot=(-22.5, "x", (0, 17, 0)))
+
+
 def m_dj_booth_facade():
     """Façade LED du DJ booth (teintée et allumée par WzLumieres)."""
     box([-54, 2, 14], [54, 16, 14.4], "panneau_led", faces=("south",))
@@ -703,6 +725,8 @@ CATALOGUE = {
                      "au coin avant gauche de la scène (vu du public), même pose que les autres jupes"),
     "jupe_angle_d": (m_jupe_angle_d, "Jupe de scène, angle droit", False,
                      "au coin avant droit de la scène (vu du public), même pose que les autres jupes"),
+    "pied_micro": (m_pied_micro, "Pied de micro de scène", False, "au sol, l'orateur se place derrière, face au public"),
+    "pupitre": (m_pupitre, "Pupitre d'orateur", False, "au sol, l'orateur se place derrière, face au public"),
     "dj_booth": (m_dj_booth, "DJ booth (7 blocs, façade LED)", False, "au centre de l'estrade, face au public : il s'étend sur 3 blocs de chaque côté"),
 }
 NEONS = {   # nom : (lettre, hauteur en blocs, libellé)
@@ -711,7 +735,7 @@ NEONS = {   # nom : (lettre, hauteur en blocs, libellé)
     "neon_grand_i": ("i", 6, "Néon I géant (IX)"), "neon_grand_x": ("x", 6, "Néon X géant (IX)"),
 }
 # modèles annexes (posés automatiquement avec leur objet)
-ANNEXES = {"lyre_tete": m_lyre_tete, "dj_booth_facade": m_dj_booth_facade, "optique_wash": m_wash_optique, "optique_decoupe": m_decoupe_optique,
+ANNEXES = {"baton_lumineux": m_baton_lumineux, "lyre_tete": m_lyre_tete, "dj_booth_facade": m_dj_booth_facade, "optique_wash": m_wash_optique, "optique_decoupe": m_decoupe_optique,
            "optique_blinder": m_blinder_optique, "optique_poursuite": m_poursuite_optique}
 OPTIQUES = {"wash": "optique_wash", "decoupe": "optique_decoupe", "blinder": "optique_blinder",
             "poursuite": "optique_poursuite"}
