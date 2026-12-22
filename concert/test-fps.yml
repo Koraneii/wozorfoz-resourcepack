@@ -1,0 +1,363 @@
+# Banc d'essai FPS : /seq play test-fps
+morceau: "test-fps"
+duree: "2:14.00"
+actions:
+  - t: "0:00.00"
+    commandes:
+      - "laser eteindre tout"
+      - "lumiere stop tout"
+      - "lumiere eteindre tout"
+      - "public eteindre"
+      - "eclairage niveau tout 0 0"
+      - "ecran noir centre"
+      - "ecran noir cote_g"
+      - "ecran noir cote_d"
+      - "minecraft:title @a actionbar {\"text\": \"Test 0/10 : Scène vide — prépare-toi\", \"color\": \"yellow\"}"
+  - t: "0:02.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 0/10 : Scène vide\", \"color\": \"yellow\"}"
+  - t: "0:04.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 0/10 : Scène vide\", \"color\": \"yellow\"}"
+  - t: "0:06.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 0/10 : Scène vide\", \"color\": \"yellow\"}"
+  - t: "0:08.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 0/10 : Scène vide\", \"color\": \"yellow\"}"
+  - t: "0:10.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 0/10 : Scène vide\", \"color\": \"yellow\"}"
+  - t: "0:12.00"
+    commandes:
+      - "laser eteindre tout"
+      - "lumiere stop tout"
+      - "lumiere eteindre tout"
+      - "public eteindre"
+      - "eclairage niveau tout 0 0"
+      - "ecran noir centre"
+      - "ecran noir cote_g"
+      - "ecran noir cote_d"
+      - "minecraft:title @a actionbar {\"text\": \"Test 1/10 : Écrans — prépare-toi\", \"color\": \"yellow\"}"
+  - t: "0:14.00"
+    commandes:
+      - "ecran afficher centre demon-lourd-c boucle"
+      - "ecran afficher cote_g demon-lourd-s boucle"
+      - "ecran afficher cote_d demon-lourd-s boucle"
+      - "minecraft:title @a actionbar {\"text\": \"Test 1/10 : Écrans\", \"color\": \"yellow\"}"
+  - t: "0:16.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 1/10 : Écrans\", \"color\": \"yellow\"}"
+  - t: "0:18.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 1/10 : Écrans\", \"color\": \"yellow\"}"
+  - t: "0:20.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 1/10 : Écrans\", \"color\": \"yellow\"}"
+  - t: "0:22.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 1/10 : Écrans\", \"color\": \"yellow\"}"
+  - t: "0:24.00"
+    commandes:
+      - "laser eteindre tout"
+      - "lumiere stop tout"
+      - "lumiere eteindre tout"
+      - "public eteindre"
+      - "eclairage niveau tout 0 0"
+      - "ecran noir centre"
+      - "ecran noir cote_g"
+      - "ecran noir cote_d"
+      - "minecraft:title @a actionbar {\"text\": \"Test 2/10 : Lasers — prépare-toi\", \"color\": \"yellow\"}"
+  - t: "0:26.00"
+    commandes:
+      - "laser allumer lasers vert"
+      - "laser vague lasers 80 8 38 28"
+      - "minecraft:title @a actionbar {\"text\": \"Test 2/10 : Lasers\", \"color\": \"yellow\"}"
+  - t: "0:28.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 2/10 : Lasers\", \"color\": \"yellow\"}"
+  - t: "0:30.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 2/10 : Lasers\", \"color\": \"yellow\"}"
+  - t: "0:32.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 2/10 : Lasers\", \"color\": \"yellow\"}"
+  - t: "0:34.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 2/10 : Lasers\", \"color\": \"yellow\"}"
+  - t: "0:36.00"
+    commandes:
+      - "laser eteindre tout"
+      - "lumiere stop tout"
+      - "lumiere eteindre tout"
+      - "public eteindre"
+      - "eclairage niveau tout 0 0"
+      - "ecran noir centre"
+      - "ecran noir cote_g"
+      - "ecran noir cote_d"
+      - "minecraft:title @a actionbar {\"text\": \"Test 3/10 : Lyres suspendues — prépare-toi\", \"color\": \"yellow\"}"
+  - t: "0:38.00"
+    commandes:
+      - "lumiere viser lyresbis 0 -10 0"
+      - "lumiere allumer lyres vert"
+      - "lumiere allumer lyresbis vert"
+      - "lumiere balayage lyres -35 35 19 1 -40 miroir"
+      - "minecraft:title @a actionbar {\"text\": \"Test 3/10 : Lyres suspendues\", \"color\": \"yellow\"}"
+  - t: "0:40.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 3/10 : Lyres suspendues\", \"color\": \"yellow\"}"
+  - t: "0:42.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 3/10 : Lyres suspendues\", \"color\": \"yellow\"}"
+  - t: "0:44.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 3/10 : Lyres suspendues\", \"color\": \"yellow\"}"
+  - t: "0:46.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 3/10 : Lyres suspendues\", \"color\": \"yellow\"}"
+  - t: "0:48.00"
+    commandes:
+      - "laser eteindre tout"
+      - "lumiere stop tout"
+      - "lumiere eteindre tout"
+      - "public eteindre"
+      - "eclairage niveau tout 0 0"
+      - "ecran noir centre"
+      - "ecran noir cote_g"
+      - "ecran noir cote_d"
+      - "minecraft:title @a actionbar {\"text\": \"Test 4/10 : Lyres de face — prépare-toi\", \"color\": \"yellow\"}"
+  - t: "0:50.00"
+    commandes:
+      - "lumiere allumer lyres_av vert"
+      - "lumiere eventail lyres_av 60 30 4"
+      - "minecraft:title @a actionbar {\"text\": \"Test 4/10 : Lyres de face\", \"color\": \"yellow\"}"
+  - t: "0:52.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 4/10 : Lyres de face\", \"color\": \"yellow\"}"
+  - t: "0:54.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 4/10 : Lyres de face\", \"color\": \"yellow\"}"
+  - t: "0:56.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 4/10 : Lyres de face\", \"color\": \"yellow\"}"
+  - t: "0:58.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 4/10 : Lyres de face\", \"color\": \"yellow\"}"
+  - t: "1:00.00"
+    commandes:
+      - "laser eteindre tout"
+      - "lumiere stop tout"
+      - "lumiere eteindre tout"
+      - "public eteindre"
+      - "eclairage niveau tout 0 0"
+      - "ecran noir centre"
+      - "ecran noir cote_g"
+      - "ecran noir cote_d"
+      - "minecraft:title @a actionbar {\"text\": \"Test 5/10 : PAR et LED — prépare-toi\", \"color\": \"yellow\"}"
+  - t: "1:02.00"
+    commandes:
+      - "lumiere allumer pars vert"
+      - "lumiere allumer leds vert"
+      - "lumiere allumer led_dj_bas vert"
+      - "lumiere allumer led_dj_haut vert"
+      - "lumiere allumer booth vert"
+      - "lumiere allumer wozorfoz vert"
+      - "minecraft:title @a actionbar {\"text\": \"Test 5/10 : PAR et LED\", \"color\": \"yellow\"}"
+  - t: "1:04.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 5/10 : PAR et LED\", \"color\": \"yellow\"}"
+  - t: "1:06.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 5/10 : PAR et LED\", \"color\": \"yellow\"}"
+  - t: "1:08.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 5/10 : PAR et LED\", \"color\": \"yellow\"}"
+  - t: "1:10.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 5/10 : PAR et LED\", \"color\": \"yellow\"}"
+  - t: "1:12.00"
+    commandes:
+      - "laser eteindre tout"
+      - "lumiere stop tout"
+      - "lumiere eteindre tout"
+      - "public eteindre"
+      - "eclairage niveau tout 0 0"
+      - "ecran noir centre"
+      - "ecran noir cote_g"
+      - "ecran noir cote_d"
+      - "minecraft:title @a actionbar {\"text\": \"Test 6/10 : Fumée — prépare-toi\", \"color\": \"yellow\"}"
+  - t: "1:14.00"
+    commandes:
+      - "pyro fumee fumees 180 vert"
+      - "minecraft:title @a actionbar {\"text\": \"Test 6/10 : Fumée\", \"color\": \"yellow\"}"
+  - t: "1:16.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 6/10 : Fumée\", \"color\": \"yellow\"}"
+  - t: "1:18.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 6/10 : Fumée\", \"color\": \"yellow\"}"
+  - t: "1:20.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 6/10 : Fumée\", \"color\": \"yellow\"}"
+  - t: "1:22.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 6/10 : Fumée\", \"color\": \"yellow\"}"
+  - t: "1:24.00"
+    commandes:
+      - "laser eteindre tout"
+      - "lumiere stop tout"
+      - "lumiere eteindre tout"
+      - "public eteindre"
+      - "eclairage niveau tout 0 0"
+      - "ecran noir centre"
+      - "ecran noir cote_g"
+      - "ecran noir cote_d"
+      - "minecraft:title @a actionbar {\"text\": \"Test 7/10 : Flammes et CO2 — prépare-toi\", \"color\": \"yellow\"}"
+  - t: "1:26.00"
+    commandes:
+      - "pyro flamme flammes 60 7"
+      - "pyro co2 co2 60 8"
+      - "minecraft:title @a actionbar {\"text\": \"Test 7/10 : Flammes et CO2\", \"color\": \"yellow\"}"
+  - t: "1:28.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 7/10 : Flammes et CO2\", \"color\": \"yellow\"}"
+  - t: "1:30.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 7/10 : Flammes et CO2\", \"color\": \"yellow\"}"
+  - t: "1:31.00"
+    commandes:
+      - "pyro flamme flammes 60 7"
+      - "pyro co2 co2 60 8"
+  - t: "1:32.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 7/10 : Flammes et CO2\", \"color\": \"yellow\"}"
+  - t: "1:34.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 7/10 : Flammes et CO2\", \"color\": \"yellow\"}"
+  - t: "1:36.00"
+    commandes:
+      - "laser eteindre tout"
+      - "lumiere stop tout"
+      - "lumiere eteindre tout"
+      - "public eteindre"
+      - "eclairage niveau tout 0 0"
+      - "ecran noir centre"
+      - "ecran noir cote_g"
+      - "ecran noir cote_d"
+      - "minecraft:title @a actionbar {\"text\": \"Test 8/10 : Flashs d'éclairage — prépare-toi\", \"color\": \"yellow\"}"
+  - t: "1:38.00"
+    commandes:
+      - "eclairage flash blinders 4 15 12"
+      - "minecraft:title @a actionbar {\"text\": \"Test 8/10 : Flashs d'éclairage\", \"color\": \"yellow\"}"
+  - t: "1:40.00"
+    commandes:
+      - "eclairage flash blinders 4 15 12"
+      - "minecraft:title @a actionbar {\"text\": \"Test 8/10 : Flashs d'éclairage\", \"color\": \"yellow\"}"
+  - t: "1:42.00"
+    commandes:
+      - "eclairage flash blinders 4 15 12"
+      - "minecraft:title @a actionbar {\"text\": \"Test 8/10 : Flashs d'éclairage\", \"color\": \"yellow\"}"
+  - t: "1:44.00"
+    commandes:
+      - "eclairage flash blinders 4 15 12"
+      - "minecraft:title @a actionbar {\"text\": \"Test 8/10 : Flashs d'éclairage\", \"color\": \"yellow\"}"
+  - t: "1:46.00"
+    commandes:
+      - "eclairage flash blinders 4 15 12"
+      - "minecraft:title @a actionbar {\"text\": \"Test 8/10 : Flashs d'éclairage\", \"color\": \"yellow\"}"
+  - t: "1:48.00"
+    commandes:
+      - "laser eteindre tout"
+      - "lumiere stop tout"
+      - "lumiere eteindre tout"
+      - "public eteindre"
+      - "eclairage niveau tout 0 0"
+      - "ecran noir centre"
+      - "ecran noir cote_g"
+      - "ecran noir cote_d"
+      - "minecraft:title @a actionbar {\"text\": \"Test 9/10 : Bâtons du public — prépare-toi\", \"color\": \"yellow\"}"
+  - t: "1:50.00"
+    commandes:
+      - "public distribuer"
+      - "public vague vert rose 19"
+      - "minecraft:title @a actionbar {\"text\": \"Test 9/10 : Bâtons du public\", \"color\": \"yellow\"}"
+  - t: "1:52.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 9/10 : Bâtons du public\", \"color\": \"yellow\"}"
+  - t: "1:54.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 9/10 : Bâtons du public\", \"color\": \"yellow\"}"
+  - t: "1:56.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 9/10 : Bâtons du public\", \"color\": \"yellow\"}"
+  - t: "1:58.00"
+    commandes:
+      - "minecraft:title @a actionbar {\"text\": \"Test 9/10 : Bâtons du public\", \"color\": \"yellow\"}"
+  - t: "2:00.00"
+    commandes:
+      - "laser eteindre tout"
+      - "lumiere stop tout"
+      - "lumiere eteindre tout"
+      - "public eteindre"
+      - "eclairage niveau tout 0 0"
+      - "ecran noir centre"
+      - "ecran noir cote_g"
+      - "ecran noir cote_d"
+      - "minecraft:title @a actionbar {\"text\": \"Test 10/10 : TOUT ENSEMBLE — prépare-toi\", \"color\": \"yellow\"}"
+  - t: "2:02.00"
+    commandes:
+      - "ecran afficher centre demon-lourd-c boucle"
+      - "ecran afficher cote_g demon-lourd-s boucle"
+      - "ecran afficher cote_d demon-lourd-s boucle"
+      - "laser allumer lasers vert"
+      - "laser vague lasers 80 8 38 28"
+      - "lumiere viser lyresbis 0 -10 0"
+      - "lumiere allumer lyres vert"
+      - "lumiere allumer lyresbis vert"
+      - "lumiere balayage lyres -35 35 19 1 -40 miroir"
+      - "lumiere allumer lyres_av vert"
+      - "lumiere eventail lyres_av 60 30 4"
+      - "lumiere allumer pars vert"
+      - "lumiere allumer leds vert"
+      - "lumiere allumer led_dj_bas vert"
+      - "lumiere allumer led_dj_haut vert"
+      - "lumiere allumer booth vert"
+      - "lumiere allumer wozorfoz vert"
+      - "pyro fumee fumees 180 vert"
+      - "pyro flamme flammes 60 7"
+      - "pyro co2 co2 60 8"
+      - "public distribuer"
+      - "public vague vert rose 19"
+      - "eclairage flash blinders 4 15 12"
+      - "minecraft:title @a actionbar {\"text\": \"Test 10/10 : TOUT ENSEMBLE\", \"color\": \"yellow\"}"
+  - t: "2:04.00"
+    commandes:
+      - "eclairage flash blinders 4 15 12"
+      - "minecraft:title @a actionbar {\"text\": \"Test 10/10 : TOUT ENSEMBLE\", \"color\": \"yellow\"}"
+  - t: "2:06.00"
+    commandes:
+      - "eclairage flash blinders 4 15 12"
+      - "minecraft:title @a actionbar {\"text\": \"Test 10/10 : TOUT ENSEMBLE\", \"color\": \"yellow\"}"
+  - t: "2:07.00"
+    commandes:
+      - "pyro flamme flammes 60 7"
+      - "pyro co2 co2 60 8"
+  - t: "2:08.00"
+    commandes:
+      - "eclairage flash blinders 4 15 12"
+      - "minecraft:title @a actionbar {\"text\": \"Test 10/10 : TOUT ENSEMBLE\", \"color\": \"yellow\"}"
+  - t: "2:10.00"
+    commandes:
+      - "eclairage flash blinders 4 15 12"
+      - "minecraft:title @a actionbar {\"text\": \"Test 10/10 : TOUT ENSEMBLE\", \"color\": \"yellow\"}"
+  - t: "2:12.00"
+    commandes:
+      - "laser eteindre tout"
+      - "lumiere stop tout"
+      - "lumiere eteindre tout"
+      - "public eteindre"
+      - "eclairage niveau tout 0 0"
+      - "ecran noir centre"
+      - "ecran noir cote_g"
+      - "ecran noir cote_d"
+      - "minecraft:title @a actionbar {\"text\": \"Test terminé\", \"color\": \"green\"}"
