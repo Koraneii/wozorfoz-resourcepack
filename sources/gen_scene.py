@@ -747,6 +747,15 @@ NEONS = {   # nom : (lettre, hauteur en blocs, libellé)
     "neon_z": ("z", 2.5, "Néon Z"), "neon_r": ("r", 2.5, "Néon R"), "neon_f": ("f", 2.5, "Néon F"),
     "neon_grand_i": ("i", 6, "Néon I géant (IX)"), "neon_grand_x": ("x", 6, "Néon X géant (IX)"),
 }
+# boîtes données par /function wz_scene:objets : clé, titre, couleur, débuts des noms (la première qui convient l'emporte)
+RANGEMENT = [
+    ("lumieres", "Lyres, PAR, LED, lasers", "light_blue", ("lyre", "par_", "barre_led", "laser")),
+    ("eclairage", "Éclairage", "yellow", ("wash", "decoupe", "blinder", "poursuite")),
+    ("pyro", "Pyro et fumée", "orange", ("machine_fumee", "lance_flammes", "canon_co2")),
+    ("son", "Son et DJ", "gray", ("line_array", "caisson", "retour", "regie_dj", "dj_booth", "pied_micro", "pupitre")),
+    ("structure", "Poutres, jupes, caisses", "white", ("poutre", "jupe", "flight_case")),
+    ("neons", "Néons", "magenta", ("neon",)),
+]
 # modèles annexes (posés automatiquement avec leur objet)
 ANNEXES = {"baton_lumineux": m_baton_lumineux, "lyre_tete": m_lyre_tete, "dj_booth_facade": m_dj_booth_facade, "optique_wash": m_wash_optique, "optique_decoupe": m_decoupe_optique,
            "optique_blinder": m_blinder_optique, "optique_poursuite": m_poursuite_optique}
@@ -897,16 +906,38 @@ def datapack(objets):
                   "# débloque les déclencheurs de pose restés accordés (mise à jour, erreur…)\n"
                   + "".join(f"advancement revoke @a only {DP}:pose_{n}\n"
                             f"advancement revoke @a only {DP}:utilise_{n}\n" for n in objets))
-    dons = []
-    for nom, (lib, conseil, parties) in objets.items():
-        dons.append(f'give @s barrier[item_model="{NS}:{nom}",item_name={{text:"{lib}",color:"gold"}}] 4')
-    conseils = [{"text": "Matériel de scène : ", "color": "gold", "bold": True},
-                {"text": "pose la barrière en regardant dans la direction où l'objet doit faire face au public… "
-                         "c'est-à-dire en te tenant face à l'endroit d'où on le regardera.\n", "bold": False}]
-    for nom, (lib, conseil, parties) in objets.items():
-        conseils.append({"text": lib + " : ", "bold": True})
-        conseils.append({"text": conseil + ".\n", "bold": False})
-    fn["objets"] = "\n".join(dons) + "\ntellraw @s " + json.dumps(conseils, ensure_ascii=False) + "\n"
+    # une boîte de Shulker par catégorie : tout donner d'un coup dépassait la taille de l'inventaire
+    def objet(nom, n=4):
+        return (f'{{id:"minecraft:barrier",count:{n},components:{{"minecraft:item_model":"{NS}:{nom}",'
+                f'"minecraft:item_name":{{text:{json.dumps(objets[nom][0], ensure_ascii=False)},color:"gold"}}}}}}')
+
+    reste = list(objets)
+    boites = []
+    for cle, titre, couleur, debuts in RANGEMENT:
+        noms = [n for n in reste if n.startswith(debuts)]
+        reste = [n for n in reste if n not in noms]
+        boites.append((cle, titre, couleur, noms))
+    assert not reste, f"objets sans boîte : {reste}"
+    for cle, titre, couleur, noms in boites:
+        assert 0 < len(noms) <= 27, (cle, len(noms))
+        contenu = ",".join(f"{{slot:{k},item:{objet(n)}}}" for k, n in enumerate(noms))
+        don = (f'give @s {couleur}_shulker_box[item_name={{text:"Matériel : {titre}",color:"gold"}},container=[{contenu}]] 1\n')
+        lignes = [{"text": f"{titre} : ", "color": "gold", "bold": True},
+                  {"text": "pose la barrière face à l'endroit d'où on regardera l'objet.\n", "color": "gray", "bold": False}]
+        for n in noms:
+            lignes += [{"text": objets[n][0] + " : ", "color": "yellow", "bold": False},
+                       {"text": objets[n][1] + ".\n", "color": "white", "bold": False}]
+        fn[f"boite_{cle}"] = don + "tellraw @s " + json.dumps(lignes, ensure_ascii=False) + "\n"
+        fn[f"_boite_{cle}"] = don
+    for n in objets:      # un seul objet : /function wz_scene:donner/<nom>
+        fn[f"donner/{n}"] = (f'give @s barrier[item_model="{NS}:{n}",item_name={{text:{json.dumps(objets[n][0], ensure_ascii=False)},color:"gold"}}] 4\n')
+    fn["objets"] = "".join(f"function {DP}:_boite_{b[0]}\n" for b in boites) + "tellraw @s " + json.dumps([
+        {"text": "Matériel de scène : ", "color": "gold", "bold": True},
+        {"text": f"{len(boites)} boîtes, une par catégorie. Pose-les pour les ouvrir.\n", "color": "white", "bold": False},
+        {"text": "Une seule boîte, avec les conseils de pose : ", "color": "gray", "bold": False},
+        {"text": f"/function {DP}:boite_" + "|".join(b[0] for b in boites) + "\n", "color": "yellow", "bold": False},
+        {"text": "Un seul objet : ", "color": "gray", "bold": False},
+        {"text": f"/function {DP}:donner/laser", "color": "yellow", "bold": False}], ensure_ascii=False) + "\n"
     fn["tourner"] = ("# Tourne d'un quart de tour l'objet le plus proche (3 blocs), avec ses parties\n"
                      "execute as @e[type=item_display,tag=wz_sc_obj,tag=!wz_sc_partie,distance=..3,sort=nearest,limit=1] at @s "
                      "run function wz_scene:tourner_ici\n")
@@ -928,7 +959,7 @@ def datapack(objets):
                       "unless block ~ ~1 ~ barrier run function wz_scene:retirer_ici\n"
                       'tellraw @s {"text":"Matériel orphelin retiré.","color":"gold"}\n')
     fn["aide"] = ('tellraw @s [{"text":"Matériel de scène\\n","color":"gold","bold":true},'
-                  '{"text":"/function wz_scene:objets — donne le matériel et explique la pose\\n'
+                  '{"text":"/function wz_scene:objets — donne le matériel, rangé en boîtes\\n/function wz_scene:donner/<objet> — un seul objet\\n'
                   '/function wz_scene:tourner | retirer | nettoyer","color":"yellow","bold":false}]\n')
 
     for k, v in fn.items():

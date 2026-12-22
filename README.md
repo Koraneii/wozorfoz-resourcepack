@@ -41,7 +41,7 @@ Resource pack serveur (Minecraft Java 1.21.9) : objets cérémoniels et uniforme
 
 | Matériel de scène du concert : line array (2 × 13 blocs), caisson de basses, retour, lyre asservie (posée ou suspendue, tête séparée pour l'animation), PAR LED (posé ou suspendu), barre LED, machine à fumée, lance-flammes, canon à CO2, flight case, régie DJ, poutre alu (tronçons de 1, 4 et 8 blocs, pied vertical, cube d'angle), projecteurs d'éclairage (wash, découpe, blinder, posés ou suspendus, et poursuite ; optique séparée, allumée par WzEclairage) | 3D (`wozorfoz:item/scene/…`), posés par le datapack `wz_scene` (généré par `sources/gen_scene.py`) | Affichage + bloc barrière |
 
-Le matériel de scène se donne avec `/function wz_scene:objets` (aide : `/function wz_scene:aide`).
+Le matériel de scène se donne avec `/function wz_scene:objets` : une boîte de Shulker par catégorie. Une seule boîte : `/function wz_scene:boite_lumieres` (ou `eclairage`, `pyro`, `son`, `structure`, `neons`). Un seul objet : `/function wz_scene:donner/<objet>`. Aide : `/function wz_scene:aide`.
 
 Les objets se donnent avec le datapack `wz_drapeau` :
 `/function wz_drapeau:objets_consulaires` et `/function wz_drapeau:objets_uniforme`.
