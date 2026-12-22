@@ -11,6 +11,7 @@ duree: "4:21.58"
 actions:
   - t: "0:00.00"
     commandes:
+      - "laser eteindre tout"
       - "lumiere stop tout"
       - "lumiere eteindre pars"
       - "lumiere eteindre leds"
@@ -485,6 +486,8 @@ actions:
       - "lumiere viser lyresbis 0 -10 6"
       - "lumiere arcenciel led_dj_haut 5 1"
       - "pyro fumee fumees 304 vert"
+      - "laser allumer lasers vert"
+      - "laser eventail lasers 80 24 6"
   - t: "2:07.45"
     commandes:
       - "eclairage flash blinders 4 15 12"
@@ -506,6 +509,7 @@ actions:
       - "public couleur vert"
       - "public flash 3"
       - "pyro flamme flammes 10 6"
+      - "laser vague lasers 80 8 38 28"
   - t: "2:10.30"
     commandes:
       - "lumiere flash leds 4"
@@ -531,6 +535,8 @@ actions:
       - "public couleur vert"
       - "public flash 3"
       - "pyro flamme flammes 10 6"
+      - "laser tunnel lasers 26 57 34"
+      - "laser couleur lasers rose"
       - "ecran afficher centre demon-lourd-c boucle"
       - "ecran afficher cote_g demon-lourd-s boucle"
       - "ecran afficher cote_d demon-lourd-s boucle"
@@ -560,6 +566,9 @@ actions:
       - "public couleur vert"
       - "public flash 3"
       - "pyro flamme flammes 10 6"
+      - "laser ciseaux lasers 80 38 26"
+      - "laser couleur lasers vert"
+      - "laser chenillard lasers 2.381 3"
       - "lumiere chenillard lyres_av 4.762 3 bords"
   - t: "2:17.90"
     commandes:
@@ -577,6 +586,8 @@ actions:
     commandes:
       - "lumiere flash leds 4"
       - "lumiere flash lyresbis 4"
+  - t: "2:20.75"
+    commande: "laser eteindre lasers"
   - t: "2:21.25"
     commandes:
       - "lumiere stop lyres"
@@ -1001,12 +1012,16 @@ actions:
       - "lumiere chenillard lyres_av 4.762 3 rebond"
       - "lumiere eventail lyresbis 20 -40 10"
       - "public alterner rose blanc 19"
+      - "laser allumer lasers rose"
+      - "laser vague lasers 80 8 38 28"
   - t: "4:04.10"
     commande: "lumiere flash pars 3"
   - t: "4:06.00"
     commandes:
       - "eclairage flash blinders 3 15 7"
       - "pyro flamme flammes 12 5"
+      - "laser couleur lasers blanc"
+      - "laser ciseaux lasers 80 19 26"
       - "lumiere stop lyres"
       - "lumiere balayage lyres -45 45 10 0 -20 miroir"
       - "pyro co2 co2 25 8"
@@ -1037,6 +1052,9 @@ actions:
       - "ecran afficher centre demon-fin-c boucle"
       - "ecran afficher cote_g demon-fin-s boucle"
       - "ecran afficher cote_d demon-fin-s boucle"
+      - "laser stop lasers"
+      - "laser eventail lasers 80 40 12"
+      - "laser couleur lasers rose"
       - "pyro flamme flammes 30 7"
       - "pyro co2 co2 30 8"
       - "lumiere flash tout 5"
@@ -1050,6 +1068,8 @@ actions:
       - "eclairage niveau decoupes 6 60"
       - "eclairage niveau fosse 3 60"
       - "pyro fumee fumees 160 rose"
+  - t: "4:11.70"
+    commande: "laser eteindre lasers"
   - t: "4:16.00"
     commandes:
       - "lumiere eteindre lyres"

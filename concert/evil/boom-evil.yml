@@ -11,6 +11,7 @@ duree: "3:36.27"
 actions:
   - t: "0:00.00"
     commandes:
+      - "laser eteindre tout"
       - "lumiere eteindre tout"
       - "eclairage noir 0"
       - "ecran noir centre"
@@ -715,6 +716,8 @@ actions:
   - t: "3:07.70"
     commandes:
       - "lumiere flash pars 3"
+      - "laser allumer lasers rouge"
+      - "laser vague lasers 80 8 44 28"
       - "public arcenciel 4"
       - "lumiere arcenciel lyres_av 5.4545 1"
       - "lumiere chenillard lyres 5.4545 3 arriere"
@@ -739,6 +742,8 @@ actions:
       - "ecran afficher cote_d evil-final-s boucle"
       - "eclairage flash blinders 3 15 8"
       - "pyro flamme flammes 12 5"
+      - "laser couleur lasers blanc"
+      - "laser ciseaux lasers 80 22 26"
       - "lumiere stop lyres"
       - "lumiere balayage lyres -45 45 11 0 -25 miroir"
       - "lumiere stop lyres_av"
@@ -764,6 +769,7 @@ actions:
       - "ecran afficher centre evil-fin-c boucle"
       - "ecran afficher cote_g evil-fin-s boucle"
       - "ecran afficher cote_d evil-fin-s boucle"
+      - "laser eteindre lasers"
       - "lumiere stop lyres_av"
       - "lumiere couleur lyres_av rouge"
       - "lumiere viser lyres_av 0 88 80"

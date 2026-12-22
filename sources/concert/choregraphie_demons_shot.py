@@ -65,7 +65,7 @@ def refrain(m0,n,c1,c2,vis="demon-refrain",flammes=4):
         if k%8==7: at(t,"lumiere strobe pars 4"); at(B(m0+k+1)-.05,"lumiere stop pars")
 
 # ---- entrée : aucune remise à noir, pour s'enchaîner à la suite du morceau précédent
-at(0,"lumiere stop tout","lumiere eteindre pars","lumiere eteindre leds","lumiere eteindre led_dj_haut","lumiere viser lyres 0 -85 38",f"lumiere viser {AV} 0 85 38",
+at(0,"laser eteindre tout","lumiere stop tout","lumiere eteindre pars","lumiere eteindre leds","lumiere eteindre led_dj_haut","lumiere viser lyres 0 -85 38",f"lumiere viser {AV} 0 85 38",
    "public distribuer","eclairage niveau washs 0 20","eclairage niveau fosse 2 30","eclairage niveau decoupes 5 30")
 ecr(0,"demon-intro","unefois"); fumee(0,"rose",10)
 at(B(0),"lumiere allumer lyres rose","lumiere allumer booth rose","lumiere couleur wozorfoz rose","lumiere remplir wozorfoz 9","public scintille rose")
@@ -86,14 +86,20 @@ L=lambda m,b=0: B(64+m,3+b)
 t=L(0); allumer(t,"vert",*SUSP,AV,"leds","led_dj_bas","booth","wozorfoz"); ecr(t,"demon-lourd")
 at(t,"pyro flamme flammes 25 7","pyro co2 co2 25 8","lumiere flash tout 5","eclairage flash blinders 5 15 14","eclairage niveau fosse 5 0","public couleur vert",
    "lumiere viser lyres 0 -80 0",f"lumiere eventail {AV} 60 30 4","lumiere viser lyresbis 0 -10 6","lumiere arcenciel led_dj_haut 5 1"); fumee(t,"vert",8*4*P)
+at(t,"laser allumer lasers vert","laser eventail lasers 80 24 6")
 for k in range(1,8):
     t=L(k); a=k%2==0
     at(t,"eclairage flash blinders 4 15 12",f"lumiere couleur {AV} {'vert' if a else 'rose'}",f"lumiere eventail {AV} {60 if a else 15} {30 if a else 75} 5",
        f"lumiere eventail lyres {0 if a else 45} {-80 if a else -30} 5",f"public couleur {'vert' if a else 'rose'}","public flash 3")
     at(L(k,2),"lumiere flash leds 4","lumiere flash lyresbis 4")
     if k in(2,4,6): at(t,"pyro flamme flammes 10 6")
+    # lasers : une figure toutes les 2 mesures, toujours au-dessus du DJ (24° et plus)
+    if k==2: at(t,"laser vague lasers 80 8 38 28")
+    if k==4: at(t,"laser tunnel lasers 26 57 34","laser couleur lasers rose")
+    if k==6: at(t,"laser ciseaux lasers 80 38 26","laser couleur lasers vert","laser chenillard lasers 2.381 3")
     if k==4: ecr(t,"demon-lourd"); at(t,f"lumiere chenillard lyres {T2} 3 arriere")
     if k==6: at(t,f"lumiere chenillard {AV} {T2} 3 bords")
+at(L(8),"laser eteindre lasers")
 couplet(73,80,"rose","violet"); allumer(B(73),"rose","wozorfoz")
 pre(80,86); montee(86)
 refrain(89,16,"magenta","cyan")
@@ -110,9 +116,11 @@ silence(113)
 refrain(114,16,"rose","blanc","demon-final",2)
 at(B(122),"public arcenciel 5",f"lumiere arcenciel {AV} {T2} 1",f"lumiere chenillard lyres {T2} 3 arriere","lumiere strobe wozorfoz 4")
 at(B(124),"lumiere stop wozorfoz","lumiere allumer wozorfoz rose")
-at(B(128),"lumiere stop lyres","lumiere balayage lyres -45 45 10 0 -20 miroir","pyro co2 co2 25 8",f"lumiere stop {AV}",f"lumiere allumer {AV} blanc",f"lumiere eventail {AV} 60 40 5","public couleur blanc")
+at(B(126),"laser allumer lasers rose","laser vague lasers 80 8 38 28")
+at(B(128),"laser couleur lasers blanc","laser ciseaux lasers 80 19 26","lumiere stop lyres","lumiere balayage lyres -45 45 10 0 -20 miroir","pyro co2 co2 25 8",f"lumiere stop {AV}",f"lumiere allumer {AV} blanc",f"lumiere eventail {AV} 60 40 5","public couleur blanc")
 # ---- fin
 t=B(130); stop(t,*TOUT); eteindre(t,"pars","leds","led_dj_haut","led_dj_bas","lyresbis"); ecr(t,"demon-fin")
+at(t,"laser stop lasers","laser eventail lasers 80 40 12","laser couleur lasers rose"); at(B(131),"laser eteindre lasers")
 at(t,"pyro flamme flammes 30 7","pyro co2 co2 30 8","lumiere flash tout 5","eclairage flash blinders 6 15 24","lumiere couleur lyres rose","lumiere viser lyres 0 15 50",
    f"lumiere couleur {AV} rose",f"lumiere viser {AV} 0 88 50","public scintille rose","eclairage niveau washs 0 60","eclairage niveau decoupes 6 60","eclairage niveau fosse 3 60"); fumee(t,"rose",8)
 at(256,"lumiere eteindre lyres",f"lumiere eteindre {AV}","lumiere eteindre booth")

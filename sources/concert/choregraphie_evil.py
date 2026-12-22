@@ -95,7 +95,7 @@ def pause(t0,col,lyres_hauts=True):
     fumee(t0,col,7)
 
 # ----------------------------------------------------------------- préparation et intro
-at(0,"lumiere eteindre tout","eclairage noir 0","ecran noir centre","ecran noir cote_g","ecran noir cote_d","lumiere repos lyres 0","lumiere repos lyresbis 0",f"lumiere repos {AV} 0","public distribuer","public eteindre")
+at(0,"laser eteindre tout","lumiere eteindre tout","eclairage noir 0","ecran noir centre","ecran noir cote_g","ecran noir cote_d","lumiere repos lyres 0","lumiere repos lyresbis 0",f"lumiere repos {AV} 0","public distribuer","public eteindre")
 at(beat(0),"eclairage niveau fosse 3 60","eclairage niveau decoupes 6 60")
 ecrans(beat(0),"evil-intro")
 fumee(beat(0),"violet",9)
@@ -153,12 +153,13 @@ at(last,"lumiere stop lyres","lumiere stop wozorfoz","lumiere eteindre lyres","l
 # ----------------------------------------------------------------- final
 at(176.80,"lumiere allumer wozorfoz rouge")
 drop(176.80,196.44,"rouge","blanc",flammes_toutes=2,visuel="evil-final")
-at(187.71,"public arcenciel 4",f"lumiere arcenciel {AV} {T2} 1",f"lumiere chenillard lyres {T2} 3 arriere","pyro co2 co2 20 7","lumiere strobe wozorfoz 3")
+at(187.71,"laser allumer lasers rouge","laser vague lasers 80 8 44 28","public arcenciel 4",f"lumiere arcenciel {AV} {T2} 1",f"lumiere chenillard lyres {T2} 3 arriere","pyro co2 co2 20 7","lumiere strobe wozorfoz 3")
 at(189.89,"lumiere stop wozorfoz","lumiere allumer wozorfoz rouge")
-at(194.26,"lumiere stop lyres","lumiere balayage lyres -45 45 11 0 -25 miroir",f"lumiere stop {AV}",f"lumiere allumer {AV} blanc",f"lumiere eventail {AV} 60 40 4","public couleur blanc","pyro co2 co2 25 8","pyro flamme flammes 25 7","eclairage flash blinders 6 15 20")
+at(194.26,"laser couleur lasers blanc","laser ciseaux lasers 80 22 26","lumiere stop lyres","lumiere balayage lyres -45 45 11 0 -25 miroir",f"lumiere stop {AV}",f"lumiere allumer {AV} blanc",f"lumiere eventail {AV} 60 40 4","public couleur blanc","pyro co2 co2 25 8","pyro flamme flammes 25 7","eclairage flash blinders 6 15 20")
 # ----------------------------------------------------------------- fin
 stop(196.44,*ALL)
 ecrans(196.44,"evil-fin")
+at(196.44,"laser eteindre lasers")
 at(196.44,f"lumiere stop {AV}",f"lumiere couleur {AV} rouge",f"lumiere viser {AV} 0 88 80","public scintille rouge")
 fumee(196.44,"rouge",10)
 at(196.44,"lumiere eteindre lyresbis","lumiere eteindre pars","lumiere eteindre leds","lumiere eteindre led_dj_haut",
