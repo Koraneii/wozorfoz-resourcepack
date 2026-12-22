@@ -172,7 +172,8 @@ q=json.dumps
 lines=["# Chorégraphie (version 2 : lyres au sol, fumée, bâtons du public) de BOOM « Evil », générée d'après l'analyse du morceau (112 BPM)",
        "# Structure : intro 0:00 · couplet 0:09 · pause 0:35 · montée 0:44 · refrain 0:52 · couplet 1:14 · pause 1:32",
        "#   · montée 1:40 · refrain 1:49 → 2:24 · pont 2:24 · montée 2:41 · final 2:57 · fin 3:16",
-       f'morceau: "boom-evil"', 'enceinte: "scenemain"', "offset: 0", f'duree: "{fmt(int(dur*1000))}"', "actions:"]
+       f'morceau: "boom-evil"', 'enceinte: "scenemain"', 'piste: "1"          # n° du morceau dans la playlist de scenemain (ou "local://boom-evil.mp3")',
+       'enchainer: "3:23.50"  # dans une setlist, le morceau suivant démarre ici', 'fondu: 2.5', "offset: 0", f'duree: "{fmt(int(dur*1000))}"', "actions:"]
 i=0
 while i<len(ev):
     t=ev[i][0];g=[]

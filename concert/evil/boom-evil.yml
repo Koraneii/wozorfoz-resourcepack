@@ -3,6 +3,9 @@
 #   · montée 1:40 · refrain 1:49 → 2:24 · pont 2:24 · montée 2:41 · final 2:57 · fin 3:16
 morceau: "boom-evil"
 enceinte: "scenemain"
+piste: "1"          # n° du morceau dans la playlist de scenemain (ou "local://boom-evil.mp3")
+enchainer: "3:23.50"  # dans une setlist, le morceau suivant démarre ici
+fondu: 2.5
 offset: 0
 duree: "3:36.27"
 actions:
