@@ -117,6 +117,10 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         return (float) getConfig().getDouble(t == Projecteur.Type.LYRE ? "lyre.longueur" : "par.longueur", 24);
     }
 
+    boolean faisceauxFondus() {
+        return !getConfig().getString("faisceaux", "fondu").equalsIgnoreCase("verre");
+    }
+
     float porteeAffichage() {
         return (float) getConfig().getDouble("portee-affichage", 3.0);
     }
@@ -528,6 +532,16 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 s.sendMessage("§aGroupe mis à jour.");
             }
             case "liste" -> liste(s);
+            case "style" -> {
+                if (a.length < 2 || !List.of("fondu", "verre").contains(a[1].toLowerCase(Locale.ROOT))) {
+                    s.sendMessage("§c/lumiere style <fondu|verre> §7(fondu : cônes du resource pack ; verre : anciens faisceaux pleins)");
+                    return true;
+                }
+                getConfig().set("faisceaux", a[1].toLowerCase(Locale.ROOT));
+                saveConfig();
+                for (Projecteur p : projecteurs.values()) p.refaireFaisceau();
+                s.sendMessage("§aFaisceaux : " + a[1].toLowerCase(Locale.ROOT) + ".");
+            }
             case "scene" -> {
                 if (!(s instanceof Player j)) {
                     s.sendMessage("§cÀ faire en jeu : au centre de la scène, en regardant le public.");
@@ -1008,7 +1022,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> c = new ArrayList<>();
         if (a.length == 1) {
-            c.addAll(List.of("aide", "ajouter", "retirer", "groupe", "liste", "scene", "allumer", "eteindre", "couleur", "viser", "placer", "eventail",
+            c.addAll(List.of("aide", "ajouter", "retirer", "groupe", "liste", "scene", "style", "allumer", "eteindre", "couleur", "viser", "placer", "eventail",
                     "pointer", "balayage", "strobe", "stop", "repos", "longueur", "incliner", "chenillard", "remplir", "arcenciel", "alterner", "flash"));
         } else if (a.length == 2 && !a[0].equalsIgnoreCase("ajouter") && !a[0].equalsIgnoreCase("liste")
                 && !a[0].equalsIgnoreCase("scene")) {

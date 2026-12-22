@@ -1,0 +1,12 @@
+{
+ "model": {
+  "type": "minecraft:model",
+  "model": "wozorfoz:item/faisceau/faisceau",
+  "tints": [
+   {
+    "type": "minecraft:dye",
+    "default": 16777215
+   }
+  ]
+ }
+}

@@ -115,15 +115,38 @@ final class Projecteur {
             neon(m);
             return;
         }
-        BlockDisplay b = entiteFaisceau();
-        if (b != null && allume) b.setBlock(donnees(m));
+        Display b = entiteFaisceau();
+        if (b != null && allume) montrer(b, m);
     }
 
-    BlockDisplay entiteFaisceau() {
+    Display entiteFaisceau() {
         if (faisceau == null) return null;
         Entity e = Bukkit.getEntity(faisceau);
-        return e instanceof BlockDisplay b && b.isValid() ? b : null;
+        return e instanceof Display b && b.isValid() ? b : null;
     }
+
+    /** Faisceau du resource pack (cône fondu), ou verre étiré si le réglage « faisceaux » le demande. */
+    private boolean fondu() {
+        return type != Type.LED && plugin.faisceauxFondus();
+    }
+
+    /** Affiche le faisceau dans cette couleur, ou le cache (null). */
+    private void montrer(Display d, Material m) {
+        if (d instanceof BlockDisplay b) {
+            b.setBlock(m == null ? Bukkit.createBlockData(Material.AIR) : donnees(m));
+        } else if (d instanceof ItemDisplay i) {
+            if (m == null) {
+                i.setItemStack(null);
+                return;
+            }
+            ItemStack it = new ItemStack(Material.PAPER);
+            it.setData(DataComponentTypes.ITEM_MODEL, MODELE);
+            it.setData(DataComponentTypes.DYED_COLOR, DyedItemColor.dyedItemColor(Color.fromRGB(RVB.getOrDefault(m, 0xFFFFFF))));
+            i.setItemStack(it);
+        }
+    }
+
+    private static final net.kyori.adventure.key.Key MODELE = net.kyori.adventure.key.Key.key("wozorfoz", "faisceau");
 
     float lacetFaisceau() {
         return normaliser(lacetBase + pan);
@@ -183,7 +206,7 @@ final class Projecteur {
         return new Quaternionf().rotateY((float) Math.toRadians(-panDeg)).rotateX((float) Math.toRadians(basculeDeg));
     }
 
-    private void appliquerFaisceau(BlockDisplay b, int ticks) {
+    private void appliquerFaisceau(Display b, int ticks) {
         if (type == Type.LED) {
             // plaque lumineuse sur la face avant de la barre (cellules entre 1 et 3,5 px du bas du bloc)
             transformer(b, new Quaternionf(), new Vector3f(-0.5f, -7f / 16, -0.105f),
@@ -192,6 +215,13 @@ final class Projecteur {
         }
         float largeur = plugin.largeur(type);
         float longueur = this.longueur > 0 ? this.longueur : plugin.longueur(type);
+        if (b instanceof ItemDisplay) {
+            // modèle centré, long de 1,5 bloc et large d'un bloc au bout ; le rendu des objets le retourne déjà
+            // vers -z local. Au bout, le halo fait deux fois et demie la largeur réglée.
+            transformer(b, rotation(pan, elevation), new Vector3f(),
+                    new Vector3f(largeur * 2.5f, largeur * 2.5f, longueur / 1.5f), ticks);
+            return;
+        }
         // Le faisceau part de l'axe de la tête et s'étend le long de +z local, retourné d'un demi-tour pour
         // suivre l'optique (-z local). Aucun décalage le long du faisceau : pendant un mouvement, le jeu
         // interpole la translation en ligne droite et la rotation en arc ; une translation longue (la
@@ -218,31 +248,33 @@ final class Projecteur {
             neon(couleur);
             return;
         }
-        BlockDisplay b = entiteFaisceau();
+        Display b = entiteFaisceau();
         if (b != null && (deja || type == Type.LYRE)) {
             // déjà orienté : on change seulement la couleur, sans interrompre un mouvement en cours
             visible = true;
-            b.setBlock(donnees(couleur));
+            montrer(b, couleur);
             return;
         }
         if (b == null) b = creerFaisceau(true);
         if (b == null) return;
         visible = true;
-        b.setBlock(donnees(couleur));
+        montrer(b, couleur);
         appliquerFaisceau(b, 0);
     }
 
-    private BlockDisplay creerFaisceau(boolean montrer) {
+    private Display creerFaisceau(boolean montrer) {
             Location o = origine();
             Entity t = entiteTete();
             if (o == null || t == null) return null;
             // même lacet que l'objet posé, à plat : les rotations se font ensuite dans la transformation
             o.setYaw(t.getLocation().getYaw());
             o.setPitch(0);
-            BlockDisplay b = o.getWorld().spawn(o, BlockDisplay.class, d -> {
+            Class<? extends Display> genre = fondu() ? ItemDisplay.class : BlockDisplay.class;
+            Display b = o.getWorld().spawn(o, genre, d -> {
                 d.setPersistent(false);
                 d.addScoreboardTag("wzl_faisceau");
-                d.setBlock(montrer ? donnees(couleur) : Bukkit.createBlockData(Material.AIR));
+                montrer(d, montrer ? couleur : null);
+                if (d instanceof ItemDisplay x) x.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
                 d.setBrightness(new Display.Brightness(15, 15));
                 d.setViewRange(plugin.porteeAffichage());
                 d.setShadowRadius(0);
@@ -259,20 +291,27 @@ final class Projecteur {
         strobe = 0;
         placee = false;
         if (type == Type.LYRE) {
-            BlockDisplay b = entiteFaisceau();
-            if (b != null) b.setBlock(Bukkit.createBlockData(Material.AIR));
+            Display b = entiteFaisceau();
+            if (b != null) montrer(b, null);
         } else supprimerFaisceau();
     }
 
     void supprimerFaisceau() {
-        BlockDisplay b = entiteFaisceau();
+        Display b = entiteFaisceau();
         if (b != null) b.remove();
         faisceau = null;
     }
 
+    /** Recrée le faisceau après un changement de style. */
+    void refaireFaisceau() {
+        if (type != Type.LYRE && type != Type.PAR || plugin == null || entiteFaisceau() == null) return;
+        supprimerFaisceau();
+        creerFaisceau(allume && visible);
+    }
+
     void changerLongueur(float l) {
         longueur = l;
-        BlockDisplay b = entiteFaisceau();
+        Display b = entiteFaisceau();
         if (b != null && plugin != null) appliquerFaisceau(b, 0);
     }
 
@@ -282,8 +321,8 @@ final class Projecteur {
             if (allume && visible) neon(m);
             return;
         }
-        BlockDisplay b = entiteFaisceau();
-        if (b != null && allume && visible) b.setBlock(donnees(m));
+        Display b = entiteFaisceau();
+        if (b != null && allume && visible) montrer(b, m);
     }
 
     /**
@@ -296,8 +335,8 @@ final class Projecteur {
             neon(visible ? couleur : null);
             return;
         }
-        BlockDisplay b = entiteFaisceau();
-        if (b != null) b.setBlock(allume && visible ? donnees(couleur) : Bukkit.createBlockData(Material.AIR));
+        Display b = entiteFaisceau();
+        if (b != null) montrer(b, allume && visible ? couleur : null);
     }
 
     static float normaliser(float a) {

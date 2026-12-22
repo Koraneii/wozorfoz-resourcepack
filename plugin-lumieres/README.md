@@ -35,6 +35,7 @@ Une **cible** est un nom de projecteur, un groupe, `tout`, une **zone** vue du p
 | `/lumiere incliner <cible> <inclinaison> [pan] [ticks]` | Règle l'orientation des PAR, enregistrée : -90 = vers le sol, 0 = horizontal, 90 = vers le ciel ; pan + = vers la droite du PAR. Posés, ils sont à -22,5 (suspendus) ou 22,5 (au sol) |
 | `/lumiere remplir <cible> <ticks>` | Allume un à un, de gauche à droite vu du public, et laisse allumé (lettres WÔZORFÔZ, IX) |
 | `/lumiere longueur <cible> <blocs>` | Longueur des faisceaux, enregistrée par projecteur (0 = valeur de `config.yml`) |
+| `/lumiere style <fondu\|verre>` | Cônes du resource pack qui se dissolvent au bout (défaut), ou anciens faisceaux pleins |
 | `/lumiere placer <cible> <ticks> <viser\|eventail\|balayage> …` | Met les lyres **éteintes** en position dans le noir, avant de les rallumer. WzSequenceur 1.2.0 le fait tout seul dans les timelines |
 | `/lumiere chenillard <cible> <ticks> [nb] [sens]` | Les projecteurs s'allument à tour de rôle (nb pas allumés en même temps). Sens : `droite` (défaut), `gauche`, `rebond` (aller-retour), `centre` (du milieu vers les bords), `bords`, `arriere` (de l'avant vers le fond, toutes les poutres ensemble), `avant`. Se combine avec `viser`, `eventail` et `balayage` |
 | `/lumiere arcenciel <cible> <ticks> [écart]` | Les couleurs tournent ; avec un écart, chaque voisin est décalé d'une couleur (vague arc-en-ciel) |
