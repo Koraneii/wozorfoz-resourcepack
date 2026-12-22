@@ -8,6 +8,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -19,8 +20,10 @@ import java.util.UUID;
 final class Ecran {
     final String nom;
     final String monde;
-    final int x, y, z;       // bloc du mur derrière la carte en haut à gauche
-    final BlockFace face;    // direction vers laquelle l'écran regarde
+    final int x, y, z;       // bloc support de la carte en haut à gauche (mur, sol ou plafond)
+    final BlockFace face;    // direction vers laquelle l'écran regarde (UP : au sol, DOWN : au plafond)
+    final BlockFace haut;    // direction du haut de l'image (UP pour un mur, point cardinal au sol et au plafond)
+    final boolean mat;       // cadres ordinaires, éclairés par la salle, au lieu de cadres lumineux
     final int colonnes, lignes;
     final int premierId;
 
@@ -32,6 +35,11 @@ final class Ecran {
     boolean boucle;
     boolean lecture;
     Set<UUID> spectateurs = new HashSet<>();
+    /** Distance d'envoi propre à cet écran (0 : valeur de config.yml). */
+    int portee;
+    /** Change à chaque modification du contenu ; recus : version déjà complète chez un joueur sorti de portée. */
+    long version;
+    Map<UUID, Long> recus = new HashMap<>();
 
     /** Dernier contenu demandé, remis au redémarrage : nom du visuel, ou "#noir". */
     String memoire;
@@ -40,13 +48,16 @@ final class Ecran {
     private final Map<Patch, Object> cache = new IdentityHashMap<>();
     private Visuel cacheDe;
 
-    Ecran(String nom, String monde, int x, int y, int z, BlockFace face, int colonnes, int lignes, int premierId) {
+    Ecran(String nom, String monde, int x, int y, int z, BlockFace face, BlockFace haut, boolean mat,
+          int colonnes, int lignes, int premierId) {
         this.nom = nom;
         this.monde = monde;
         this.x = x;
         this.y = y;
         this.z = z;
         this.face = face;
+        this.haut = face.getModY() == 0 ? BlockFace.UP : haut == null ? BlockFace.NORTH : haut;
+        this.mat = mat;
         this.colonnes = colonnes;
         this.lignes = lignes;
         this.premierId = premierId;
@@ -58,22 +69,44 @@ final class Ecran {
 
     /** Droite de l'écran, vue par un spectateur placé en face. */
     BlockFace droite() {
-        BlockFace regard = face.getOppositeFace();
-        int dx = -regard.getModZ(), dz = regard.getModX();
+        return droite(face, haut);
+    }
+
+    /** Produit vectoriel regard x haut, le regard étant l'opposé de la face. */
+    static BlockFace droite(BlockFace face, BlockFace haut) {
+        int rx = -face.getModX(), ry = -face.getModY(), rz = -face.getModZ();
+        int hx = haut.getModX(), hy = haut.getModY(), hz = haut.getModZ();
+        int dx = ry * hz - rz * hy, dz = rx * hy - ry * hx;
         if (dx == 1) return BlockFace.EAST;
         if (dx == -1) return BlockFace.WEST;
         return dz == 1 ? BlockFace.SOUTH : BlockFace.NORTH;
     }
 
+    /**
+     * Rotation de la carte dans son cadre, en quarts de tour horaires vus par le spectateur.
+     * Sans rotation, le haut d'une carte est au nord quand elle est au sol, au sud quand elle est au plafond.
+     */
+    int quartsCarte() {
+        return switch (face) {
+            case UP -> switch (haut) { case EAST -> 1; case SOUTH -> 2; case WEST -> 3; default -> 0; };
+            case DOWN -> switch (haut) { case EAST -> 1; case NORTH -> 2; case WEST -> 3; default -> 0; };
+            default -> 0;
+        };
+    }
+
     /** Bloc (vide) où se trouve le cadre de la tuile donnée. */
     Block blocCadre(World w, int tuile) {
         int c = tuile % colonnes, r = tuile / colonnes;
-        return w.getBlockAt(x, y, z).getRelative(droite(), c).getRelative(BlockFace.DOWN, r).getRelative(face);
+        return w.getBlockAt(x, y, z).getRelative(droite(), c).getRelative(haut.getOppositeFace(), r).getRelative(face);
     }
 
     Location centre(World w) {
         return w.getBlockAt(x, y, z).getRelative(droite(), colonnes / 2)
-                .getRelative(BlockFace.DOWN, lignes / 2).getLocation().add(0.5, 0.5, 0.5);
+                .getRelative(haut.getOppositeFace(), lignes / 2).getLocation().add(0.5, 0.5, 0.5);
+    }
+
+    String type() {
+        return face == BlockFace.UP ? "sol" : face == BlockFace.DOWN ? "plafond" : "mur";
     }
 
     /** Affiche un visuel depuis sa première image ; n'envoie que ce qui change à l'écran. */
@@ -131,16 +164,14 @@ final class Ecran {
         compte = visuel.delais[suivante];
     }
 
-    /** Envoie l'image complète à un joueur qui vient d'arriver à portée. */
-    void envoyerTout(Player joueur, EcransPlugin plugin) {
+    /** Envoie une tuile complète, dans son état du moment. */
+    void envoyerTuile(Player joueur, int t, EcransPlugin plugin) {
         if (toile == null) return;
-        for (int t = 0; t < tuiles(); t++) {
-            Patch complet = new Patch(t, 0, 0, 128, 128, toile[t].clone());
-            plugin.paquets().envoyer(joueur, plugin.paquets().creer(premierId + t, complet));
-        }
+        plugin.paquets().envoyer(joueur, plugin.paquets().creer(premierId + t, new Patch(t, 0, 0, 128, 128, toile[t].clone())));
     }
 
     private void appliquer(List<Patch> changes) {
+        if (!changes.isEmpty()) version++;
         for (Patch p : changes) p.appliquer(toile[p.tuile()]);
     }
 

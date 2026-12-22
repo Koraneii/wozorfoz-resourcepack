@@ -5,3 +5,7 @@ distance-envoi: 128
 # Premier numéro de carte réservé aux écrans. Ces cartes n'existent pas côté serveur :
 # rien n'est enregistré dans le monde, tout passe par paquets. Garder un nombre très élevé.
 premier-id-carte: 1900000
+
+# Nombre d'images de cartes complètes envoyées par joueur et par tick quand il arrive à portée.
+# Une carte pèse 16 Ko avant compression : 40 par tick évitent un pic à l'entrée d'une salle.
+tuiles-par-tick: 40

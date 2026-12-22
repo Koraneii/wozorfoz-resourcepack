@@ -1,0 +1,13 @@
+-proc:none
+-Xmaxerrs
+1000
+-d
+/tmp/syn
+Convertisseur.java
+Ecran.java
+EcransPlugin.java
+Paquets.java
+Patch.java
+Texte.java
+Transfo.java
+Visuel.java

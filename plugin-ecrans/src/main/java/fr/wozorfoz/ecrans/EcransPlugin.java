@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Rotation;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -30,7 +31,9 @@ import org.bukkit.util.BoundingBox;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -59,6 +62,16 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
     private long tickCourant;
     private int distance;
     private int idBase;
+    private int tuilesParTick;
+
+    /** Tuiles complètes à envoyer, joueur par joueur, un peu à chaque tick. */
+    private record Envoi(Ecran ecran, int tuile) { }
+    private final Map<UUID, Deque<Envoi>> files = new HashMap<>();
+    /** Coins visés avec /ecran coin 1 et /ecran coin 2. */
+    private record Coin(String monde, int x, int y, int z, BlockFace face, BlockFace regard) { }
+    private final Map<UUID, Coin[]> coins = new HashMap<>();
+    /** Visuels en cours de préparation à la demande. */
+    private final Set<String> enPreparation = new HashSet<>();
 
     Paquets paquets() {
         return paquets;
@@ -69,6 +82,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
         saveDefaultConfig();
         distance = Math.max(16, getConfig().getInt("distance-envoi", 128));
         idBase = getConfig().getInt("premier-id-carte", 1_900_000);
+        tuilesParTick = Math.max(4, getConfig().getInt("tuiles-par-tick", 40));
         cleEcran = new NamespacedKey(this, "ecran");
         dossierVisuels = new File(getDataFolder(), "visuels");
         if (!dossierVisuels.isDirectory() && !dossierVisuels.mkdirs()) {
@@ -136,12 +150,42 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
         if (tickCourant % 5 == 0 && !decomptes.isEmpty()) majDecomptes();
         for (Ecran e : ecrans.values()) e.tick(this);
         if (tickCourant % 20 == 0) majSpectateurs();
+        if (!files.isEmpty()) viderFiles();
+    }
+
+    private void demanderEnvoi(Player p, Ecran e) {
+        if (e.toile == null) return;
+        Deque<Envoi> f = files.computeIfAbsent(p.getUniqueId(), k -> new ArrayDeque<>());
+        f.removeIf(v -> v.ecran() == e);
+        for (int t = 0; t < e.tuiles(); t++) f.add(new Envoi(e, t));
+    }
+
+    private void viderFiles() {
+        var it = files.entrySet().iterator();
+        while (it.hasNext()) {
+            var en = it.next();
+            Player p = Bukkit.getPlayer(en.getKey());
+            Deque<Envoi> f = en.getValue();
+            for (int k = 0; p != null && k < tuilesParTick && !f.isEmpty(); k++) {
+                Envoi v = f.poll();
+                v.ecran().envoyerTuile(p, v.tuile(), this);
+            }
+            if (p == null || f.isEmpty()) it.remove();
+        }
+    }
+
+    private void renvoyer(Ecran e) {
+        for (UUID id : e.spectateurs) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) demanderEnvoi(p, e);
+        }
     }
 
     /** Une fois par seconde : qui est à portée de quel écran. */
     private void majSpectateurs() {
-        long d2 = (long) distance * distance;
         for (Ecran e : ecrans.values()) {
+            long portee = e.portee > 0 ? e.portee : distance;
+            long d2 = portee * portee;
             World w = Bukkit.getWorld(e.monde);
             if (w == null) {
                 e.spectateurs = new HashSet<>();
@@ -153,8 +197,17 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
                 if (pretA.getOrDefault(p.getUniqueId(), 0L) > tickCourant) continue;
                 if (p.getLocation().distanceSquared(centre) <= d2) {
                     proches.add(p.getUniqueId());
-                    if (!e.spectateurs.contains(p.getUniqueId())) e.envoyerTout(p, this);
+                    // un joueur qui revient dans une salle inchangée a encore les cartes : rien à renvoyer
+                    if (!e.spectateurs.contains(p.getUniqueId())
+                            && !Long.valueOf(e.version).equals(e.recus.get(p.getUniqueId()))) demanderEnvoi(p, e);
                 }
+            }
+            for (UUID id : e.spectateurs) {
+                if (proches.contains(id)) continue;
+                Deque<Envoi> f = files.get(id);
+                boolean incomplet = f != null && f.removeIf(v -> v.ecran() == e);
+                if (incomplet || Bukkit.getPlayer(id) == null) e.recus.remove(id);
+                else e.recus.put(id, e.version);
             }
             e.spectateurs = proches;
         }
@@ -162,7 +215,11 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
 
     private void oublier(Player p, long delai) {
         pretA.put(p.getUniqueId(), tickCourant + delai);
-        for (Ecran e : ecrans.values()) e.spectateurs.remove(p.getUniqueId());
+        files.remove(p.getUniqueId());
+        for (Ecran e : ecrans.values()) {
+            e.spectateurs.remove(p.getUniqueId());
+            e.recus.remove(p.getUniqueId());
+        }
     }
 
     @EventHandler
@@ -174,6 +231,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
     public void depart(PlayerQuitEvent ev) {
         oublier(ev.getPlayer(), 0);
         pretA.remove(ev.getPlayer().getUniqueId());
+        coins.remove(ev.getPlayer().getUniqueId());
     }
 
     @EventHandler
@@ -194,7 +252,11 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             return;
         }
         Set<String> tailles = new HashSet<>();
-        for (Ecran e : ecrans.values()) tailles.add(e.colonnes + "x" + e.lignes);
+        Set<String> affiches = new HashSet<>();
+        for (Ecran e : ecrans.values()) {
+            tailles.add(e.colonnes + "x" + e.lignes);
+            if (e.memoire != null) affiches.add(Visuel.cle(e.memoire, e.colonnes, e.lignes));
+        }
 
         getServer().getScheduler().runTaskAsynchronously(this, () -> {
             long debut = System.currentTimeMillis();
@@ -210,10 +272,16 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
                     if (!(n.endsWith(".png") || n.endsWith(".gif") || n.endsWith(".jpg") || n.endsWith(".jpeg"))) {
                         continue;
                     }
-                    noms.add(f.getName().substring(0, f.getName().lastIndexOf('.')).toLowerCase(Locale.ROOT));
+                    String nomVisuel = nomVisuel(f);
+                    noms.add(nomVisuel);
+                    double proportion = proportion(f);
                     for (String taille : tailles) {
                         String[] cr = taille.split("x");
                         int c = Integer.parseInt(cr[0]), r = Integer.parseInt(cr[1]);
+                        // D'avance : les visuels aux proportions de l'écran, et ceux déjà affichés. Les autres à la demande.
+                        boolean utile = proportion <= 0 || Math.abs(proportion * r / c - 1) < 0.05
+                                || affiches.contains(Visuel.cle(nomVisuel, c, r));
+                        if (!utile) continue;
                         try {
                             Visuel v = convertisseur.preparer(f, c, r, avertissements);
                             prets.put(Visuel.cle(v.nom, c, r), v);
@@ -231,6 +299,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             long mo = poids / (1024 * 1024);
             getServer().getScheduler().runTask(this, () -> {
                 visuels = prets;
+                enPreparation.clear();
                 nomsVisuels = noms;
                 chargement.set(false);
                 for (String a : avertissements) getLogger().warning(a);
@@ -240,6 +309,64 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
                 getLogger().info(bilan);
                 if (demandeur != null) demandeur.sendMessage("§a" + bilan);
                 restaurer();
+            });
+        });
+    }
+
+    private static String nomVisuel(File f) {
+        return f.getName().substring(0, f.getName().lastIndexOf('.')).toLowerCase(Locale.ROOT);
+    }
+
+    /** Largeur / hauteur de l'image, lue dans l'en-tête ; 0 si inconnue. */
+    private static double proportion(File f) {
+        try (var flux = javax.imageio.ImageIO.createImageInputStream(f)) {
+            var lecteurs = javax.imageio.ImageIO.getImageReaders(flux);
+            if (!lecteurs.hasNext()) return 0;
+            var lecteur = lecteurs.next();
+            try {
+                lecteur.setInput(flux);
+                return (double) lecteur.getWidth(0) / lecteur.getHeight(0);
+            } finally {
+                lecteur.dispose();
+            }
+        } catch (IOException | RuntimeException ex) {
+            return 0;
+        }
+    }
+
+    /** Prépare un visuel qui n'a pas les proportions de l'écran, puis l'affiche si l'écran le demande toujours. */
+    private void preparerPuisAfficher(CommandSender s, Ecran e, String nom, boolean boucle) {
+        String cle = Visuel.cle(nom, e.colonnes, e.lignes);
+        File[] fichiers = dossierVisuels.listFiles();
+        File trouve = null;
+        if (fichiers != null) {
+            for (File f : fichiers) if (f.getName().lastIndexOf('.') > 0 && nomVisuel(f).equals(nom)) trouve = f;
+        }
+        if (trouve == null || !nomsVisuels.contains(nom)) {
+            s.sendMessage("§cVisuel « " + nom + " » introuvable dans plugins/WzEcrans/visuels.");
+            return;
+        }
+        s.sendMessage("§eVisuel « " + nom + " » en préparation pour cet écran (proportions différentes)…");
+        if (!enPreparation.add(cle)) return;
+        File f = trouve;
+        int c = e.colonnes, r = e.lignes;
+        getServer().getScheduler().runTaskAsynchronously(this, () -> {
+            Visuel v = null;
+            try {
+                v = convertisseur.preparer(f, c, r, new ArrayList<>());
+            } catch (IOException | RuntimeException ex) {
+                getLogger().warning("Visuel " + f.getName() + " illisible : " + ex.getMessage());
+            }
+            Visuel pret = v;
+            getServer().getScheduler().runTask(this, () -> {
+                enPreparation.remove(cle);
+                if (pret == null) return;
+                Map<String, Visuel> m = new HashMap<>(visuels);
+                m.put(cle, pret);
+                visuels = m;
+                for (Ecran x : ecrans.values()) {
+                    if (x.colonnes == c && x.lignes == r && nom.equals(x.memoire)) x.afficher(pret, x.memoireBoucle, this);
+                }
             });
         });
     }
@@ -276,8 +403,10 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             if (s == null) continue;
             try {
                 Ecran e = new Ecran(nom, s.getString("monde"), s.getInt("x"), s.getInt("y"), s.getInt("z"),
-                        BlockFace.valueOf(s.getString("face")), s.getInt("colonnes"), s.getInt("lignes"),
-                        s.getInt("premier-id"));
+                        BlockFace.valueOf(s.getString("face")),
+                        s.contains("haut") ? BlockFace.valueOf(s.getString("haut")) : null, s.getBoolean("mat", false),
+                        s.getInt("colonnes"), s.getInt("lignes"), s.getInt("premier-id"));
+                e.portee = s.getInt("portee", 0);
                 e.memoire = s.getString("affiche");
                 e.memoireBoucle = s.getBoolean("boucle", true);
                 ecrans.put(nom, e);
@@ -296,6 +425,9 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             s.set("y", e.y);
             s.set("z", e.z);
             s.set("face", e.face.name());
+            if (e.face.getModY() != 0) s.set("haut", e.haut.name());
+            if (e.mat) s.set("mat", true);
+            if (e.portee > 0) s.set("portee", e.portee);
             s.set("colonnes", e.colonnes);
             s.set("lignes", e.lignes);
             s.set("premier-id", e.premierId);
@@ -350,7 +482,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             World w = e == null ? null : Bukkit.getWorld(e.monde);
             if (w == null) continue;
             int[] b = t.bloc(e.x, e.y, e.z);
-            Ecran ne = new Ecran(e.nom, e.monde, b[0], b[1], b[2], t.face(e.face), e.colonnes, e.lignes, e.premierId);
+            Ecran ne = new Ecran(e.nom, e.monde, b[0], b[1], b[2], t.face(e.face), t.face(e.haut), e.mat, e.colonnes, e.lignes, e.premierId);
             ne.toile = e.toile;
             ne.visuel = e.visuel;
             ne.image = e.image;
@@ -359,6 +491,8 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             ne.lecture = e.lecture;
             ne.memoire = e.memoire;
             ne.memoireBoucle = e.memoireBoucle;
+            ne.portee = e.portee;
+            ne.version = e.version;
             ecrans.put(nom, ne);
             poser(ne, w);
             n++;
@@ -370,17 +504,20 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
 
     private int poser(Ecran e, World w) {
         int poses = 0;
+        Rotation rotation = Rotation.values()[e.quartsCarte()]; // pour une carte, un cran = un quart de tour
+        Class<? extends ItemFrame> type = e.mat ? ItemFrame.class : GlowItemFrame.class;
         for (int t = 0; t < e.tuiles(); t++) {
             Block b = e.blocCadre(w, t);
-            retirerCadres(w, b, null);
+            retirerCadres(w, b, null, e.face); // un cadre du mur voisin peut occuper le même bloc : on n'y touche pas
             ItemStack carte = new ItemStack(Material.FILLED_MAP);
             MapMeta meta = (MapMeta) carte.getItemMeta();
             meta.setMapId(e.premierId + t);
             carte.setItemMeta(meta);
             Location l = b.getLocation();
-            w.spawn(l, GlowItemFrame.class, cadre -> {
+            w.spawn(l, type, cadre -> {
                 cadre.setFacingDirection(e.face, true);
                 cadre.setItem(carte, false);
+                cadre.setRotation(rotation);
                 cadre.setVisible(false);
                 cadre.setFixed(true);
                 cadre.setInvulnerable(true);
@@ -394,12 +531,17 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
 
     /** Retire les cadres d'un bloc ; si nom est donné, seulement ceux de cet écran. */
     private int retirerCadres(World w, Block b, String nom) {
+        return retirerCadres(w, b, nom, null);
+    }
+
+    private int retirerCadres(World w, Block b, String nom, BlockFace face) {
         int n = 0;
         BoundingBox boite = BoundingBox.of(b);
         for (Entity en : w.getNearbyEntities(boite, en -> en instanceof ItemFrame)) {
             if (nom != null && !nom.equals(en.getPersistentDataContainer().get(cleEcran, PersistentDataType.STRING))) {
                 continue;
             }
+            if (face != null && ((ItemFrame) en).getFacing() != face) continue;
             en.remove();
             n++;
         }
@@ -420,6 +562,19 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
         }
         switch (a[0].toLowerCase(Locale.ROOT)) {
             case "definir" -> definir(s, a);
+            case "coin" -> coin(s, a);
+            case "portee" -> {
+                Ecran e = ecran(s, a, 1);
+                if (e == null) return true;
+                try {
+                    e.portee = Math.max(0, Integer.parseInt(a[2]));
+                } catch (RuntimeException ex) {
+                    s.sendMessage("§c/ecran portee <écran> <blocs> §7(0 : valeur de config.yml, " + distance + ")");
+                    return true;
+                }
+                sauverEcrans();
+                s.sendMessage("§a« " + e.nom + " » visible à " + (e.portee > 0 ? e.portee : distance) + " blocs de son centre.");
+            }
             case "poser" -> {
                 Ecran e = ecran(s, a, 1);
                 if (e == null) return true;
@@ -429,10 +584,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
                     return true;
                 }
                 int n = poser(e, w);
-                for (UUID id : e.spectateurs) {
-                    Player p = Bukkit.getPlayer(id);
-                    if (p != null) e.envoyerTout(p, this);
-                }
+                renvoyer(e);
                 s.sendMessage("§a" + n + " cadres posés pour « " + e.nom + " ».");
             }
             case "retirer" -> {
@@ -509,7 +661,9 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
 
     private void aide(CommandSender s) {
         s.sendMessage("§6WzÉcrans §7— commandes :");
-        s.sendMessage("§e/ecran definir <nom> <largeur> <hauteur> §7: en visant le mur, coin haut-gauche");
+        s.sendMessage("§e/ecran definir <nom> <largeur> <hauteur> [mat] §7: en visant le coin haut-gauche (mur, sol ou plafond)");
+        s.sendMessage("§e/ecran coin 1 §7| §e/ecran coin 2 §7puis §e/ecran definir <nom> [mat] §7: surface entre deux coins opposés");
+        s.sendMessage("§e/ecran portee <nom> <blocs> §7: distance à laquelle l'écran est envoyé");
         s.sendMessage("§e/ecran poser <nom> §7| §e/ecran retirer <nom> §7| §e/ecran supprimer <nom>");
         s.sendMessage("§e/ecran afficher <nom> <visuel> [boucle|unefois]");
         s.sendMessage("§e/ecran noir <nom> §7| §e/ecran stop <nom> §7| §e/ecran liste §7| §e/ecran recharger");
@@ -526,40 +680,123 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
         return e;
     }
 
+    /** Point cardinal vers lequel le joueur regarde. */
+    private static BlockFace regard(Player p) {
+        return switch (Math.floorMod(Math.round(p.getLocation().getYaw() / 90f), 4)) {
+            case 0 -> BlockFace.SOUTH;
+            case 1 -> BlockFace.WEST;
+            case 2 -> BlockFace.NORTH;
+            default -> BlockFace.EAST;
+        };
+    }
+
+    /**
+     * Haut de l'image : vers le ciel sur un mur ; devant soi au sol (l'image se lit en avançant) ;
+     * derrière soi au plafond, car c'est le haut de la vue quand on lève la tête.
+     */
+    private static BlockFace haut(BlockFace face, BlockFace regard) {
+        return face == BlockFace.UP ? regard : face == BlockFace.DOWN ? regard.getOppositeFace() : BlockFace.UP;
+    }
+
+    private Coin viser(Player p) {
+        Block cible = p.getTargetBlockExact(32);
+        BlockFace face = p.getTargetBlockFace(32);
+        if (cible == null || face == null || !face.isCartesian()) {
+            p.sendMessage("§cVise la face d'un bloc : mur, sol ou plafond (32 blocs au maximum).");
+            return null;
+        }
+        return new Coin(p.getWorld().getName(), cible.getX(), cible.getY(), cible.getZ(), face, regard(p));
+    }
+
+    private void coin(CommandSender s, String[] a) {
+        if (!(s instanceof Player p)) {
+            s.sendMessage("§cÀ faire en jeu, en visant le coin.");
+            return;
+        }
+        if (a.length < 2 || !(a[1].equals("1") || a[1].equals("2"))) {
+            s.sendMessage("§c/ecran coin <1|2> §7en visant deux coins opposés de la surface");
+            return;
+        }
+        Coin c = viser(p);
+        if (c == null) return;
+        Coin[] deux = coins.computeIfAbsent(p.getUniqueId(), k -> new Coin[2]);
+        deux[a[1].equals("1") ? 0 : 1] = c;
+        s.sendMessage("§aCoin " + a[1] + " : " + c.x() + " " + c.y() + " " + c.z() + ", face " + c.face()
+                + (deux[0] != null && deux[1] != null ? "§7. Ensuite : /ecran definir <nom> [mat]" : ""));
+    }
+
     private void definir(CommandSender s, String[] a) {
         if (!(s instanceof Player p)) {
-            s.sendMessage("§cÀ faire en jeu, en visant le mur.");
+            s.sendMessage("§cÀ faire en jeu, en visant la surface.");
             return;
         }
-        if (a.length < 4) {
-            s.sendMessage("§c/ecran definir <nom> <largeur> <hauteur>");
+        boolean mat = a.length > 2 && a[a.length - 1].equalsIgnoreCase("mat");
+        int n = a.length - (mat ? 1 : 0);
+        if (n != 2 && n != 4) {
+            s.sendMessage("§c/ecran definir <nom> <largeur> <hauteur> [mat] §7ou, après deux coins, §c/ecran definir <nom> [mat]");
             return;
         }
-        int c, r;
-        try {
-            c = Integer.parseInt(a[2]);
-            r = Integer.parseInt(a[3]);
-        } catch (NumberFormatException ex) {
-            s.sendMessage("§cLargeur et hauteur en nombre de blocs.");
-            return;
+        Coin c1;
+        BlockFace haut;
+        int x, y, z, c, r;
+        if (n == 2) {
+            Coin[] deux = coins.get(p.getUniqueId());
+            if (deux == null || deux[0] == null || deux[1] == null) {
+                s.sendMessage("§cVise d'abord deux coins opposés : /ecran coin 1, puis /ecran coin 2.");
+                return;
+            }
+            c1 = deux[0];
+            Coin c2 = deux[1];
+            BlockFace f = c1.face();
+            int ecart = (c2.x() - c1.x()) * f.getModX() + (c2.y() - c1.y()) * f.getModY() + (c2.z() - c1.z()) * f.getModZ();
+            if (!c1.monde().equals(c2.monde()) || f != c2.face() || ecart != 0) {
+                s.sendMessage("§cLes deux coins doivent être sur la même surface plate, du même côté.");
+                return;
+            }
+            haut = haut(f, regard(p)); // sens de lecture : le regard au moment de définir
+            BlockFace d = Ecran.droite(f, haut), b = haut.getOppositeFace();
+            int ed = (c2.x() - c1.x()) * d.getModX() + (c2.z() - c1.z()) * d.getModZ();
+            int eb = (c2.x() - c1.x()) * b.getModX() + (c2.y() - c1.y()) * b.getModY() + (c2.z() - c1.z()) * b.getModZ();
+            int rd = Math.min(0, ed), rb = Math.min(0, eb); // recul du coin 1 jusqu'au coin en haut à gauche
+            x = c1.x() + rd * d.getModX() + rb * b.getModX();
+            y = c1.y() + rb * b.getModY();
+            z = c1.z() + rd * d.getModZ() + rb * b.getModZ();
+            c = Math.abs(ed) + 1;
+            r = Math.abs(eb) + 1;
+        } else {
+            try {
+                c = Integer.parseInt(a[2]);
+                r = Integer.parseInt(a[3]);
+            } catch (NumberFormatException ex) {
+                s.sendMessage("§cLargeur et hauteur en nombre de blocs.");
+                return;
+            }
+            c1 = viser(p);
+            if (c1 == null) return;
+            haut = haut(c1.face(), c1.regard());
+            x = c1.x();
+            y = c1.y();
+            z = c1.z();
         }
-        if (c < 1 || r < 1 || c * r > 1024) {
-            s.sendMessage("§cTaille invalide (1024 cartes au maximum).");
-            return;
-        }
-        Block cible = p.getTargetBlockExact(16);
-        BlockFace face = p.getTargetBlockFace(16);
-        if (cible == null || face == null || face.getModY() != 0 || (face.getModX() != 0 && face.getModZ() != 0)) {
-            s.sendMessage("§cVise la face d'un bloc de mur (pas un sol ni un plafond).");
+        if (c < 1 || r < 1 || (long) c * r > 1024) {
+            s.sendMessage("§cTaille invalide : " + c + " x " + r + " (1024 cartes au maximum). Coupe la surface en plusieurs écrans.");
             return;
         }
         Ecran ancien = ecrans.get(a[1]);
+        if (ancien != null) {
+            World w = Bukkit.getWorld(ancien.monde);
+            if (w != null) for (int t = 0; t < ancien.tuiles(); t++) retirerCadres(w, ancien.blocCadre(w, t), ancien.nom);
+            files.values().forEach(f -> f.removeIf(v -> v.ecran() == ancien));
+        }
         int id = ancien != null && ancien.tuiles() >= c * r ? ancien.premierId : prochainId();
-        Ecran e = new Ecran(a[1], p.getWorld().getName(), cible.getX(), cible.getY(), cible.getZ(), face, c, r, id);
+        Ecran e = new Ecran(a[1], c1.monde(), x, y, z, c1.face(), haut, mat, c, r, id);
+        // sol ou plafond : vu de la salle seulement ; un mur garde la portée générale
+        if (c1.face().getModY() != 0) e.portee = Math.min(distance, (int) Math.ceil(Math.hypot(c, r) / 2) + 24);
         ecrans.put(e.nom, e);
         sauverEcrans();
-        s.sendMessage("§aÉcran « " + e.nom + " » défini : " + c + " x " + r + " cartes, face " + face
-                + ", vers la droite : " + e.droite() + ". Ensuite : /ecran poser " + e.nom);
+        s.sendMessage("§aÉcran « " + e.nom + " » défini (" + e.type() + (mat ? ", mat" : "") + ") : " + c + " x " + r
+                + " cartes, image idéale " + c * 128 + " x " + r * 128 + " pixels"
+                + (c1.face().getModY() != 0 ? ", haut de l'image vers " + haut : "") + ". Ensuite : /ecran poser " + e.nom);
         chargerVisuels(s);
     }
 
@@ -571,13 +808,21 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             return;
         }
         Visuel v = visuels.get(Visuel.cle(a[2], e.colonnes, e.lignes));
+        boolean boucle = a.length < 4 || !a[3].equalsIgnoreCase("unefois");
         if (v == null) {
-            s.sendMessage(chargement.get()
-                    ? "§eLes visuels sont en cours de préparation, réessaie dans un instant."
-                    : "§cVisuel « " + a[2] + " » introuvable dans plugins/WzEcrans/visuels.");
+            if (chargement.get()) {
+                s.sendMessage("§eLes visuels sont en cours de préparation, réessaie dans un instant.");
+                return;
+            }
+            String nom = a[2].toLowerCase(Locale.ROOT);
+            if (nomsVisuels.contains(nom)) {
+                e.memoire = nom;
+                e.memoireBoucle = boucle;
+                sauverEcrans();
+            }
+            preparerPuisAfficher(s, e, nom, boucle);
             return;
         }
-        boolean boucle = a.length < 4 || !a[3].equalsIgnoreCase("unefois");
         e.afficher(v, boucle, this);
         if (!a[2].equalsIgnoreCase(e.memoire) || boucle != e.memoireBoucle) {
             e.memoire = a[2].toLowerCase(Locale.ROOT);
@@ -590,7 +835,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
         s.sendMessage("§6Écrans :");
         for (Ecran e : ecrans.values()) {
             s.sendMessage("§e" + e.nom + " §7" + e.colonnes + "x" + e.lignes + " (" + e.monde + " " + e.x + " " + e.y
-                    + " " + e.z + ", face " + e.face + ") — " + (e.visuel == null ? "—" : e.visuel.nom
+                    + " " + e.z + ", " + e.type() + " " + e.face + ") — " + (e.visuel == null ? "—" : e.visuel.nom
                     + (e.lecture ? " ▶" : "")) + " — " + e.spectateurs.size() + " spectateur(s)");
         }
         s.sendMessage("§6Visuels : §f" + String.join(", ", nomsVisuels));
@@ -600,8 +845,12 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> choix = new ArrayList<>();
         if (a.length == 1) {
-            choix.addAll(List.of("definir", "poser", "retirer", "supprimer", "afficher", "texte", "decompte", "noir", "stop", "liste",
+            choix.addAll(List.of("definir", "coin", "portee", "poser", "retirer", "supprimer", "afficher", "texte", "decompte", "noir", "stop", "liste",
                     "recharger"));
+        } else if (a.length == 2 && a[0].equalsIgnoreCase("coin")) {
+            choix.addAll(List.of("1", "2"));
+        } else if (a[0].equalsIgnoreCase("definir") && (a.length == 3 || a.length == 5)) {
+            choix.add("mat");
         } else if (a.length == 2 && !a[0].equalsIgnoreCase("liste") && !a[0].equalsIgnoreCase("recharger")) {
             choix.addAll(ecrans.keySet());
         } else if (a.length == 3 && a[0].equalsIgnoreCase("afficher")) {
