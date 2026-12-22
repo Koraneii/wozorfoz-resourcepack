@@ -51,6 +51,7 @@ public final class LasersPlugin extends JavaPlugin implements TabExecutor {
         for (World w : Bukkit.getWorlds())
             for (Entity e : w.getEntitiesByClass(ItemDisplay.class)) if (e.getScoreboardTags().contains("wzla_rayon")) e.remove();
         charger();
+        getLogger().info(lasers.size() + " laser(s) chargé(s).");
         var c = getCommand("laser");
         if (c != null) { c.setExecutor(this); c.setTabCompleter(this); }
         getServer().getScheduler().runTaskTimer(this, this::boucle, 1L, 1L);
@@ -153,8 +154,13 @@ public final class LasersPlugin extends JavaPlugin implements TabExecutor {
                 }
                 for (Laser l : c) {
                     if (v != null) l.rvb = v;
-                    if (sous.equals("allumer")) allumer(l);
-                    else l.afficher(tick, true);
+                    if (!sous.equals("allumer")) {
+                        l.afficher(tick, true);
+                        continue;
+                    }
+                    allumer(l);
+                    if (!l.creer(this)) s.sendMessage("§eLaser « " + l.nom + " » : " + (Bukkit.getWorld(l.monde) == null
+                            ? "monde « " + l.monde + " » introuvable." : "zone non chargée, rapproche-toi."));
                 }
             }
             case "eteindre" -> {
@@ -266,9 +272,10 @@ public final class LasersPlugin extends JavaPlugin implements TabExecutor {
                 }
                 case "reload" -> {
                     lasers.values().forEach(Laser::supprimer);
+                    lasers.clear();
                     reloadConfig();
-                    for (Laser l : lasers.values()) if (l.allume) allumer(l);
-                    s.sendMessage("§aRéglages relus.");
+                    charger();
+                    s.sendMessage("§aRéglages et lasers.yml relus : " + lasers.size() + " laser(s), éteint(s).");
                 }
                 case "aide" -> aide(s);
                 default -> {
