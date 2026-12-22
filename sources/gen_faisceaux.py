@@ -10,12 +10,12 @@ from PIL import Image
 NS="wozorfoz"; A=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"pack","assets",NS)
 N=128; rng=np.random.default_rng(9)
 
-def tex(nom, alpha):
+def tex(nom, alpha, seuil=.16):
     """Dégradé le long de v. Sous 11 % d'opacité, le jeu n'affiche rien : la fin est faite de pixels de plus en plus rares."""
     im=np.zeros((N,N,4),np.uint8); im[...,:3]=255
     for v in range(N):
         a=alpha((v+.5)/N)
-        ligne=np.full(N,a) if a>=.12 else np.where(rng.random(N)<a/.16,.16,0)
+        ligne=np.full(N,a) if a>=seuil else np.where(rng.random(N)<a/.16,.16,0)
         im[v,:,3]=np.round(ligne*255)
     os.makedirs(f"{A}/textures/item/faisceau",exist_ok=True)
     Image.fromarray(im).save(f"{A}/textures/item/faisceau/{nom}.png")
@@ -74,7 +74,7 @@ def bloc(c, rvb, elements=None, textures=("halo","coeur")):
     json.dump({"multipart":parts},open(f"{B}/{c}_stained_glass_pane.json","w"),indent=1)
 for c,v in COULEURS.items(): bloc(c,v)
 # poursuite : un seul voile très pâle, à peine teinté, qui s'éclaircit vers l'artiste (vitre gris clair)
-tex("poursuite",lambda t:.20-.07*t)
+tex("poursuite",lambda t:.20-.07*t,.12)
 bloc("light_gray",0xFFF6E0,boites("h",lambda t:1.2+14.8*t,16),("poursuite",))
 
 if __name__=="__main__":
