@@ -73,9 +73,27 @@ def bloc(c, rvb, elements=None, textures=("halo","coeur")):
     B=os.path.join(os.path.dirname(A),"minecraft","blockstates"); os.makedirs(B,exist_ok=True)
     json.dump({"multipart":parts},open(f"{B}/{c}_stained_glass_pane.json","w"),indent=1)
 for c,v in COULEURS.items(): bloc(c,v)
-# poursuite : un seul voile très pâle, à peine teinté, qui s'éclaircit vers l'artiste (vitre gris clair)
-tex("poursuite",lambda t:.20-.07*t,.12)
-bloc("light_gray",0xFFF6E0,boites("h",lambda t:1.2+14.8*t,16),("poursuite",))
+# ---- poursuite : pas un volume, mais deux plans croisés dont la texture dessine un cône aux bords flous
+def plaque(nom, alpha, elements, c, rvb=0xFFF4DC):
+    """alpha(u, v) de 0 à 1 ; écrit la texture, sa transposée et le modèle, dans l'état « isolée et sous l'eau » de la vitre c."""
+    im=np.zeros((N,N,4),np.uint8); im[...,:3]=[(rvb>>16)&255,(rvb>>8)&255,rvb&255]
+    for v in range(N):
+        for u in range(N): im[v,u,3]=round(255*max(0,alpha((u+.5)/N,(v+.5)/N)))
+    T=f"{A}/textures/item/faisceau"
+    Image.fromarray(im).save(f"{T}/{nom}.png"); Image.fromarray(im.transpose(1,0,2)).save(f"{T}/{nom}_t.png")
+    bloc(c,rvb,elements,(nom,))
+f=lambda uv,t:{"uv":uv,"texture":t,"tintindex":0}
+def cone_doux(u,v):
+    l=.035+.30*v                                  # demi-largeur du voile
+    return .21*(1-lisse(v/.8))*np.exp(-((u-.5)/l)**2)
+# coordonnées avant recentrage (8 = axe, z de 8 à 32)
+plaque("poursuite",cone_doux,[
+  {"from":[0,8,8],"to":[16,8,32],"shade":False,"light_emission":15,"faces":{"up":f([0,0,16,16],"#h"),"down":f([0,16,16,0],"#h")}},
+  {"from":[8,0,8],"to":[8,16,32],"shade":False,"light_emission":15,"faces":{"west":f([0,0,16,16],"#h_t"),"east":f([16,0,0,16],"#h_t")}}],"light_gray")
+def rond(u,v):
+    r=np.hypot(u-.5,v-.5)*2
+    return .40*(1-lisse((r-.62)/.36))
+plaque("tache",rond,[{"from":[0,8,2],"to":[16,8,14],"shade":False,"light_emission":15,"faces":{"up":f([0,0,16,16],"#h")}}],"brown")
 
 if __name__=="__main__":
     # contrôle : sur chaque face, l'opacité lue dans la texture doit suivre z

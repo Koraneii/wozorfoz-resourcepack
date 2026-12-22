@@ -33,6 +33,7 @@ final class Suivi {
     private final List<Projecteur> projecteurs = new ArrayList<>();
     private Block lumiere;                          // bloc posé par ce suivi (jamais celui d'une autre zone)
     private int niveauPose;
+    private BlockDisplay tache;                     // rond de lumière au sol, sous le joueur
 
     private static final class Projecteur {
         Zone zone;
@@ -88,6 +89,7 @@ final class Suivi {
                 viser(q, p.getLocation().add(0, 1.1, 0));
             }
         }
+        tacher(unFaisceau ? p : null, niveau);
         eclairer(unFaisceau ? p.getLocation().getBlock().getRelative(0, 1, 0) : null, niveau);
     }
 
@@ -120,9 +122,9 @@ final class Suivi {
         float pan = (float) Math.IEEEremainder(Math.toDegrees(Math.atan2(-dx, dz)) - q.avant, 360);
         float el = (float) Math.toDegrees(Math.atan2(dy, plat));
         Quaternionf tour = new Quaternionf().rotateY((float) Math.toRadians(-pan));
-        // modèle long de 2 blocs, large d'un bloc au bout : 2,2 blocs de large sur le joueur
+        // modèle long de 2 blocs, large d'un bloc : la texture y dessine un cône doux qui s'éteint avant le joueur
         poser(q.faisceau, new Transformation(new Vector3f(), new Quaternionf(tour).rotateX((float) Math.toRadians(el)).rotateY((float) Math.PI),
-                new Vector3f(2.2f, 2.2f, (float) (dist + 0.6) / 2f), new Quaternionf()));
+                new Vector3f(2.6f, 2.6f, (float) dist / 2f), new Quaternionf()));
         for (int i = 0; i < q.corps.size(); i++) {
             ItemDisplay d = q.corps.get(i);
             Transformation r = q.repos.get(i);
@@ -135,6 +137,37 @@ final class Suivi {
         d.setInterpolationDelay(0);
         d.setInterpolationDuration(PAS + 1);
         d.setTransformation(t);
+    }
+
+    /** Le rond suit les pieds du joueur, mais reste au sol quand il saute. */
+    private void tacher(Player p, int niveau) {
+        Location sol = null;
+        if (p != null) {
+            var h = p.getWorld().rayTraceBlocks(p.getLocation().add(0, 0.3, 0), new org.bukkit.util.Vector(0, -1, 0), 6);
+            if (h != null) sol = h.getHitPosition().toLocation(p.getWorld()).add(0, 0.02, 0);
+        }
+        if (sol == null) {
+            if (tache != null) tache.remove();
+            tache = null;
+            return;
+        }
+        Display.Brightness b = new Display.Brightness(niveau, niveau);
+        if (tache == null || !tache.isValid() || !tache.getWorld().equals(sol.getWorld())) {
+            if (tache != null) tache.remove();
+            tache = sol.getWorld().spawn(sol, BlockDisplay.class, d -> {
+                d.setPersistent(false);
+                d.addScoreboardTag("wze_faisceau");
+                d.setViewRange(2f);
+                d.setTeleportDuration(PAS + 1);
+                d.setBrightness(b);
+                // cet état de vitre est redessiné par le resource pack en rond de lumière
+                d.setBlock(Bukkit.createBlockData(Material.BROWN_STAINED_GLASS_PANE, "[waterlogged=true]"));
+                d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(3.4f, 1, 3.4f), new Quaternionf()));
+            });
+            return;
+        }
+        if (tache.getLocation().distanceSquared(sol) > 1e-4) tache.teleport(sol);
+        if (!b.equals(tache.getBrightness())) tache.setBrightness(b);
     }
 
     private void eclairer(Block b, int niveau) {
@@ -153,6 +186,7 @@ final class Suivi {
     /** Retire faisceaux et lumière, remet les projecteurs dans leur position de pose. */
     void arreter() {
         eclairer(null, 0);
+        tacher(null, 0);
         for (Projecteur q : projecteurs) {
             q.faisceau.remove();
             for (int i = 0; i < q.corps.size(); i++) if (q.corps.get(i).isValid()) poser(q.corps.get(i), q.repos.get(i));

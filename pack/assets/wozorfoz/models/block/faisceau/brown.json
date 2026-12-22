@@ -1,0 +1,1 @@
+{"textures":{"h":"wozorfoz:block/faisceau/tache_brown","h_t":"wozorfoz:block/faisceau/tache_t_brown","particle":"minecraft:block/brown_stained_glass"},"ambientocclusion":false,"elements":[{"from":[-8,0,-8.0],"to":[8,0,8.0],"shade":false,"light_emission":15,"faces":{"up":{"uv":[0,0,16,16],"texture":"#h"}}}]}
