@@ -56,10 +56,14 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
     private static final class Effet {
         String type;
         List<Projecteur> membres;
-        int pas;           // ticks entre deux étapes
+        double pas;        // ticks entre deux étapes (décimales permises : l'effet reste calé sur le tempo)
+        long debut;        // tick de la première étape
         long prochain;
         int etape;
-        int largeur = 1;   // chenillard : projecteurs allumés en même temps
+        int largeur = 1;   // chenillard : pas allumés en même temps
+        int[] rangs;       // chenillard : étape à laquelle s'allume chaque membre
+        int nbRangs;
+        boolean rebond;    // chenillard : aller-retour
         int decalage;      // arc-en-ciel : écart de couleur entre voisins
         Material c1, c2;   // alternance
     }
@@ -138,16 +142,25 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         }
         for (Effet e : effets) {
             if (tick < e.prochain) continue;
-            e.prochain = tick + e.pas;
+            // recalculé depuis le départ : les arrondis ne s'accumulent pas
+            e.prochain = Math.max(tick + 1, e.debut + Math.round((e.etape + 1) * e.pas));
             int n = e.membres.size();
             for (int i = 0; i < n; i++) {
                 Projecteur p = e.membres.get(i);
                 if (!p.allume) continue;
                 switch (e.type) {
                     case "chenillard" -> {
-                        // aller de gauche à droite, une fenêtre de `largeur` projecteurs allumés
-                        int pos = e.etape % n;
-                        boolean dedans = ((i - pos) % n + n) % n < e.largeur;
+                        // une fenêtre de `largeur` rangs allumés avance d'un rang par étape
+                        int r = e.rangs[i], m = e.nbRangs;
+                        boolean dedans;
+                        if (e.rebond) {
+                            int course = Math.max(0, m - e.largeur);
+                            int x = course == 0 ? 0 : e.etape % (2 * course);
+                            int pos = x <= course ? x : 2 * course - x;
+                            dedans = r >= pos && r < pos + e.largeur;
+                        } else {
+                            dedans = Math.floorMod(r - e.etape, m) < e.largeur;
+                        }
                         if (p.visible != dedans) {
                             p.visible = dedans;
                             p.appliquerVisibilite(this);
@@ -570,24 +583,28 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                     e.c2 = e.c1 == null ? null : couleur(s, a[3]);
                     Float t = e.c2 == null ? null : nombre(s, a[4]);
                     if (t == null) return;
-                    e.pas = Math.max(1, t.intValue());
+                    e.pas = Math.max(1, t);
                 } else {
                     if (a.length < 3) {
                         s.sendMessage(sous.equals("remplir") ? "§c/lumiere remplir <cible> <ticks_par_pas> §7(s'allument un à un de gauche à droite, vu du public)"
                                 : sous.equals("chenillard")
-                                ? "§c/lumiere chenillard <cible> <ticks_par_pas> [nombre_allumés]"
+                                ? "§c/lumiere chenillard <cible> <ticks_par_pas> [nombre_allumés] [" + String.join("|", SENS) + "]"
                                 : "§c/lumiere arcenciel <cible> <ticks_par_pas> [écart_entre_voisins]");
                         return;
                     }
                     Float t = nombre(s, a[2]);
                     Float x = a.length >= 4 ? nombre(s, a[3]) : Float.valueOf(1);
                     if (t == null || x == null) return;
-                    e.pas = Math.max(1, t.intValue());
-                    if (sous.equals("chenillard")) e.largeur = Math.max(1, x.intValue());
+                    e.pas = Math.max(1, t);
+                    if (sous.equals("chenillard")) {
+                        e.largeur = Math.max(1, x.intValue());
+                        if (!ordonner(s, e, l, a.length >= 5 ? a[4].toLowerCase(Locale.ROOT) : "droite")) return;
+                    }
                     else e.decalage = x.intValue();
                 }
                 retirerDesEffets(l);
                 e.membres = new ArrayList<>(l);
+                e.debut = tick;
                 e.prochain = tick;
                 for (Projecteur p : l) {
                     if (!p.allume) {
@@ -782,6 +799,56 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         }
     }
 
+    static final List<String> SENS = List.of("droite", "gauche", "rebond", "centre", "bords", "avant", "arriere");
+
+    /**
+     * Rang de chaque projecteur dans le chenillard. centre : du milieu vers les bords, symétrique ; bords : l'inverse ;
+     * arriere : de l'avant vers le fond, toutes les poutres ensemble ; avant : l'inverse.
+     */
+    private boolean ordonner(CommandSender s, Effet e, List<Projecteur> l, String sens) {
+        if (!SENS.contains(sens)) {
+            s.sendMessage("§cSens du chenillard : " + String.join(", ", SENS));
+            return false;
+        }
+        int n = l.size();
+        e.rangs = new int[n];
+        e.nbRangs = n;
+        e.rebond = sens.equals("rebond");
+        boolean largeurSym = sens.equals("centre") || sens.equals("bords");
+        boolean profondeur = sens.equals("avant") || sens.equals("arriere");
+        if (!largeurSym && !profondeur) {
+            for (int i = 0; i < n; i++) e.rangs[i] = sens.equals("gauche") ? n - 1 - i : i;
+            return true;
+        }
+        if (sceneCentre == null) {
+            s.sendMessage("§cCe sens a besoin du repère de scène : §e/lumiere scene");
+            return false;
+        }
+        long[] v = new long[n];
+        TreeSet<Long> valeurs = new TreeSet<>();
+        double milieu = 0;                         // milieu du groupe, plutôt que le repère posé à la main
+        if (largeurSym) {
+            double mn = Double.MAX_VALUE, mx = -Double.MAX_VALUE;
+            for (Projecteur p : l) {
+                mn = Math.min(mn, lateral(p));
+                mx = Math.max(mx, lateral(p));
+            }
+            milieu = (mn + mx) / 2;
+        }
+        for (int i = 0; i < n; i++) {
+            v[i] = Math.round(largeurSym ? Math.abs(lateral(l.get(i)) - milieu) : avance(l.get(i)));
+            valeurs.add(v[i]);
+        }
+        List<Long> ordre = new ArrayList<>(valeurs);
+        boolean inverse = sens.equals("bords") || sens.equals("arriere");
+        e.nbRangs = ordre.size();
+        for (int i = 0; i < n; i++) {
+            int r = ordre.indexOf(v[i]);
+            e.rangs[i] = inverse ? e.nbRangs - 1 - r : r;
+        }
+        return true;
+    }
+
     /** Sort ces projecteurs des effets de groupe en cours (un effet vide disparaît). */
     // ---------------------------------------------------------------- déplacement de la scène (WzScene)
 
@@ -906,6 +973,8 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
         } else if ((a.length == 3 && (a[0].equalsIgnoreCase("allumer") || a[0].equalsIgnoreCase("couleur")
                 || a[0].equalsIgnoreCase("alterner"))) || (a.length == 4 && a[0].equalsIgnoreCase("alterner"))) {
             c.addAll(COULEURS.keySet());
+        } else if (a.length == 5 && a[0].equalsIgnoreCase("chenillard")) {
+            c.addAll(SENS);
         } else if (a.length >= 3 && a.length <= 5 && a[0].equalsIgnoreCase("pointer") && s instanceof Player j) {
             Block b = j.getTargetBlockExact(64);
             if (b != null) c.add(String.valueOf(a.length == 3 ? b.getX() : a.length == 4 ? b.getY() : b.getZ()));
