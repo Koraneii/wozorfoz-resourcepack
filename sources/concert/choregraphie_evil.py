@@ -9,6 +9,7 @@ def beat(i): return float(bt[min(i,len(bt)-1)])
 def bar(t0,n): return beat(bi(t0)+4*n)       # n-ième mesure après t0
 
 ALL=["lyres","lyresbis","pars","leds","led_dj_bas","led_dj_haut"]
+T1,T2=10.909,5.4545      # un temps, un demi-temps en ticks (110 BPM)
 AV="lyres_av"            # 8 lyres au sol, face à la fosse (inclinaison positive = vers le ciel)
 def allumer(t,col,*cibles):
     at(t,*[f"lumiere allumer {c} {col}" for c in cibles])
@@ -25,7 +26,7 @@ def section_couplet(t0,t1,c1,c2):
     stop(t0,*ALL)
     allumer(t0,c1,"lyres","lyresbis","pars","leds","led_dj_haut")
     at(t0,f"lumiere eventail lyres 35 -25 10", f"lumiere balayage lyresbis -30 30 22 2 -20",
-       f"lumiere alterner leds {c1} {c2} 11", f"lumiere chenillard led_dj_bas 6 3", f"lumiere couleur led_dj_bas {c1}",
+       f"lumiere alterner leds {c1} {c2} {T1}", f"lumiere chenillard led_dj_bas 6 3", f"lumiere couleur led_dj_bas {c1}",
        f"lumiere allumer booth {c1}", "eclairage niveau washs 8 20", "eclairage niveau fosse 4 20")
     # au sol : ciseaux lents vers le ciel dans l'autre couleur ; public : gauche / droite sur le temps
     stop(t0,AV); allumer(t0,c2,AV)
@@ -37,7 +38,7 @@ def section_couplet(t0,t1,c1,c2):
         if n%2==0: at(tb,"eclairage flash blinders 3 15 8")
         else: at(tb,"lumiere flash pars 3")
         if n==4: at(tb,f"lumiere couleur lyres {c2}",f"lumiere eventail lyres 50 -15 20",
-                    f"lumiere couleur {AV} {c1}",f"lumiere eventail {AV} 40 40 20",f"public vague {c2} {c1} 43")
+                    f"lumiere couleur {AV} {c1}",f"lumiere eventail {AV} 40 40 20",f"lumiere chenillard {AV} {T2} 2 centre",f"public vague {c2} {c1} 43")
         n+=1
     return n
 
@@ -76,7 +77,7 @@ def drop(t0,t1,c1,c2,co2=True,flammes_toutes=4,visuel="evil-refrain"):
         at(tb,"eclairage flash blinders 3 15 8" if n%2==0 else "lumiere flash pars 3")
         if n%flammes_toutes==0: at(tb,"pyro flamme flammes 12 5")
         if n==4: at(tb,f"lumiere couleur lyres {c2}",f"lumiere couleur pars {c2}","lumiere eventail lyresbis 25 -35 6",
-                    f"lumiere couleur {AV} {c1}",f"lumiere balayage {AV} -40 40 11 0 50 miroir",f"public alterner {c1} {c2} 11")
+                    f"lumiere couleur {AV} {c1}",f"lumiere balayage {AV} -40 40 11 0 50 miroir",f"lumiere chenillard {AV} {T2} 3 rebond",f"public alterner {c1} {c2} 11")
         if n==6: at(tb,"lumiere strobe pars 3")
         if n==7: at(tb,"lumiere stop pars",f"lumiere couleur pars {c1}")
         n+=1
@@ -140,10 +141,10 @@ at(bar(144.08,2),"lumiere balayage lyres -20 20 44 3 -60")
 # sur le pont : nappe de fumée bleue, rideaux de lumière très lents au sol, public qui scintille
 at(144.08,f"lumiere stop {AV}",f"lumiere allumer {AV} bleu",f"lumiere viser {AV} 0 75 40","public scintille bleu_clair")
 fumee(144.08,"bleu",14)
-at(bar(144.08,4),f"lumiere balayage {AV} -20 20 86 0 65 miroir")
+at(bar(144.08,4),f"lumiere balayage {AV} -20 20 86 0 65 miroir",f"lumiere chenillard {AV} {T1} 3 centre")
 # ----------------------------------------------------------------- montée finale
 at(161.52,f"lumiere eteindre {AV}","public vague bleu blanc 43","lumiere allumer leds blanc","lumiere chenillard leds 4 3","lumiere chenillard led_dj_bas 4 2")
-at(166.02,f"lumiere stop {AV}",f"lumiere viser {AV} 0 0 0","public vague violet blanc 21","lumiere allumer lyresbis rouge","lumiere balayage lyresbis -25 25 22 2 -20","eclairage niveau washs 8 80")
+at(166.02,f"lumiere stop {AV}",f"lumiere viser {AV} 0 0 0","public vague violet blanc 21","lumiere allumer lyresbis rouge","lumiere balayage lyresbis -25 25 22 2 -20",f"lumiere chenillard lyresbis {T2} 2 arriere","eclairage niveau washs 8 80")
 at(170.25,f"lumiere allumer {AV} rouge",f"lumiere viser {AV} 0 85 115","public vague rouge blanc 21","lumiere allumer pars rouge","lumiere strobe pars 6","lumiere chenillard leds 2 4")
 at(174.61,f"lumiere strobe {AV} 3","public vague rouge blanc 11","lumiere strobe lyres 3","lumiere couleur lyres rouge","lumiere strobe wozorfoz 4","lumiere chenillard led_dj_bas 2 3")
 last=beat(bi(176.80)-1)
@@ -152,9 +153,9 @@ at(last,"lumiere stop lyres","lumiere stop wozorfoz","lumiere eteindre lyres","l
 # ----------------------------------------------------------------- final
 at(176.80,"lumiere allumer wozorfoz rouge")
 drop(176.80,196.44,"rouge","blanc",flammes_toutes=2,visuel="evil-final")
-at(187.71,"public arcenciel 4",f"lumiere arcenciel {AV} 4 1","pyro co2 co2 20 7","lumiere strobe wozorfoz 3")
+at(187.71,"public arcenciel 4",f"lumiere arcenciel {AV} {T2} 1",f"lumiere chenillard lyres {T2} 3 arriere","pyro co2 co2 20 7","lumiere strobe wozorfoz 3")
 at(189.89,"lumiere stop wozorfoz","lumiere allumer wozorfoz rouge")
-at(194.26,f"lumiere stop {AV}",f"lumiere allumer {AV} blanc",f"lumiere eventail {AV} 60 40 4","public couleur blanc","pyro co2 co2 25 8","pyro flamme flammes 25 7","eclairage flash blinders 6 15 20")
+at(194.26,"lumiere stop lyres","lumiere balayage lyres -45 45 11 0 -25 miroir",f"lumiere stop {AV}",f"lumiere allumer {AV} blanc",f"lumiere eventail {AV} 60 40 4","public couleur blanc","pyro co2 co2 25 8","pyro flamme flammes 25 7","eclairage flash blinders 6 15 20")
 # ----------------------------------------------------------------- fin
 stop(196.44,*ALL)
 ecrans(196.44,"evil-fin")
