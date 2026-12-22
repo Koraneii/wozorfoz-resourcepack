@@ -27,13 +27,26 @@ actions:
     groupe: salve-finale
 ```
 
+### Enchaîner deux morceaux (depuis la 1.1.0, avec pv-addon-enceintes 1.7.0)
+
+```yaml
+piste: "local://boom-evil.mp3"   # ou le numéro du morceau dans la playlist de l'enceinte
+enchainer: "3:23.50"             # dans une setlist, le morceau suivant démarre à cet instant
+fondu: 2.5                       # secondes de fondu de sortie à partir de là
+```
+
+Le morceau suivant est chargé en silence pendant le premier, il part donc sans délai. Sans `enchainer`, le morceau va au bout, puis la `pause` de la setlist s'applique. Avec `piste`, `/seq play <morceau> 1:20` démarre aussi la musique à 1:20.
+
+`/seq play boom-evil+demons-shot 3:05` enchaîne deux morceaux sans setlist, à partir de 3:05 du premier : pratique pour répéter une transition.
+
 Temps : `m:ss.cc`, `ss.cc` ou en ticks (`250t`). Une erreur (temps mal écrit, groupe inconnu) est signalée au chargement avec le numéro de l'action, sans bloquer les autres timelines.
 
 ## Commandes (`sequenceur.regie`, op par défaut)
 
 | Commande | Effet |
 | --- | --- |
-| `/seq play <morceau\|setlist> [depuis]` | Lance musique et effets. Avec `depuis` (ex. `1:20`), joue les effets à partir de cet instant, **sans musique** |
+| `/seq play <morceau\|setlist> [depuis]` | Lance musique et effets. Avec `depuis` (ex. `1:20`), joue les effets à partir de cet instant, sans musique si la timeline n'a pas de `piste` |
+| `/seq prepare <morceau\|setlist\|a+b>` | Charge la musique d'avance : le `play` suivant part sans attendre |
 | `/seq rehearse <morceau> [depuis]` | Répétition sans musique, temps affiché en barre d'action |
 | `/seq pause` / `/seq resume` | Pause et reprise (la musique s'arrête à la pause et ne reprend pas en cours de morceau) |
 | `/seq stop` | Arrêt d'urgence : coupe la musique et lance les commandes `arret` de `config.yml` |

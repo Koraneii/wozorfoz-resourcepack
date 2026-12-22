@@ -8,12 +8,16 @@ offset: 0
 # Plafond de commandes exécutées dans un même tick (les suivantes partent au tick d'après).
 max-actions-par-tick: 40
 
+# Secondes laissées à la musique pour se charger avant un départ (0 si /seq prepare a été fait).
+preparation: 3
+
 # Commandes lancées par /seq stop (et à l'arrêt du serveur pendant un show) pour remettre la scène à zéro.
 arret:
   - "enceinte stop tout"
   - "lumiere eteindre tout"
   - "eclairage noir 20"
   - "pyro stop tout"
+  - "public eteindre"
 
 # Groupes d'actions réutilisables dans les timelines (« groupe: flash-rouge »).
 groupes:
@@ -26,8 +30,9 @@ groupes:
     - "pyro co2 co2 30"
     - "lumiere strobe tout 2"
 
-# Setlists : morceaux enchaînés, avec un temps mort en secondes entre deux.
+# Setlists : morceaux enchaînés. Une timeline qui contient « enchainer: "3:23.5" » lance la suivante à cet instant,
+# sans coupure ; sinon le morceau va au bout, puis « pause » secondes de temps mort.
 setlists:
   concert-9-ans:
-    morceaux: []
+    morceaux: [boom-evil, demons-shot]
     pause: 5

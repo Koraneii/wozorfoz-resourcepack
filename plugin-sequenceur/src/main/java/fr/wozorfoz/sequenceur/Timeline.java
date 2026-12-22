@@ -21,6 +21,9 @@ final class Timeline {
     final String nom;
     String enceinte = "";
     long offset;          // ms, s'ajoute au décalage global
+    String piste = "";    // morceau à jouer sur l'enceinte : n° dans sa playlist, ou lien (vide = playlist entière)
+    long enchainer;       // ms : dans une setlist, le morceau suivant démarre à cet instant (0 = à la fin)
+    long fondu;           // ms : fondu de sortie de la musique à partir de cet instant
     long duree;           // ms (0 = fin à la dernière action)
     final List<Action> actions = new ArrayList<>();
     final List<String> erreurs = new ArrayList<>();
@@ -59,6 +62,13 @@ final class Timeline {
         }
         t.enceinte = y.getString("enceinte", "");
         t.offset = y.getLong("offset", 0);
+        t.piste = String.valueOf(y.get("piste", "")).trim();
+        try {
+            if (y.contains("enchainer")) t.enchainer = temps(y.getString("enchainer"));
+        } catch (RuntimeException e) {
+            t.erreurs.add("enchainer mal écrit : " + y.get("enchainer"));
+        }
+        t.fondu = Math.round(Math.max(0, y.getDouble("fondu", 0)) * 1000);
         try {
             if (y.contains("duree")) t.duree = temps(y.get("duree"));
         } catch (RuntimeException e) {

@@ -50,6 +50,13 @@ public final class SequenceurPlugin extends JavaPlugin implements TabExecutor {
     private long retardMax;
     private int sautes;
 
+    // enchaînements : un morceau est préparé en silence avant de partir, pour démarrer sans délai
+    private Timeline enAttente;       // départ différé, le temps que la musique soit prête
+    private long attenteDepuis;       // instant de départ dans ce morceau
+    private long departPrevu;         // ns
+    private String prete = "";        // options du dernier morceau préparé
+    private long preparerA;           // ns : quand préparer le morceau suivant (0 = rien à faire)
+
     @Override
     public void onEnable() {
         saveDefaultConfig();
@@ -114,6 +121,46 @@ public final class SequenceurPlugin extends JavaPlugin implements TabExecutor {
     }
 
     private void lancer(CommandSender s, Timeline t, long depuis, boolean rep) {
+        lancer(s, t, depuis, rep, false);
+    }
+
+    /** Options de lecture transmises à l'enceinte ; l'enchaînement est connu d'avance, le fondu est donc exact. */
+    private String options(Timeline t, long depuis) {
+        String o = " piste=" + t.piste;
+        if (depuis > 0) o += " depuis=" + depuis / 1000.0;
+        if (!suite.isEmpty() && t.enchainer > depuis) o += " sortie=" + t.enchainer / 1000.0 + " fondu=" + t.fondu / 1000.0;
+        return o;
+    }
+
+    private void preparer(Timeline t, long depuis) {
+        if (t.piste.isEmpty() || t.enceinte.isEmpty()) return;
+        prete = t.enceinte + options(t, depuis);
+        commande("enceinte preparer " + prete);
+    }
+
+    /** Départ demandé par la régie : laisse quelques secondes à la musique pour se charger si elle n'est pas prête. */
+    private void demarrer(CommandSender s, Timeline t, long depuis, boolean rep) {
+        enAttente = null;
+        if (rep || t.piste.isEmpty() || t.enceinte.isEmpty() || prete.equals(t.enceinte + options(t, depuis))) {
+            lancer(s, t, depuis, rep);
+            return;
+        }
+        if (courante != null) arreter(s, false);
+        preparer(t, depuis);
+        double sec = Math.max(0, getConfig().getDouble("preparation", 3));
+        enAttente = t;
+        attenteDepuis = depuis;
+        departPrevu = System.nanoTime() + Math.round(sec * 1e9);
+        s.sendMessage("§6[Séquenceur] §7Chargement de " + t.nom + ", départ dans " + Math.round(sec) + " s.");
+    }
+
+    /** « a+b+c » ou le nom d'une setlist : ses morceaux, sinon null. */
+    private List<String> morceaux(String nom) {
+        if (setlists.containsKey(nom)) return setlists.get(nom);
+        return nom.contains("+") && !timelines.containsKey(nom) ? List.of(nom.split("\\+")) : null;
+    }
+
+    private void lancer(CommandSender s, Timeline t, long depuis, boolean rep, boolean relais) {
         if (courante != null) arreter(s, false);
         courante = t;
         repetition = rep;
@@ -123,25 +170,55 @@ public final class SequenceurPlugin extends JavaPlugin implements TabExecutor {
         sautes = 0;
         index = 0;
         while (index < t.actions.size() && t.actions.get(index).ms() < depuis) index++;
-        musique = !rep && depuis == 0 && !t.enceinte.isEmpty();
+        musique = !rep && (depuis == 0 || !t.piste.isEmpty()) && !t.enceinte.isEmpty();
         // le temps des effets = réel - décalages ; on cale le départ pour que tempsEffets() == depuis maintenant
         departNs = System.nanoTime() - (depuis + offsetGlobal() + t.offset) * 1_000_000L;
-        if (musique) commande("enceinte jouer " + t.enceinte);
+        if (musique) commande("enceinte jouer " + t.enceinte + (t.piste.isEmpty() ? "" : options(t, depuis) + (relais ? " relais" : "")));
+        prete = "";
+        preparerA = suite.isEmpty() || rep ? 0 : System.nanoTime() + 3_000_000_000L;
         journal.add("Départ " + LocalDateTime.now() + " : " + t.nom + (rep ? " (répétition)" : "")
                 + (depuis > 0 ? " depuis " + Timeline.format(depuis) : "") + ", décalage " + (offsetGlobal() + t.offset) + " ms");
         s.sendMessage("§6[Séquenceur] §a▶ " + t.nom + (rep ? " §7(répétition, sans musique)" : "")
                 + (depuis > 0 ? " §7depuis " + Timeline.format(depuis) : "")
-                + (!rep && depuis > 0 && !t.enceinte.isEmpty() ? " §e— sans musique (l'enceinte ne sait pas démarrer en cours de morceau)" : "")
+                + (!rep && depuis > 0 && t.piste.isEmpty() && !t.enceinte.isEmpty() ? " §e— sans musique (ajoute « piste: » à la timeline pour démarrer en cours de morceau)" : "")
                 + (!rep && t.enceinte.isEmpty() ? " §e— aucune enceinte indiquée dans la timeline" : ""));
     }
 
     private void boucle() {
+        if (enAttente != null) {
+            if (System.nanoTime() < departPrevu) return;
+            Timeline t = enAttente;
+            enAttente = null;
+            lancer(Bukkit.getConsoleSender(), t, attenteDepuis, false);
+            return;
+        }
         if (courante == null) {
             if (!suite.isEmpty() && System.nanoTime() >= attenteJusqua) suivant(Bukkit.getConsoleSender());
             return;
         }
         if (pauseMs >= 0) return;
         long t = tempsEffets();
+        if (preparerA > 0 && System.nanoTime() >= preparerA) {
+            preparerA = 0;
+            String n = suite.pollFirst();           // les options du suivant dépendent de ce qui vient après lui
+            Timeline x = timelines.get(n);
+            if (x != null) preparer(x, 0);
+            suite.addFirst(n);
+        }
+        // enchaînement : le suivant part pendant que la musique de celui-ci finit
+        if (courante.enchainer > 0 && !suite.isEmpty() && !repetition
+                && t + offsetGlobal() + courante.offset >= courante.enchainer) {
+            Timeline fini = courante;
+            Timeline x = timelines.get(suite.pollFirst());
+            journal.add("Enchaînement à " + Timeline.format(t) + (x == null ? " : morceau suivant introuvable" : " vers " + x.nom));
+            ecrireJournal();
+            boolean relais = musique && x != null && x.enceinte.equalsIgnoreCase(fini.enceinte) && !x.piste.isEmpty();
+            if (x != null) {
+                courante = null;
+                lancer(Bukkit.getConsoleSender(), x, 0, false, relais);
+                return;
+            }
+        }
         int max = Math.max(1, getConfig().getInt("max-actions-par-tick", 40));
         int faites = 0;
         List<Timeline.Action> a = courante.actions;
@@ -206,6 +283,9 @@ public final class SequenceurPlugin extends JavaPlugin implements TabExecutor {
         pauseMs = -1;
         if (urgence) {
             suite.clear();
+            enAttente = null;
+            preparerA = 0;
+            prete = "";
             for (String c : getConfig().getStringList("arret")) commande(c.startsWith("/") ? c.substring(1) : c);
         }
     }
@@ -257,12 +337,21 @@ public final class SequenceurPlugin extends JavaPlugin implements TabExecutor {
                         return true;
                     }
                 }
-                if (setlists.containsKey(a[1]) && !rep) {
-                    suite.clear();
-                    suite.addAll(setlists.get(a[1]));
-                    pauseEntre = pausesSetlist.getOrDefault(a[1], 5000L);
+                List<String> liste = rep ? null : morceaux(a[1]);
+                if (liste != null) {
+                    for (String n : liste) if (!timelines.containsKey(n)) {
+                        s.sendMessage("§cTimeline « " + n + " » introuvable. §7/seq list");
+                        return true;
+                    }
+                    if (liste.isEmpty()) {
+                        s.sendMessage("§cCette setlist est vide (setlists dans config.yml).");
+                        return true;
+                    }
                     if (courante != null) arreter(s, false);
-                    suivant(s);
+                    suite.clear();
+                    suite.addAll(liste);
+                    pauseEntre = pausesSetlist.getOrDefault(a[1], 5000L);
+                    demarrer(s, timelines.get(suite.pollFirst()), depuis, false);
                     return true;
                 }
                 Timeline t = timelines.get(a[1]);
@@ -271,7 +360,29 @@ public final class SequenceurPlugin extends JavaPlugin implements TabExecutor {
                     return true;
                 }
                 suite.clear();
-                lancer(s, t, depuis, rep);
+                demarrer(s, t, depuis, rep);
+            }
+            case "prepare", "preparer" -> {
+                if (a.length < 2) {
+                    s.sendMessage("§c/seq prepare <morceau|setlist|a+b>");
+                    return true;
+                }
+                if (courante != null || enAttente != null) {
+                    s.sendMessage("§cUn show est en cours.");
+                    return true;
+                }
+                List<String> liste = morceaux(a[1]);
+                Timeline t = timelines.get(liste == null ? a[1] : liste.isEmpty() ? "" : liste.get(0));
+                if (t == null) {
+                    s.sendMessage("§cAucune timeline ni setlist « " + a[1] + " ». §7/seq list");
+                    return true;
+                }
+                suite.clear();
+                if (liste != null) suite.addAll(liste.subList(1, liste.size()));
+                preparer(t, 0);
+                suite.clear();
+                s.sendMessage(t.piste.isEmpty() ? "§eCette timeline n'a pas de « piste: », rien à préparer."
+                        : "§6[Séquenceur] §a" + t.nom + " se prépare : §e/seq play " + a[1] + " §apartira sans attendre.");
             }
             case "pause" -> {
                 if (courante == null || pauseMs >= 0) {
@@ -294,7 +405,7 @@ public final class SequenceurPlugin extends JavaPlugin implements TabExecutor {
                 s.sendMessage("§6[Séquenceur] §a▶ reprise à " + Timeline.format(p) + " §7(sans musique)");
             }
             case "stop" -> {
-                boolean rien = courante == null && suite.isEmpty();
+                boolean rien = courante == null && enAttente == null && suite.isEmpty();
                 arreter(s, true);
                 s.sendMessage(rien ? "§6[Séquenceur] §7Aucun show en cours ; commandes d'arrêt exécutées."
                         : "§6[Séquenceur] §c■ Show arrêté, scène remise à zéro.");
@@ -304,6 +415,7 @@ public final class SequenceurPlugin extends JavaPlugin implements TabExecutor {
                     s.sendMessage("§cPas de morceau suivant dans la setlist.");
                     return true;
                 }
+                enAttente = null;
                 if (courante != null) arreter(s, false);
                 suivant(s);
             }
@@ -354,7 +466,8 @@ public final class SequenceurPlugin extends JavaPlugin implements TabExecutor {
 
     private void aide(CommandSender s) {
         s.sendMessage("§6WzSéquenceur");
-        s.sendMessage("§e/seq play <morceau|setlist> [depuis] §7: musique + effets ; « depuis » joue sans musique à partir d'un instant");
+        s.sendMessage("§e/seq play <morceau|setlist|a+b> [depuis] §7: musique + effets, morceaux enchaînés avec « + »");
+        s.sendMessage("§e/seq prepare <morceau|setlist|a+b> §7: charge la musique d'avance, pour un départ immédiat");
         s.sendMessage("§e/seq rehearse <morceau> [depuis] §7: répétition sans musique, temps affiché en barre d'action");
         s.sendMessage("§e/seq pause §7| §eresume §7| §estop §7(arrêt d'urgence + remise à zéro) §7| §enext §7| §eseek <m:ss>");
         s.sendMessage("§e/seq offset [ms] §7| §elist §7| §ereload");
@@ -363,8 +476,8 @@ public final class SequenceurPlugin extends JavaPlugin implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> c = new ArrayList<>();
-        if (a.length == 1) c.addAll(List.of("play", "rehearse", "pause", "resume", "stop", "next", "seek", "offset", "list", "reload"));
-        else if (a.length == 2 && List.of("play", "jouer", "rehearse", "repeter").contains(a[0].toLowerCase(Locale.ROOT))) {
+        if (a.length == 1) c.addAll(List.of("play", "prepare", "rehearse", "pause", "resume", "stop", "next", "seek", "offset", "list", "reload"));
+        else if (a.length == 2 && List.of("play", "jouer", "prepare", "rehearse", "repeter").contains(a[0].toLowerCase(Locale.ROOT))) {
             c.addAll(timelines.keySet());
             if (!a[0].startsWith("re")) c.addAll(setlists.keySet());
         }
