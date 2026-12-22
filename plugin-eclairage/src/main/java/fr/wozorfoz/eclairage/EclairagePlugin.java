@@ -28,6 +28,7 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
     /** ambiance -> (zone -> niveau) */
     private final Map<String, Map<String, Integer>> ambiances = new LinkedHashMap<>();
     private final Map<UUID, Location[]> selections = new HashMap<>();
+    private final List<Suivi> suivis = new ArrayList<>();
     private File fichier;
     private long tick;
 
@@ -35,6 +36,9 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
     public void onEnable() {
         fichier = new File(getDataFolder(), "eclairage.yml");
         charger();
+        for (org.bukkit.World w : org.bukkit.Bukkit.getWorlds())
+            for (var e : w.getEntitiesByClass(org.bukkit.entity.BlockDisplay.class))
+                if (e.getScoreboardTags().contains("wze_faisceau")) e.remove();
         var c = getCommand("eclairage");
         if (c != null) {
             c.setExecutor(this);
@@ -50,11 +54,13 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
                 if (avant && z.cible < 0) fini = true;
             }
             if (fini) sauver();
+            for (Suivi v : suivis) v.tick(tick);
         }, 1L, 1L);
     }
 
     @Override
     public void onDisable() {
+        arreterSuivis(new ArrayList<>(zones.values()));
         // un fondu interrompu : on pose directement le niveau visé
         for (Zone z : zones.values()) {
             if (z.avantFlash >= 0 || z.cible >= 0) z.appliquer(z.niveauStable());
@@ -218,6 +224,7 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
                 s.sendMessage("§aGroupe mis à jour.");
             }
             case "liste" -> liste(s);
+            case "suivre" -> suivre(s, a);
             case "montrer" -> {
                 if (!(s instanceof Player j) || a.length < 2) {
                     s.sendMessage("§c/eclairage montrer <zone> §7(en jeu)");
@@ -273,7 +280,10 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
                 z.pointsPerso = new ArrayList<>();
                 if (a.length >= 5) z.groupe = a[4];
                 Zone ancienne = zones.put(z.nom, z);
-                if (ancienne != null) ancienne.appliquer(0);
+                if (ancienne != null) {
+                    arreterSuivis(List.of(ancienne));
+                    ancienne.appliquer(0);
+                }
                 enAttente.put(j.getUniqueId(), z);
                 sauver();
                 s.sendMessage("§aProjecteur « " + z.nom + " » trouvé. §eVise maintenant le sol qu'il doit éclairer §aet tape §e/eclairage projecteur sol");
@@ -284,6 +294,7 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
                     s.sendMessage("§c/eclairage projecteur supprimer <nom>");
                     return;
                 }
+                arreterSuivis(List.of(z));
                 zones.remove(z.nom);
                 z.appliquer(0);
                 for (Map<String, Integer> m : ambiances.values()) m.remove(z.nom);
@@ -337,6 +348,7 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
                     s.sendMessage("§cVise un bloc du sol (96 blocs au plus).");
                     return;
                 }
+                arreterSuivis(List.of(z));
                 int niveau = z.niveau;
                 z.appliquer(0);
                 // tache ronde : un point tous les 2 blocs dans le rayon, juste au-dessus du sol visé
@@ -415,6 +427,53 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
         }
     }
 
+    // ---------------------------------------------------------------- poursuites
+
+    /** Libère ces projecteurs : un suivi s'arrête en entier dès qu'un de ses projecteurs est repris. */
+    private void arreterSuivis(List<Zone> l) {
+        suivis.removeIf(v -> {
+            if (java.util.Collections.disjoint(v.zones, l)) return false;
+            v.arreter();
+            return true;
+        });
+    }
+
+    private void suivre(CommandSender s, String[] a) {
+        if (a.length < 3) {
+            s.sendMessage("§c/eclairage suivre <poursuite|groupe> <joueur|stop>");
+            return;
+        }
+        List<Zone> l = cible(s, a[1]);
+        l.removeIf(z -> !z.estProjecteur() || !(org.bukkit.Bukkit.getEntity(z.optique) instanceof org.bukkit.entity.ItemDisplay d)
+                || !d.getScoreboardTags().contains("wz_sc_poursuite"));
+        if (a[2].equalsIgnoreCase("stop")) {
+            arreterSuivis(l);
+            s.sendMessage("§aLes poursuites reviennent à leur tache fixe.");
+            return;
+        }
+        if (l.isEmpty()) {
+            s.sendMessage("§cAucune poursuite sur trépied dans « " + a[1] + " » (ou elle n'est pas chargée).");
+            return;
+        }
+        Player p = org.bukkit.Bukkit.getPlayerExact(a[2]);
+        if (p == null) {
+            s.sendMessage("§cJoueur « " + a[2] + " » introuvable.");
+            return;
+        }
+        arreterSuivis(l);
+        for (Zone z : l) {
+            int n = z.niveauStable();
+            z.cible = -1;
+            z.avantFlash = -1;
+            z.appliquer(0);          // retire la tache fixe avant de suivre
+            z.suivi = true;
+            z.appliquer(n);
+            if (n == 0) z.fondu(13, 15, tick);
+        }
+        suivis.add(new Suivi(p, l));
+        s.sendMessage("§a" + l.size() + " poursuite(s) sur " + p.getName() + ". §7Intensité : §e/eclairage niveau " + a[1] + " <0-15> [ticks]");
+    }
+
     private void ambiance(CommandSender s, String[] a) {
         if (a.length < 2) {
             s.sendMessage("§c/eclairage ambiance <nom> [fondu_ticks] §7| §cenregistrer <nom> §7| §csupprimer <nom> §7| §cliste");
@@ -471,6 +530,7 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
      * WorldEdit ne les copie pas) en retenant leur niveau ; « scene-deplacer » recale les zones et les rallume.
      */
     private void sceneDeplacement(CommandSender s, String[] a) {
+        arreterSuivis(new ArrayList<>(zones.values()));
         Transfo t = Transfo.lire(a, 1);
         if (t == null) {
             s.sendMessage("§cArguments de déplacement invalides.");
@@ -527,6 +587,7 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
         s.sendMessage("§e/eclairage zone creer <nom> [espacement] §7| §ezone supprimer <nom> §7| §emontrer <zone>");
         s.sendMessage("§e/eclairage projecteur ajouter <nom> [rayon] [groupe] §7(en visant le projecteur) puis §eprojecteur sol §7(en visant le sol)");
         s.sendMessage("§e/eclairage projecteur sol <nom> §7| §eprojecteur rayon <nom> <1-8> §7| §eprojecteur supprimer <nom>");
+        s.sendMessage("§e/eclairage suivre <poursuite|groupe> <joueur|stop> §7: la poursuite accompagne un joueur, avec un faisceau léger");
         s.sendMessage("§e/eclairage niveau <zone|projecteur|groupe|tout> <0-15> [fondu_ticks] §7| §enoir [fondu_ticks] §7| §egroupe <nom> <groupe>");
         s.sendMessage("§e/eclairage flash <cible> [durée_ticks] [niveau] [descente_ticks] §7: coup de lumière (par défaut 3 ticks à 15, retour en 8 ticks)");
         s.sendMessage("§e/eclairage ambiance enregistrer <nom> §7: retient les niveaux actuels de toutes les zones");
@@ -537,13 +598,13 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> c = new ArrayList<>();
         if (a.length == 1) {
-            c.addAll(List.of("aide", "pos1", "pos2", "zone", "projecteur", "groupe", "niveau", "flash", "noir", "ambiance", "liste", "montrer"));
+            c.addAll(List.of("aide", "pos1", "pos2", "zone", "projecteur", "groupe", "niveau", "flash", "noir", "ambiance", "suivre", "liste", "montrer"));
         } else if (a.length == 2) {
             switch (a[0].toLowerCase(Locale.ROOT)) {
                 case "zone" -> c.addAll(List.of("creer", "supprimer"));
                 case "projecteur" -> c.addAll(List.of("ajouter", "sol", "rayon", "supprimer"));
                 case "groupe" -> c.addAll(zones.keySet());
-                case "niveau", "flash" -> {
+                case "niveau", "flash", "suivre" -> {
                     c.addAll(zones.keySet());
                     for (Zone z : zones.values()) if (!z.groupe.isEmpty() && !c.contains(z.groupe)) c.add(z.groupe);
                     c.add("tout");
@@ -559,6 +620,9 @@ public final class EclairagePlugin extends JavaPlugin implements TabExecutor {
             c.addAll(zones.keySet());
         } else if (a.length == 3 && a[0].equalsIgnoreCase("ambiance") && a[1].equalsIgnoreCase("supprimer")) {
             c.addAll(ambiances.keySet());
+        } else if (a.length == 3 && a[0].equalsIgnoreCase("suivre")) {
+            c.add("stop");
+            for (Player p : org.bukkit.Bukkit.getOnlinePlayers()) c.add(p.getName());
         } else if (a.length == 3 && a[0].equalsIgnoreCase("niveau")) {
             c.addAll(List.of("0", "4", "8", "12", "15"));
         }

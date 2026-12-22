@@ -29,6 +29,7 @@ final class Zone {
     // projecteur : tache de lumière au sol (points choisis) et optique qui s'illumine
     List<int[]> pointsPerso;             // null pour une zone en grille
     UUID optique;
+    boolean suivi;                       // une poursuite suit un joueur : sa tache fixe est éteinte
 
     // fondu en cours
     int cible = -1;
@@ -71,7 +72,7 @@ final class Zone {
     List<Block> points() {
         World w = Bukkit.getWorld(monde);
         List<Block> l = new ArrayList<>();
-        if (w == null) return l;
+        if (w == null || suivi) return l;
         if (pointsPerso != null) {
             for (int[] p : pointsPerso) l.add(w.getBlockAt(p[0], p[1], p[2]));
             return l;

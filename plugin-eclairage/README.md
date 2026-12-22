@@ -32,6 +32,7 @@ Un projecteur se comporte comme une zone : niveaux, fondus, groupes, ambiances. 
 | Commande | Effet |
 | --- | --- |
 | `/eclairage niveau <zone\|projecteur\|groupe\|tout> <0-15> [fondu_ticks]` | Change la lumière, avec un fondu (20 ticks = 1 s) |
+| `/eclairage suivre <poursuite\|groupe> <joueur\|stop>` | La poursuite sur trépied accompagne le joueur : corps qui pivote, faisceau très léger, lumière sur lui (resource pack v162) |
 | `/eclairage projecteur sol <nom>` | Déplace la tache au sol (en visant le nouveau sol) |
 | `/eclairage projecteur rayon <nom> <1-8>` | Agrandit ou rétrécit la tache, au même endroit |
 | `/eclairage projecteur supprimer <nom>` | Retire le projecteur et sa lumière (l'objet reste posé) |
