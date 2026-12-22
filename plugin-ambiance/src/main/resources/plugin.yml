@@ -1,0 +1,14 @@
+name: WzAmbiance
+version: '${version}'
+main: fr.wozorfoz.ambiance.AmbiancePlugin
+api-version: '1.21'
+description: Jauge d'ambiance du concert de Wôzorfôz, remplie par les sauts du public
+softdepend: [WzPublic, WzEcrans]
+commands:
+  ambiance:
+    description: Lancer la jauge d'ambiance
+    usage: /ambiance aide
+    permission: wzambiance.regie
+permissions:
+  wzambiance.regie:
+    default: op

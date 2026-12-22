@@ -1,0 +1,52 @@
+# Pupitre de régie. Après une modification : /regie recharger
+colonnes: 4
+taille: 0.24          # côté d'un bouton, en blocs
+hauteur: 0.92         # hauteur au-dessus des pieds à l'installation (plateau du DJ booth : 0,88)
+distance: 0.95        # distance devant toi à l'installation
+
+# Un bouton : nom, couleur (d'un béton Minecraft : red, blue, lime, white…), commandes.
+#   commandes-arret : le bouton devient un interrupteur, ces commandes partent au second appui
+#   confirmer: true : il faut appuyer deux fois en 3 secondes
+boutons:
+  - nom: "FLASH"
+    couleur: white
+    commandes: ["lumiere flash tout 4", "eclairage flash blinders 4 15 10", "public flash 4"]
+  - nom: "BLINDERS"
+    couleur: yellow
+    commandes: ["eclairage flash blinders 6 15 16"]
+  - nom: "STROBE"
+    couleur: light_gray
+    commandes: ["lumiere strobe tout 4"]
+    commandes-arret: ["lumiere strobe tout 0"]
+  - nom: "LASERS"
+    couleur: lime
+    commandes: ["laser allumer tout vert", "laser vague tout 90 12 40"]
+    commandes-arret: ["laser eteindre tout"]
+  - nom: "FLAMMES"
+    couleur: orange
+    commandes: ["pyro flamme flammes 20 6"]
+  - nom: "CO2"
+    couleur: light_blue
+    commandes: ["pyro co2 co2 25 7"]
+  - nom: "FUMÉE"
+    couleur: gray
+    commandes: ["pyro fumee fumees 200 blanc"]
+  - nom: "CONFETTIS"
+    couleur: pink
+    commandes: ["pyro confettis co2 80 8"]
+  - nom: "PUBLIC"
+    couleur: magenta
+    commandes: ["public arcenciel 5"]
+    commandes-arret: ["public scintille blanc"]
+  - nom: "AMBIANCE"
+    couleur: purple
+    commandes: ["ambiance lancer"]
+    commandes-arret: ["ambiance stop"]
+  - nom: "SUIVANT"
+    couleur: blue
+    confirmer: true
+    commandes: ["seq next"]
+  - nom: "STOP"
+    couleur: red
+    confirmer: true
+    commandes: ["seq stop"]

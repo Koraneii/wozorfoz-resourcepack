@@ -184,7 +184,7 @@ final class Projecteur {
             // PAR : réglé une fois (pas de mouvement en spectacle), le modèle tourne sur lui-même
             transformer(entiteTete(), rotation(pan, elevation - repos), new Vector3f(), new Vector3f(1, 1, 1), d);
         }
-        BlockDisplay b = entiteFaisceau();
+        Display b = entiteFaisceau();
         if (b != null) appliquerFaisceau(b, d);
     }
 

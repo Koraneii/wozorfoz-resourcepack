@@ -1,0 +1,13 @@
+name: WzLasers
+version: '${version}'
+main: fr.wozorfoz.lasers.LasersPlugin
+api-version: '1.21'
+description: Lasers de scène du concert de Wôzorfôz (éventails, vagues, tunnels)
+commands:
+  laser:
+    description: Piloter les lasers de scène
+    usage: /laser aide
+    permission: wzlasers.regie
+permissions:
+  wzlasers.regie:
+    default: op

@@ -321,6 +321,18 @@ def m_par():
     box([-4.2, 3, 4.6], [4.2, 11, 5], "noir", rot=rot, faces=("north", "east", "west", "up", "down"))
 
 
+def m_laser():
+    """Laser de scène : boîtier bas, fente de sortie à l'avant (y = 4), poignée et voyant."""
+    box([-6, 0, -5], [6, 0.8, 5], "metal")
+    box([-5.5, 0.8, -4.6], [5.5, 6.4, 4.6], "noir")
+    box([-4.2, 3, 4.6], [4.2, 5, 5], "ecran", faces=("south",))
+    box([-5, 2.4, 4.6], [5, 3, 5.4], "metal")
+    box([-5, 5, 4.6], [5, 5.6, 5.4], "metal")
+    box([4, 6.4, -4], [5, 6.8, -3], "rouge")
+    for x in (-4.6, 3.8):
+        box([x, 6.4, -2], [x + 0.8, 8, 2], "metal")
+
+
 def m_barre_led():
     """Barre LED d'un bloc, posée au sol ou sur la poutre."""
     box([-8, 0, -2], [8, 1, 2], "metal")
@@ -612,7 +624,7 @@ def lettre_neon(nom, hauteur_blocs):
 
 def m_dj_booth():
     """DJ booth : meuble de 7 blocs de large, platines et table de mixage dessus (façade LED séparée)."""
-    L, H, P = 56, 18, 14                       # demi-largeur, hauteur, demi-profondeur
+    L, H, P = 56, 13, 14                       # demi-largeur, hauteur, demi-profondeur
     box([-L, 0, -P], [L, H, P], "noir")
     box([-L - 0.4, H, -P - 0.4], [L + 0.4, H + 1, P + 0.4], "metal")          # plateau
     box([-L - 0.4, 0, -P - 0.4], [L + 0.4, 1, P + 0.4], "metal")              # plinthe
@@ -689,7 +701,7 @@ def m_pupitre():
 
 def m_dj_booth_facade():
     """Façade LED du DJ booth (teintée et allumée par WzLumieres)."""
-    box([-54, 2, 14], [54, 16, 14.4], "panneau_led", faces=("south",))
+    box([-54, 1.5, 14], [54, 12, 14.4], "panneau_led", faces=("south",))
 
 
 # ============================================================== catalogue
@@ -703,6 +715,7 @@ CATALOGUE = {
     "lyre_socle": (m_lyre_socle, "Lyre asservie", False, "au sol ou sur la poutre, face au public"),
     "par_led": (m_par, "Projecteur PAR LED", False, "au sol ou sur la poutre"),
     "barre_led": (m_barre_led, "Barre LED", False, "au sol ou sur la poutre"),
+    "laser": (m_laser, "Laser de scène", False, "au sol en fond de scène ou sur un praticable, face au public"),
     "machine_fumee": (m_fumee, "Machine à fumée", False, "au sol, buse vers le public"),
     "lance_flammes": (m_lance_flammes, "Lance-flammes de scène", False, "au sol, en bord de scène"),
     "canon_co2": (m_canon_co2, "Canon à CO2", False, "au sol, buse vers le public"),
@@ -949,6 +962,7 @@ def main():
     modeles["lyre_suspendue"] = miroir_y(modeles["lyre_socle"], 8)
     modeles["lyre_tete_suspendue"] = miroir_y(modeles["lyre_tete"], 8)
     modeles["par_suspendu"] = miroir_y(modeles["par_led"], 8)
+    modeles["laser_suspendu"] = miroir_y(modeles["laser"], 8)
     for nom in ("wash", "decoupe", "blinder"):
         modeles[f"{nom}_suspendu"] = miroir_y(modeles[nom], 8)
         modeles[f"optique_{nom}_suspendu"] = miroir_y(modeles[f"optique_{nom}"], 8)
@@ -980,6 +994,7 @@ def main():
                                 [("lyre_suspendue", [], 0.0),
                                  ("lyre_tete_suspendue", ["wz_sc_partie", "wz_sc_lyre_tete"], -0.125)])
     objets["par_suspendu"] = ("Projecteur PAR LED (suspendu)", "barrière SOUS la poutre", [("par_suspendu", [], 0.0)])
+    objets["laser_suspendu"] = ("Laser de scène (suspendu)", "barrière SOUS la poutre, face au public", [("laser_suspendu", [], 0.0)])
     chemin, n = datapack(objets)
     print(f"{len(modeles)} modèles, échelles : {echelles}")
     print(f"datapack : {chemin} ({n} fichiers)")

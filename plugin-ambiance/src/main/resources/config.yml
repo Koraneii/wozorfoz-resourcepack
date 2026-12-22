@@ -1,0 +1,31 @@
+# Jauge d'ambiance : les joueurs de la fosse la remplissent en sautant (et en s'accroupissant).
+# Zone : celle de WzPublic (/public zone pos1 | pos2) est utilisée si elle existe ; sinon tout le monde compte.
+titre: "SAUTEZ !"
+duree: 30             # secondes par défaut (/ambiance lancer <secondes>)
+
+# Difficulté : il faut en moyenne ce nombre de sauts PAR JOUEUR présent pour remplir la jauge.
+# Le calcul suit le nombre de présents : même effort à 3 ou à 40.
+sauts-par-joueur: 12
+intervalle-min: 6     # ticks entre deux sauts comptés pour un même joueur
+accroupi: 0.5         # valeur d'un accroupissement (un saut vaut 1)
+descente: 4           # % perdus par seconde quand le public se repose
+
+# Écrans latéraux : visuels jauge-00 à jauge-10. Laisser vide pour n'utiliser que la barre en haut de l'écran.
+ecrans: [cote_g, cote_d]
+# Couleur des bâtons selon le remplissage (de 0 à 100 %).
+batons: [bleu, violet, magenta, rose, rouge]
+
+# Commandes quand la jauge est pleine, puis si le temps est écoulé avant.
+reussite:
+  - "pyro flamme flammes 30 7"
+  - "pyro co2 co2 30 8"
+  - "pyro confettis co2 100 9"
+  - "public arcenciel 4"
+  - "lumiere flash tout 6"
+  - "eclairage flash blinders 6 15 20"
+  - "ecran texte cote_g noir rose MERCI|!"
+  - "ecran texte cote_d noir rose MERCI|!"
+echec:
+  - "public scintille blanc"
+  - "ecran noir cote_g"
+  - "ecran noir cote_d"

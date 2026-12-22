@@ -68,7 +68,8 @@ public final class ScenePlugin extends JavaPlugin implements TabExecutor {
     /** Plugins pilotés : nom du plugin, commande. */
     private static final String[][] PLUGINS = {
             {"WzLumieres", "lumiere"}, {"WzEclairage", "eclairage"}, {"WzPyro", "pyro"}, {"WzEcrans", "ecran"},
-            {"WzCamera", "camera"}, {"WzPublic", "public"}, {"pv-addon-enceintes", "enceinte"}};
+            {"WzCamera", "camera"}, {"WzPublic", "public"}, {"WzLasers", "laser"}, {"WzRegie", "regie"},
+            {"pv-addon-enceintes", "enceinte"}};
 
     private File fichier;
     // ancre : bloc de référence et regard (multiple de 90°), région de la scène

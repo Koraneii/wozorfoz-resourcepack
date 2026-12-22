@@ -42,7 +42,7 @@ lisse=lambda x:(lambda y:y*y*(3-2*y))(min(1,max(0,x)))
 tex("halo",lambda t:.42*(1-t)**1.25)
 tex("coeur",lambda t:.80*(1-t)**1.6)
 tex("laser",lambda t:.85*(1-lisse((t-.55)/.45)))
-ecrire("faisceau",{"c":"coeur","h":"halo"},boites("c",lambda t:3.2+4*t,8)+boites("h",lambda t:6+10*t,16))
+ecrire("faisceau",{"c":"coeur","h":"halo"},boites("c",lambda t:3.2+4*t,14)+boites("h",lambda t:6+10*t,14))
 ecrire("faisceau_laser",{"l":"laser"},boites("l",lambda t:16,1))
 
 if __name__=="__main__":

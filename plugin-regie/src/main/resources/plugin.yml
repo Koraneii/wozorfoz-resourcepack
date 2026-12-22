@@ -1,0 +1,16 @@
+name: WzRegie
+version: '${version}'
+main: fr.wozorfoz.regie.RegiePlugin
+api-version: '1.21'
+description: Pupitre de boutons pour piloter le concert de Wôzorfôz en direct
+commands:
+  regie:
+    description: Installer et régler le pupitre
+    usage: /regie aide
+    permission: wzregie.admin
+permissions:
+  wzregie.admin:
+    default: op
+  wzregie.jouer:
+    description: Appuyer sur les boutons du pupitre
+    default: op

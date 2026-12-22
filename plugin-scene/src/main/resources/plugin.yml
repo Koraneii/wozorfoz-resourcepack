@@ -4,7 +4,7 @@ main: fr.wozorfoz.scene.ScenePlugin
 api-version: '1.21'
 description: Déplace la scène du concert (blocs, entités et réglages des plugins) d'un seul coup
 depend: [WorldEdit]
-softdepend: [WzLumieres, WzEclairage, WzPyro, WzEcrans, WzCamera, WzPublic, pv-addon-enceintes]
+softdepend: [WzLumieres, WzEclairage, WzPyro, WzEcrans, WzCamera, WzPublic, WzLasers, WzRegie, pv-addon-enceintes]
 commands:
   scene:
     description: Déplacer la scène du concert

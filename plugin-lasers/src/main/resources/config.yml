@@ -1,0 +1,6 @@
+# Lasers de scène
+rayons: 7               # rayons par laser (chaque rayon = une entité d'affichage)
+longueur: 48            # en blocs
+largeur: 0.08           # en blocs
+pas: 4                  # ticks entre deux positions d'un effet animé (le jeu lisse entre les deux)
+portee-affichage: 3.0   # 1 = 64 blocs environ

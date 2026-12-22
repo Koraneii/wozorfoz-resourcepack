@@ -1,0 +1,35 @@
+name: Compiler le plugin WzAmbiance
+
+on:
+  push:
+    branches: [main]
+    paths: ["plugin-ambiance/**", ".github/workflows/plugin-ambiance.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  compiler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Compilation
+        working-directory: plugin-ambiance
+        run: chmod +x gradlew && ./gradlew build --no-daemon
+      - name: Publier le plugin
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: plugin-ambiance
+          name: Plugin WzAmbiance
+          make_latest: "false"
+          prerelease: true
+          files: plugin-ambiance/build/libs/*.jar
+          body: |
+            Plugin Paper 1.21.9 pour le concert de Wôzorfôz.
+            Télécharger le .jar ci-dessous et le mettre dans le dossier plugins du serveur, puis redémarrer. Pour l'enlever : supprimer le .jar.
+            Mode d'emploi : plugin-ambiance/README.md
