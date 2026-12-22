@@ -198,6 +198,7 @@ def box(f, t, tex, rot=None, avant=None, faces=FACES):
         if tx in TEINTE:
             d["tintindex"] = 0
         fs[k] = d
+    assert fs, "boîte sans face : le jeu refuse tout le modèle"
     e = {"from": list(map(float, f)), "to": list(map(float, t)), "faces": fs}
     if rot:
         e["rotation"] = {"angle": rot[0], "axis": rot[1], "origin": list(map(float, rot[2]))}
@@ -475,7 +476,6 @@ def m_poutre_verticale():
 def m_poutre_angle():
     """Cube d'angle : jonction de poutres dans les 6 directions."""
     d, yc = D_POUTRE + 0.6, 8.0
-    box([-d, yc - d, -d], [d, yc + d, d], "metal", faces=())
     for sx in (-1, 1):
         for sy in (-1, 1):
             box([sx * D_POUTRE - 1, yc + sy * D_POUTRE - 1, -d], [sx * D_POUTRE + 1, yc + sy * D_POUTRE + 1, d], "alu")
