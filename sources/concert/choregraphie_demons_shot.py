@@ -17,7 +17,7 @@ T1,T2=9.524,4.762        # un temps, un demi-temps en ticks : WzLumieres 1.7.0 a
 def silence(m,col="rose"):
     """La mesure sans musique avant chaque refrain : tout s'éteint, deux yeux s'ouvrent."""
     t=B(m); stop(t,*TOUT); eteindre(t,*TOUT,"booth"); ecr(t,"demon-regard","unefois")
-    at(t,"public eteindre","eclairage niveau tout 0 0",f"lumiere viser {AV} 0 85 0")
+    at(t,"public eteindre","eclairage niveau tout 0 0")
 
 def couplet(m0,m1,c1,c2):
     t=B(m0); stop(t,*TOUT); allumer(t,c1,"lyres","leds","led_dj_haut","booth"); allumer(t,c2,"lyresbis","led_dj_bas",AV)

@@ -46,6 +46,8 @@ final class Projecteur {
     float pan;              // degrés, positif = vers la droite du projecteur
     float elevation;        // degrés au-dessus de l'horizontale
     boolean visible = true;
+    long allumeLe = -1;     // tick du dernier allumage depuis le noir
+    boolean placee;         // un mouvement a été donné dans le noir : la lyre est déjà en place
     LumieresPlugin plugin;
     float longueur;         // longueur propre du faisceau en blocs (0 = valeur de config.yml)
 
@@ -114,7 +116,7 @@ final class Projecteur {
             return;
         }
         BlockDisplay b = entiteFaisceau();
-        if (b != null) b.setBlock(donnees(m));
+        if (b != null && allume) b.setBlock(donnees(m));
     }
 
     BlockDisplay entiteFaisceau() {
@@ -148,6 +150,8 @@ final class Projecteur {
     void orienter(float nouveauPan, float nouvelleElevation, int ticks) {
         pan = nouveauPan;
         elevation = borne(nouvelleElevation);
+        // le faisceau d'une lyre existe toujours, même éteint : il suit la tête dans le noir
+        if (type == Type.LYRE && plugin != null && entiteFaisceau() == null) creerFaisceau(allume && visible);
         int d = Math.max(0, ticks);
         if (type == Type.LYRE) {
             // socle : seulement le pan ; tête : pan puis bascule (son modèle est déjà incliné de `repos`)
@@ -207,6 +211,7 @@ final class Projecteur {
     /** Allume (crée le faisceau si besoin). */
     void allumer(LumieresPlugin plugin) {
         this.plugin = plugin;
+        boolean deja = allume;
         allume = true;
         if (type == Type.NEON) {
             visible = true;
@@ -214,36 +219,55 @@ final class Projecteur {
             return;
         }
         BlockDisplay b = entiteFaisceau();
-        if (b == null) {
-            Location o = origine();
-            Entity t = entiteTete();
-            if (o == null || t == null) return;
-            // même lacet que l'objet posé, à plat : les rotations se font ensuite dans la transformation
-            o.setYaw(t.getLocation().getYaw());
-            o.setPitch(0);
-            b = o.getWorld().spawn(o, BlockDisplay.class, d -> {
-                d.setPersistent(false);
-                d.addScoreboardTag("wzl_faisceau");
-                d.setBlock(donnees(couleur));
-                d.setBrightness(new Display.Brightness(15, 15));
-                d.setViewRange(plugin.porteeAffichage());
-                d.setShadowRadius(0);
-            });
-            faisceau = b.getUniqueId();
+        if (b != null && (deja || type == Type.LYRE)) {
+            // déjà orienté : on change seulement la couleur, sans interrompre un mouvement en cours
+            visible = true;
+            b.setBlock(donnees(couleur));
+            return;
         }
+        if (b == null) b = creerFaisceau(true);
+        if (b == null) return;
         visible = true;
         b.setBlock(donnees(couleur));
         appliquerFaisceau(b, 0);
     }
 
+    private BlockDisplay creerFaisceau(boolean montrer) {
+            Location o = origine();
+            Entity t = entiteTete();
+            if (o == null || t == null) return null;
+            // même lacet que l'objet posé, à plat : les rotations se font ensuite dans la transformation
+            o.setYaw(t.getLocation().getYaw());
+            o.setPitch(0);
+            BlockDisplay b = o.getWorld().spawn(o, BlockDisplay.class, d -> {
+                d.setPersistent(false);
+                d.addScoreboardTag("wzl_faisceau");
+                d.setBlock(montrer ? donnees(couleur) : Bukkit.createBlockData(Material.AIR));
+                d.setBrightness(new Display.Brightness(15, 15));
+                d.setViewRange(plugin.porteeAffichage());
+                d.setShadowRadius(0);
+            });
+            faisceau = b.getUniqueId();
+            appliquerFaisceau(b, 0);
+            return b;
+    }
+
     void eteindre() {
         allume = false;
         if (type == Type.NEON) neon(null);
+        balayage = null;
+        strobe = 0;
+        placee = false;
+        if (type == Type.LYRE) {
+            BlockDisplay b = entiteFaisceau();
+            if (b != null) b.setBlock(Bukkit.createBlockData(Material.AIR));
+        } else supprimerFaisceau();
+    }
+
+    void supprimerFaisceau() {
         BlockDisplay b = entiteFaisceau();
         if (b != null) b.remove();
         faisceau = null;
-        balayage = null;
-        strobe = 0;
     }
 
     void changerLongueur(float l) {
@@ -259,7 +283,7 @@ final class Projecteur {
             return;
         }
         BlockDisplay b = entiteFaisceau();
-        if (b != null && visible) b.setBlock(donnees(m));
+        if (b != null && allume && visible) b.setBlock(donnees(m));
     }
 
     /**
@@ -273,7 +297,7 @@ final class Projecteur {
             return;
         }
         BlockDisplay b = entiteFaisceau();
-        if (b != null) b.setBlock(visible ? donnees(couleur) : Bukkit.createBlockData(Material.AIR));
+        if (b != null) b.setBlock(allume && visible ? donnees(couleur) : Bukkit.createBlockData(Material.AIR));
     }
 
     static float normaliser(float a) {

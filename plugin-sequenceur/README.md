@@ -57,6 +57,10 @@ Temps : `m:ss.cc`, `ss.cc` ou en ticks (`250t`). Une erreur (temps mal écrit, g
 
 Les commandes marchent depuis la console et les blocs de commande : un bloc de commande `seq play concert-9-ans` derrière un bouton sert de pupitre.
 
+## Lyres placées dans le noir (depuis la 1.2.0, avec WzLumieres 1.8.0)
+
+Quand un groupe de lyres s'éteint puis se rallume avec un nouveau mouvement (`viser`, `eventail`, `balayage`), le séquenceur le déplace tout seul pendant le noir : les faisceaux apparaissent déjà au bon endroit. Rien à écrire dans la timeline. Pour garder un mouvement visible au rallumage, donner une position de départ pendant le noir (`lumiere viser lyres 0 0 0`) : elle est respectée.
+
 ## Fiabilité
 
 - Le temps suit l'horloge réelle, comme la musique chez les joueurs, et il est recalculé depuis le départ à chaque tick : aucune dérive.

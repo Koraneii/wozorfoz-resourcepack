@@ -111,7 +111,73 @@ final class Timeline {
             }
         }
         t.actions.sort(Comparator.comparingLong(Action::ms)); // tri stable : l'ordre du fichier est gardé à temps égal
+        t.placerDansLeNoir();
+        t.actions.sort(Comparator.comparingLong(Action::ms));
         return t;
+    }
+
+    private static final java.util.Set<String> MOUVEMENTS = java.util.Set.of("viser", "eventail", "balayage");
+    private static final java.util.Set<String> ALLUMAGES = java.util.Set.of("allumer", "chenillard", "arcenciel", "alterner", "remplir");
+
+    /** Suivi d'un groupe de lyres pendant la lecture de la timeline. */
+    private static final class Suivi {
+        long noirDepuis = -1;    // -1 = allumé (ou inconnu)
+        long rallumeLe = -1, noirAvant = -1;
+        Action dansLeNoir;       // dernier mouvement donné pendant le noir
+        boolean voulu;           // position de départ choisie par l'auteur de la timeline
+    }
+
+    /**
+     * Quand un groupe s'éteint puis se rallume avec un nouveau mouvement, ajoute son déplacement pendant le noir
+     * (« lumiere placer »), comme sur une vraie console. Une position déjà donnée dans le noir est respectée.
+     */
+    private void placerDansLeNoir() {
+        Map<String, Suivi> suivis = new java.util.LinkedHashMap<>();
+        for (Action x : actions) {
+            String[] m = x.commande.split("\\s+");
+            if (m.length >= 3 && m[0].equals("lumiere") && MOUVEMENTS.contains(m[1]) && !m[2].equals("tout")) suivis.put(m[2], new Suivi());
+        }
+        Map<String, Action> ajouts = new java.util.LinkedHashMap<>();
+        for (Action x : actions) {
+            String[] m = x.commande.split("\\s+");
+            if (m.length < 3 || !m[0].equals("lumiere")) continue;
+            for (Map.Entry<String, Suivi> e : suivis.entrySet()) {
+                if (!m[2].equals("tout") && !m[2].equals(e.getKey())) continue;
+                Suivi g = e.getValue();
+                if (m[1].equals("eteindre")) {
+                    if (g.noirDepuis < 0) {
+                        g.noirDepuis = x.ms;
+                        g.voulu = false;
+                        g.dansLeNoir = null;
+                    }
+                } else if (ALLUMAGES.contains(m[1]) && g.noirDepuis >= 0) {
+                    g.noirAvant = g.noirDepuis;
+                    g.rallumeLe = x.ms;
+                    g.noirDepuis = -1;
+                    if (g.dansLeNoir != null && g.dansLeNoir.ms == x.ms && !g.voulu) ajouter(ajouts, e.getKey(), g, g.dansLeNoir);
+                } else if (MOUVEMENTS.contains(m[1])) {
+                    if (g.noirDepuis >= 0) {
+                        if (g.dansLeNoir != null && g.dansLeNoir.ms < x.ms) g.voulu = true;
+                        g.dansLeNoir = x;
+                    } else if (g.rallumeLe == x.ms && g.dansLeNoir == null) {
+                        ajouter(ajouts, e.getKey(), g, x);
+                    }
+                } else if (m[1].equals("repos") && g.noirDepuis >= 0) {
+                    g.voulu = true;
+                    g.dansLeNoir = x;
+                }
+            }
+        }
+        actions.addAll(ajouts.values());
+    }
+
+    private static void ajouter(Map<String, Action> ajouts, String groupe, Suivi g, Action mouvement) {
+        long noir = mouvement.ms - g.noirAvant;
+        if (noir < 300) return;                       // trop court : WzLumieres fait apparaître la lyre en place
+        String[] m = mouvement.commande.split("\\s+", 4);
+        long ticks = Math.max(2, Math.min(20, noir / 50 - 3));
+        ajouts.put(groupe + "@" + mouvement.ms, new Action(g.noirAvant + 50,
+                "lumiere placer " + groupe + " " + ticks + " " + m[1] + " " + (m.length > 3 ? m[3] : ""), mouvement.numero));
     }
 
     long fin() {

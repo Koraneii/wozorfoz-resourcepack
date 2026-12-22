@@ -512,7 +512,9 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                     s.sendMessage("§c/lumiere retirer <nom>");
                     return true;
                 }
-                projecteurs.remove(a[1]).eteindre();
+                Projecteur retire = projecteurs.remove(a[1]);
+                retire.eteindre();
+                retire.supprimerFaisceau();
                 sauver();
                 s.sendMessage("§aProjecteur retiré de la liste (l'objet reste en place).");
             }
@@ -563,8 +565,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 if (a.length >= 3 && m == null) return;
                 for (Projecteur p : l) {
                     if (m != null) p.couleur = m;
-                    p.allumer(this);
-                    p.orienter(p.pan, p.elevation, 0);
+                    allumer(p);
                 }
             }
             case "eteindre" -> {
@@ -607,10 +608,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 e.debut = tick;
                 e.prochain = tick;
                 for (Projecteur p : l) {
-                    if (!p.allume) {
-                        p.allumer(this);
-                        p.orienter(p.pan, p.elevation, 0);
-                    }
+                    if (!p.allume) allumer(p);
                     if (sous.equals("remplir")) {
                         p.visible = false;
                         p.appliquerVisibilite(this);
@@ -677,6 +675,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 Material m = couleur(s, a[2]);
                 if (m != null) for (Projecteur p : l) p.changerCouleur(m);
             }
+            case "placer" -> placer(s, l, a);
             case "viser" -> {
                 if (a.length < 4) {
                     s.sendMessage("§c/lumiere viser <cible> <pan> <inclinaison> [ticks]");
@@ -687,7 +686,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 if (pan == null || el == null || t == null) return;
                 for (Projecteur p : lyres(s, l)) {
                     p.balayage = null;
-                    p.orienter(panPropre(p, pan), el, t.intValue());
+                    bouger(p, panPropre(p, pan), el, t.intValue());
                 }
                 if (sceneCentre == null) s.sendMessage("§7Astuce : §e/lumiere scene §7pour que toutes les lyres visent dans le même repère.");
             }
@@ -705,7 +704,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 if (ouv == null || el == null || t == null) return;
                 for (Projecteur p : lyres(s, l)) {
                     p.balayage = null;
-                    p.orienter(panPropre(p, ouv * cote(p)), el, t.intValue());
+                    bouger(p, panPropre(p, ouv * cote(p)), el, t.intValue());
                 }
             }
             case "pointer" -> {
@@ -723,7 +722,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                     dir.setDirection(new Location(o.getWorld(), x, y, z).toVector().subtract(o.toVector()));
                     p.balayage = null;
                     p.plugin = this;
-                    p.orienter(Projecteur.normaliser(dir.getYaw() - p.lacetBase), -dir.getPitch(), t.intValue());
+                    bouger(p, Projecteur.normaliser(dir.getYaw() - p.lacetBase), -dir.getPitch(), t.intValue());
                 }
             }
             case "balayage" -> {
@@ -757,6 +756,11 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                     b.demi = Math.max(2, d.intValue());
                     b.elevation = el != null ? el : p.elevation;
                     b.prochain = tick + (long) (dec * rang);
+                    if (!p.allume || surgit(p)) {
+                        // éteinte ou tout juste rallumée : elle commence directement au début du balayage
+                        bouger(p, b.panA, b.elevation, 10);
+                        b.prochain += 2;
+                    }
                     p.balayage = b;
                 }
             }
@@ -792,7 +796,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
                 if (t == null) return;
                 for (Projecteur p : lyres(s, l)) {
                     p.balayage = null;
-                    p.orienter(0, p.repos, t.intValue());
+                    bouger(p, 0, p.repos, t.intValue());
                 }
             }
             default -> aide(s);
@@ -876,6 +880,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
             }
             retirerDesEffets(l);
             l.forEach(Projecteur::eteindre);
+            l.forEach(Projecteur::supprimerFaisceau);
             s.sendMessage("§7WzLumieres : " + l.size() + " projecteur(s) éteint(s) avant le déplacement.");
             return;
         }
@@ -909,6 +914,51 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
             case LED -> "Barre LED";
             case NEON -> "Néon";
         };
+    }
+
+    private void allumer(Projecteur p) {
+        boolean depuisLeNoir = !p.allume;
+        p.allumer(this);
+        if (!depuisLeNoir) return;
+        p.allumeLe = tick;
+        if (p.type != Projecteur.Type.LYRE) p.orienter(p.pan, p.elevation, 0);
+    }
+
+    /** Rallumée à cet instant, sans avoir été placée dans le noir. */
+    private boolean surgit(Projecteur p) {
+        return p.allume && p.allumeLe == tick && !p.placee;
+    }
+
+    /**
+     * Mouvement d'une lyre. Si elle vient d'être rallumée au même instant, elle apparaît directement en place au lieu
+     * de balayer la scène depuis son ancienne position ; si elle a été placée exprès dans le noir, le mouvement est joué.
+     */
+    private void bouger(Projecteur p, float pan, float elevation, int ticks) {
+        p.plugin = this;
+        if (!p.allume) p.placee = true;
+        p.orienter(pan, elevation, surgit(p) ? 0 : ticks);
+    }
+
+    /** « placer <cible> <ticks> <viser|eventail|balayage> … » : met les lyres éteintes en position dans le noir. */
+    private void placer(CommandSender s, List<Projecteur> l, String[] a) {
+        if (a.length < 5 || !List.of("viser", "eventail", "balayage").contains(a[3].toLowerCase(Locale.ROOT))) {
+            s.sendMessage("§c/lumiere placer <cible> <ticks> <viser|eventail|balayage> <réglages…> §7(lyres éteintes seulement)");
+            return;
+        }
+        Float t = nombre(s, a[2]);
+        if (t == null) return;
+        List<Projecteur> noires = new ArrayList<>();
+        for (Projecteur p : l) if (p.type == Projecteur.Type.LYRE && !p.allume) noires.add(p);
+        if (noires.isEmpty()) return;
+        String sous = a[3].toLowerCase(Locale.ROOT);
+        List<String> b = new ArrayList<>(List.of(sous, a[1]));
+        b.addAll(java.util.Arrays.asList(a).subList(4, a.length));
+        if (!sous.equals("balayage")) {
+            while (b.size() > 4) b.remove(b.size() - 1);
+            b.add(String.valueOf(t.intValue()));
+        }
+        piloter(s, sous, noires, b.toArray(new String[0]));
+        if (sous.equals("balayage")) for (Projecteur p : noires) p.balayage = null;
     }
 
     private static List<Projecteur> lyres(CommandSender s, List<Projecteur> l) {
@@ -958,7 +1008,7 @@ public final class LumieresPlugin extends JavaPlugin implements TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> c = new ArrayList<>();
         if (a.length == 1) {
-            c.addAll(List.of("aide", "ajouter", "retirer", "groupe", "liste", "scene", "allumer", "eteindre", "couleur", "viser", "eventail",
+            c.addAll(List.of("aide", "ajouter", "retirer", "groupe", "liste", "scene", "allumer", "eteindre", "couleur", "viser", "placer", "eventail",
                     "pointer", "balayage", "strobe", "stop", "repos", "longueur", "incliner", "chenillard", "remplir", "arcenciel", "alterner", "flash"));
         } else if (a.length == 2 && !a[0].equalsIgnoreCase("ajouter") && !a[0].equalsIgnoreCase("liste")
                 && !a[0].equalsIgnoreCase("scene")) {

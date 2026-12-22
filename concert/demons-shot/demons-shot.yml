@@ -79,7 +79,6 @@ actions:
       - "ecran afficher cote_d demon-regard-s unefois"
       - "public eteindre"
       - "eclairage niveau tout 0 0"
-      - "lumiere viser lyres_av 0 85 0"
   - t: "0:17.45"
     commandes:
       - "pyro co2 co2 20 7"
@@ -288,7 +287,6 @@ actions:
       - "ecran afficher cote_d demon-regard-s unefois"
       - "public eteindre"
       - "eclairage niveau tout 0 0"
-      - "lumiere viser lyres_av 0 85 0"
   - t: "1:18.40"
     commandes:
       - "lumiere stop lyres"
@@ -721,7 +719,6 @@ actions:
       - "ecran afficher cote_d demon-regard-s unefois"
       - "public eteindre"
       - "eclairage niveau tout 0 0"
-      - "lumiere viser lyres_av 0 85 0"
   - t: "2:51.70"
     commandes:
       - "lumiere stop lyres"
@@ -899,7 +896,6 @@ actions:
       - "ecran afficher cote_d demon-regard-s unefois"
       - "public eteindre"
       - "eclairage niveau tout 0 0"
-      - "lumiere viser lyres_av 0 85 0"
   - t: "3:39.35"
     commandes:
       - "lumiere stop lyres"
