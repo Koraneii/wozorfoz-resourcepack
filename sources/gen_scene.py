@@ -622,6 +622,80 @@ def lettre_neon(nom, hauteur_blocs):
     box([-0.8, 0, -1.6], [0.8, 32 * k * 0.75 + e, -0.4], "noir")              # potelet
 
 
+def _moniteur(x, y, z, l=12, h=8):
+    """Écran sur pied, tourné vers l'opérateur (-z)."""
+    box([x - 2.5, y, z - 1.5], [x + 2.5, y + 0.5, z + 1.5], "metal")
+    box([x - 0.6, y + 0.5, z - 0.4], [x + 0.6, y + 3, z + 0.4], "metal")
+    box([x - l / 2, y + 2.4, z - 0.9], [x + l / 2, y + 2.4 + h, z - 0.1], "noir")
+    box([x - l / 2 + 0.5, y + 2.9, z - 1], [x + l / 2 - 0.5, y + 1.9 + h, z - 0.9], "ecran", faces=("north",))
+
+
+def _lampe_col(x, y, z):
+    """Petite lampe de console à col de cygne."""
+    box([x - 0.25, y, z - 0.25], [x + 0.25, y + 5, z + 0.25], "metal")
+    box([x - 0.25, y + 4.6, z - 3], [x + 0.25, y + 5, z], "metal")
+    box([x - 0.6, y + 4, z - 3.6], [x + 0.6, y + 4.8, z - 2.4], "or")
+
+
+def m_table_regie():
+    """Table de régie de 3 blocs : milieu libre pour le pupitre de WzRegie (plateau à 15,5 px), un écran de chaque côté."""
+    box([-24, 14.5, -8], [24, 15.5, 7], "metal")
+    box([-24, 0, 6], [24, 14.5, 6.6], "noir")                                    # panneau côté scène
+    for x in (-23.6, 22.4):
+        box([x, 0, -7], [x + 1.2, 14.5, 6], "alu")
+    box([-22, 3, 2], [22, 3.6, 6], "metal")                                    # tablette et boîtiers
+    for x in (-16, 0, 16):
+        box([x - 5, 3.6, 2.4], [x + 5, 6.6, 5.8], "noir")
+        box([x - 4.4, 4.2, 2.3], [x + 4.4, 5.4, 2.4], "leds", faces=("north",))
+    for x in (-16.8, 16.8):
+        _moniteur(x, 15.5, 3, 12, 8)
+        box([x - 5, 15.5, -5], [x + 5, 16, -2], "noir")                        # clavier
+    box([-10.4, 15.5, -4.4], [-9.4, 15.9, -2.8], "metal")                        # souris
+    box([9.6, 15.5, -4.4], [10.6, 15.9, -2.8], "metal")
+
+
+def _console(meuble=12):
+    """Meuble et plan incliné d'une console de 2 blocs, relevé vers la scène."""
+    box([-14, 0, -4], [14, 1, 6], "metal")
+    box([-13, 1, -3], [13, meuble, 5.4], "noir")
+    for x in (-15.6, 14.6):
+        box([x, meuble - 2, -7], [x + 1, meuble + 5.4, 6.4], "alu")
+    box([-14.6, meuble, -6.6], [14.6, meuble + 1.6, 6], "noir")
+    return meuble + 1.6
+
+
+def m_console_lumiere():
+    """Console lumière : deux écrans tactiles, touches lumineuses, une rangée de faders, lampe."""
+    y = _console()
+    rot = (-22.5, "x", (0, y, -6.6))
+    box([-14.4, y, -6.6], [14.4, y + 0.8, 6.4], "metal", rot=rot)
+    for i in range(10):                                                        # faders
+        x = -12.6 + i * 2.8
+        box([x - 0.15, y + 0.8, -5.8], [x + 0.15, y + 0.9, -2.2], "noir", rot=rot)
+        h = -5.2 + (i * 7 % 5) * 0.6
+        box([x - 0.6, y + 0.8, h], [x + 0.6, y + 1.6, h + 0.7], "rouge" if i == 9 else "alu", rot=rot)
+    box([-13, y + 0.8, -1.6], [13, y + 1.1, 0.4], "leds", faces=("up",), rot=rot)
+    for x0, x1 in ((-13.4, -0.6), (0.6, 13.4)):
+        box([x0, y + 0.8, 1], [x1, y + 1.2, 6], "ecran", faces=("up", "north"), rot=rot)
+    _lampe_col(13.6, y + 5, 5.6)
+
+
+def m_console_son():
+    """Console son : trois rangées de potards, longue rangée de faders et bandeau de vumètres."""
+    y = _console()
+    rot = (-22.5, "x", (0, y, -6.6))
+    box([-14.4, y, -6.6], [14.4, y + 0.8, 6.4], "noir", rot=rot)
+    for i in range(14):
+        x = -13 + i * 2
+        h = -5.4 + (i * 5 % 7) * 0.45
+        box([x - 0.45, y + 0.8, h], [x + 0.45, y + 1.5, h + 0.6], "or" if i == 13 else "alu", rot=rot)
+        for z in (-1.2, 0.4, 2.0):
+            box([x - 0.4, y + 0.8, z], [x + 0.4, y + 1.4, z + 0.8], "rouge" if (i + int(z * 5)) % 5 == 0 else "metal", rot=rot)
+    box([-13.6, y + 0.8, 3.6], [13.6, y + 2.2, 6.2], "noir", rot=rot)
+    box([-13, y + 1, 3.5], [13, y + 2, 3.6], "leds", faces=("north",), rot=rot)
+    _lampe_col(-13.6, y + 5, 5.6)
+
+
 def m_dj_booth():
     """DJ booth : meuble de 7 blocs de large, platines et table de mixage dessus (façade LED séparée)."""
     L, H, P = 56, 13, 14                       # demi-largeur, hauteur, demi-profondeur
@@ -738,6 +812,10 @@ CATALOGUE = {
                      "au coin avant gauche de la scène (vu du public), même pose que les autres jupes"),
     "jupe_angle_d": (m_jupe_angle_d, "Jupe de scène, angle droit", False,
                      "au coin avant droit de la scène (vu du public), même pose que les autres jupes"),
+    "table_regie": (m_table_regie, "Table de régie (3 blocs)", False,
+                    "au sol, l'opérateur derrière, face à la scène ; le pupitre de /regie installer se pose au milieu"),
+    "console_lumiere": (m_console_lumiere, "Console lumière (2 blocs)", False, "au sol, l'opérateur derrière, face à la scène"),
+    "console_son": (m_console_son, "Console son (2 blocs)", False, "au sol, l'opérateur derrière, face à la scène"),
     "pied_micro": (m_pied_micro, "Pied de micro de scène", False, "au sol, l'orateur se place derrière, face au public"),
     "pupitre": (m_pupitre, "Pupitre d'orateur", False, "au sol, l'orateur se place derrière, face au public"),
     "dj_booth": (m_dj_booth, "DJ booth (7 blocs, façade LED)", False, "au centre de l'estrade, face au public : il s'étend sur 3 blocs de chaque côté"),
@@ -752,7 +830,7 @@ RANGEMENT = [
     ("lumieres", "Lyres, PAR, LED, lasers", "light_blue", ("lyre", "par_", "barre_led", "laser")),
     ("eclairage", "Éclairage", "yellow", ("wash", "decoupe", "blinder", "poursuite")),
     ("pyro", "Pyro et fumée", "orange", ("machine_fumee", "lance_flammes", "canon_co2")),
-    ("son", "Son et DJ", "gray", ("line_array", "caisson", "retour", "regie_dj", "dj_booth", "pied_micro", "pupitre")),
+    ("son", "Son et DJ", "gray", ("line_array", "caisson", "retour", "regie_dj", "dj_booth", "table_regie", "console_", "pied_micro", "pupitre")),
     ("structure", "Poutres, jupes, caisses", "white", ("poutre", "jupe", "flight_case")),
     ("neons", "Néons", "magenta", ("neon",)),
 ]
