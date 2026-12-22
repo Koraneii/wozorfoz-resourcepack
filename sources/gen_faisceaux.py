@@ -45,6 +45,35 @@ tex("laser",lambda t:.85*(1-lisse((t-.55)/.45)))
 ecrire("faisceau",{"c":"coeur","h":"halo"},boites("c",lambda t:3.2+4*t,14)+boites("h",lambda t:6+10*t,14))
 ecrire("faisceau_laser",{"l":"laser"},boites("l",lambda t:16,1))
 
+# ---- version « bloc » des cônes : le jeu superpose bien les blocs translucides aux écrans de cartes, pas les objets.
+# Un bloc ne se teinte pas : une couleur = une vitre teintée. On redessine l'état « isolée et sous l'eau », quasi inexistant
+# dans une construction ; tous les autres états gardent leurs modèles d'origine.
+COULEURS={"white":0xFFFFFF,"red":0xFF2020,"orange":0xFF8010,"yellow":0xFFE020,"lime":0x40FF40,"green":0x10A020,"cyan":0x20E8FF,
+          "light_blue":0x60B0FF,"blue":0x2848FF,"purple":0x9A30FF,"magenta":0xFF30E0,"pink":0xFF80C0}
+
+def bloc(c, rvb):
+    T=f"{A}/textures/block/faisceau"; os.makedirs(T,exist_ok=True); os.makedirs(f"{A}/models/block/faisceau",exist_ok=True)
+    for t in("halo","coeur","halo_t","coeur_t"):
+        im=np.array(Image.open(f"{A}/textures/item/faisceau/{t}.png")); im[...,:3]=[(rvb>>16)&255,(rvb>>8)&255,rvb&255]
+        Image.fromarray(im).save(f"{T}/{t}_{c}.png")
+    els=json.loads(json.dumps(boites("c",lambda t:3.2+4*t,14)+boites("h",lambda t:6+10*t,14)))
+    for e in els:
+        # axe du cône à l'origine du bloc, 2 blocs de long : aucune translation, le faisceau reste collé à la lyre en mouvement
+        for k in("from","to"): x,y,z=e[k]; e[k]=[round(x-8,4),round(y-8,4),round((z-8)*32/24,4)]
+        for f in e["faces"].values(): f.pop("tintindex")
+    json.dump({"textures":{**{k+s:f"{NS}:block/faisceau/{v}{s}_{c}" for k,v in(("c","coeur"),("h","halo")) for s in("","_t")},"particle":f"minecraft:block/{c}_stained_glass"},
+               "ambientocclusion":False,"elements":els},open(f"{A}/models/block/faisceau/{c}.json","w"),separators=(",",":"))
+    m=lambda n,y=0:{"model":f"minecraft:block/{c}_stained_glass_pane_{n}",**({"y":y} if y else {})}
+    seule={"north":"false","east":"false","south":"false","west":"false","waterlogged":"true"}
+    sauf={"OR":[{"waterlogged":"false"},{"north":"true"},{"east":"true"},{"south":"true"},{"west":"true"}]}
+    et=lambda d:{"AND":[d,sauf]}
+    parts=[{"when":seule,"apply":{"model":f"{NS}:block/faisceau/{c}"}},{"when":sauf,"apply":m("post")},
+      {"when":{"north":"true"},"apply":m("side")},{"when":{"east":"true"},"apply":m("side",90)},{"when":{"south":"true"},"apply":m("side_alt")},{"when":{"west":"true"},"apply":m("side_alt",90)},
+      {"when":et({"north":"false"}),"apply":m("noside")},{"when":et({"east":"false"}),"apply":m("noside_alt")},{"when":et({"south":"false"}),"apply":m("noside_alt",90)},{"when":et({"west":"false"}),"apply":m("noside",270)}]
+    B=os.path.join(os.path.dirname(A),"minecraft","blockstates"); os.makedirs(B,exist_ok=True)
+    json.dump({"multipart":parts},open(f"{B}/{c}_stained_glass_pane.json","w"),indent=1)
+for c,v in COULEURS.items(): bloc(c,v)
+
 if __name__=="__main__":
     # contrôle : sur chaque face, l'opacité lue dans la texture doit suivre z
     from render_mc import face_corners

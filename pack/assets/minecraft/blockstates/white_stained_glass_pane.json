@@ -1,0 +1,200 @@
+{
+ "multipart": [
+  {
+   "when": {
+    "north": "false",
+    "east": "false",
+    "south": "false",
+    "west": "false",
+    "waterlogged": "true"
+   },
+   "apply": {
+    "model": "wozorfoz:block/faisceau/white"
+   }
+  },
+  {
+   "when": {
+    "OR": [
+     {
+      "waterlogged": "false"
+     },
+     {
+      "north": "true"
+     },
+     {
+      "east": "true"
+     },
+     {
+      "south": "true"
+     },
+     {
+      "west": "true"
+     }
+    ]
+   },
+   "apply": {
+    "model": "minecraft:block/white_stained_glass_pane_post"
+   }
+  },
+  {
+   "when": {
+    "north": "true"
+   },
+   "apply": {
+    "model": "minecraft:block/white_stained_glass_pane_side"
+   }
+  },
+  {
+   "when": {
+    "east": "true"
+   },
+   "apply": {
+    "model": "minecraft:block/white_stained_glass_pane_side",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "south": "true"
+   },
+   "apply": {
+    "model": "minecraft:block/white_stained_glass_pane_side_alt"
+   }
+  },
+  {
+   "when": {
+    "west": "true"
+   },
+   "apply": {
+    "model": "minecraft:block/white_stained_glass_pane_side_alt",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "AND": [
+     {
+      "north": "false"
+     },
+     {
+      "OR": [
+       {
+        "waterlogged": "false"
+       },
+       {
+        "north": "true"
+       },
+       {
+        "east": "true"
+       },
+       {
+        "south": "true"
+       },
+       {
+        "west": "true"
+       }
+      ]
+     }
+    ]
+   },
+   "apply": {
+    "model": "minecraft:block/white_stained_glass_pane_noside"
+   }
+  },
+  {
+   "when": {
+    "AND": [
+     {
+      "east": "false"
+     },
+     {
+      "OR": [
+       {
+        "waterlogged": "false"
+       },
+       {
+        "north": "true"
+       },
+       {
+        "east": "true"
+       },
+       {
+        "south": "true"
+       },
+       {
+        "west": "true"
+       }
+      ]
+     }
+    ]
+   },
+   "apply": {
+    "model": "minecraft:block/white_stained_glass_pane_noside_alt"
+   }
+  },
+  {
+   "when": {
+    "AND": [
+     {
+      "south": "false"
+     },
+     {
+      "OR": [
+       {
+        "waterlogged": "false"
+       },
+       {
+        "north": "true"
+       },
+       {
+        "east": "true"
+       },
+       {
+        "south": "true"
+       },
+       {
+        "west": "true"
+       }
+      ]
+     }
+    ]
+   },
+   "apply": {
+    "model": "minecraft:block/white_stained_glass_pane_noside_alt",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "AND": [
+     {
+      "west": "false"
+     },
+     {
+      "OR": [
+       {
+        "waterlogged": "false"
+       },
+       {
+        "north": "true"
+       },
+       {
+        "east": "true"
+       },
+       {
+        "south": "true"
+       },
+       {
+        "west": "true"
+       }
+      ]
+     }
+    ]
+   },
+   "apply": {
+    "model": "minecraft:block/white_stained_glass_pane_noside",
+    "y": 270
+   }
+  }
+ ]
+}

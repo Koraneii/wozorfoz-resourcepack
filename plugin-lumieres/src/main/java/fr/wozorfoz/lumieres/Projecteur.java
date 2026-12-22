@@ -132,21 +132,21 @@ final class Projecteur {
 
     /** Affiche le faisceau dans cette couleur, ou le cache (null). */
     private void montrer(Display d, Material m) {
-        if (d instanceof BlockDisplay b) {
-            b.setBlock(m == null ? Bukkit.createBlockData(Material.AIR) : donnees(m));
-        } else if (d instanceof ItemDisplay i) {
-            if (m == null) {
-                i.setItemStack(null);
-                return;
-            }
-            ItemStack it = new ItemStack(Material.PAPER);
-            it.setData(DataComponentTypes.ITEM_MODEL, MODELE);
-            it.setData(DataComponentTypes.DYED_COLOR, DyedItemColor.dyedItemColor(Color.fromRGB(RVB.getOrDefault(m, 0xFFFFFF))));
-            i.setItemStack(it);
-        }
+        if (d instanceof BlockDisplay b) b.setBlock(m == null ? Bukkit.createBlockData(Material.AIR) : fondu() ? cone(m) : donnees(m));
     }
 
-    private static final net.kyori.adventure.key.Key MODELE = net.kyori.adventure.key.Key.key("wozorfoz", "faisceau");
+    /**
+     * Cône fondu : la vitre teintée isolée et sous l'eau, que le resource pack redessine en faisceau. Un bloc plutôt
+     * qu'un objet, parce que le jeu superpose correctement les blocs translucides aux écrans de cartes.
+     */
+    private static org.bukkit.block.data.BlockData cone(Material m) {
+        return CONES.computeIfAbsent(m, k -> {
+            Material vitre = Material.matchMaterial(k.name() + "_PANE");
+            return Bukkit.createBlockData(vitre == null ? Material.WHITE_STAINED_GLASS_PANE : vitre, "[waterlogged=true]");
+        });
+    }
+
+    private static final Map<Material, org.bukkit.block.data.BlockData> CONES = new java.util.HashMap<>();
 
     float lacetFaisceau() {
         return normaliser(lacetBase + pan);
@@ -215,11 +215,11 @@ final class Projecteur {
         }
         float largeur = plugin.largeur(type);
         float longueur = this.longueur > 0 ? this.longueur : plugin.longueur(type);
-        if (b instanceof ItemDisplay) {
-            // modèle centré, long de 1,5 bloc et large d'un bloc au bout ; le rendu des objets le retourne déjà
-            // vers -z local. Au bout, le halo fait deux fois et demie la largeur réglée.
-            transformer(b, rotation(pan, elevation), new Vector3f(),
-                    new Vector3f(largeur * 2.5f, largeur * 2.5f, longueur / 1.5f), ticks);
+        if (fondu()) {
+            // modèle dont l'axe part de l'origine, long de 2 blocs et large d'un bloc au bout.
+            // Au bout, le halo fait deux fois et demie la largeur réglée.
+            transformer(b, rotation(pan, elevation).rotateY((float) Math.PI), new Vector3f(),
+                    new Vector3f(largeur * 2.5f, largeur * 2.5f, longueur / 2f), ticks);
             return;
         }
         // Le faisceau part de l'axe de la tête et s'étend le long de +z local, retourné d'un demi-tour pour
@@ -269,12 +269,10 @@ final class Projecteur {
             // même lacet que l'objet posé, à plat : les rotations se font ensuite dans la transformation
             o.setYaw(t.getLocation().getYaw());
             o.setPitch(0);
-            Class<? extends Display> genre = fondu() ? ItemDisplay.class : BlockDisplay.class;
-            Display b = o.getWorld().spawn(o, genre, d -> {
+            Display b = o.getWorld().spawn(o, BlockDisplay.class, d -> {
                 d.setPersistent(false);
                 d.addScoreboardTag("wzl_faisceau");
                 montrer(d, montrer ? couleur : null);
-                if (d instanceof ItemDisplay x) x.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
                 d.setBrightness(new Display.Brightness(15, 15));
                 d.setViewRange(plugin.porteeAffichage());
                 d.setShadowRadius(0);
