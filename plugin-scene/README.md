@@ -57,3 +57,7 @@ La rotation se déduit de ton regard, arrondi au quart de tour. Tu peux aussi l'
 - **`sans-air`** (`/scene deplacer sans-air`) : les vides de la scène n'effacent pas ce qui se trouve déjà à l'arrivée.
 - **`/scene annuler`** remet la scène à sa place et restaure les blocs qui se trouvaient à l'arrivée. Il ne fonctionne que pour le dernier déplacement, et seulement avant un redémarrage du serveur.
 - Les **plans caméra hors de la sélection** ne bougent pas : inclus-les dans la sélection s'ils doivent suivre.
+
+## Matériel posé en double (depuis la 1.1.0)
+
+Avant la correction du datapack `wz_scene` du 22 décembre 2026, le matériel posé sur un tapis l'était deux fois. `/scene doublons` compte les éléments en trop, `/scene doublons retirer` les enlève en gardant ceux que WzLumieres et WzEclairage connaissent. À lancer sur place : seuls les tronçons chargés sont examinés.

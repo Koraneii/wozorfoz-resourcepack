@@ -32,6 +32,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.GlowItemFrame;
 import org.bukkit.entity.Hanging;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Painting;
 import org.bukkit.entity.Player;
@@ -46,11 +47,16 @@ import java.nio.file.StandardCopyOption;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.logging.Level;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * WzScene : déplace la scène du concert d'un seul coup. Les blocs passent par WorldEdit (avec rotation),
@@ -477,6 +483,65 @@ public final class ScenePlugin extends JavaPlugin implements TabExecutor {
         return dossier;
     }
 
+    // ---------------------------------------------------------------- doublons
+
+    private static final Pattern UUID_TEXTE =
+            Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+
+    /** Entités auxquelles les réglages des plugins font référence (têtes et socles de lyre, optiques…). */
+    private Set<UUID> references() throws IOException {
+        Set<UUID> s = new HashSet<>();
+        for (String[] pl : PLUGINS) {
+            File[] yml = new File(getDataFolder().getParentFile(), pl[0]).listFiles((dir, n) -> n.endsWith(".yml"));
+            if (yml == null) continue;
+            for (File f : yml) {
+                Matcher m = UUID_TEXTE.matcher(Files.readString(f.toPath()));
+                while (m.find()) s.add(UUID.fromString(m.group()));
+            }
+        }
+        return s;
+    }
+
+    /**
+     * Matériel de scène posé deux fois au même endroit (ancien défaut de pose sur tapis) : garde l'exemplaire
+     * connu des plugins, ou à défaut le premier. Ne regarde que les tronçons chargés.
+     */
+    private void doublons(CommandSender s, boolean retirer) {
+        Set<UUID> connus;
+        try {
+            connus = references();
+        } catch (IOException e) {
+            s.sendMessage("§cRéglages des plugins illisibles, rien n'a été touché : " + e.getMessage());
+            return;
+        }
+        Map<String, List<Entity>> groupes = new HashMap<>();
+        for (World w : Bukkit.getWorlds()) {
+            for (ItemDisplay e : w.getEntitiesByClass(ItemDisplay.class)) {
+                if (!e.getScoreboardTags().contains("wz_sc_obj")) continue;
+                ItemStack it = e.getItemStack();
+                if (it == null || !it.hasItemMeta() || !it.getItemMeta().hasItemModel()) continue;
+                Location l = e.getLocation();
+                String cle = w.getName() + " " + it.getItemMeta().getItemModel() + " " + Math.round(l.getX() * 16) + " "
+                        + Math.round(l.getY() * 16) + " " + Math.round(l.getZ() * 16);
+                groupes.computeIfAbsent(cle, k -> new ArrayList<>()).add(e);
+            }
+        }
+        int trop = 0;
+        for (List<Entity> g : groupes.values()) {
+            if (g.size() < 2) continue;
+            boolean connu = g.stream().anyMatch(e -> connus.contains(e.getUniqueId()));
+            for (int i = 0; i < g.size(); i++) {
+                Entity e = g.get(i);
+                if (connu ? connus.contains(e.getUniqueId()) : i == 0) continue;
+                trop++;
+                if (retirer) e.remove();
+            }
+        }
+        if (trop == 0) s.sendMessage("§aAucun matériel en double dans les tronçons chargés.");
+        else if (retirer) s.sendMessage("§a" + trop + " élément(s) en double retiré(s). Les projecteurs enregistrés sont gardés.");
+        else s.sendMessage("§e" + trop + " élément(s) en double. §7Pour les enlever : §e/scene doublons retirer");
+    }
+
     // ---------------------------------------------------------------- commandes
 
     @Override
@@ -538,6 +603,7 @@ public final class ScenePlugin extends JavaPlugin implements TabExecutor {
                 }
                 lancer(s, dernier.inverse(), true);
             }
+            case "doublons" -> doublons(s, a.length >= 2 && a[1].equalsIgnoreCase("retirer"));
             case "info" -> {
                 if (!ancree) s.sendMessage("§7Aucune ancre.");
                 else s.sendMessage("§6Ancre : §e" + monde + " " + ax + " " + ay + " " + az + "§6, regard " + nomRegard(lacet)
@@ -549,6 +615,7 @@ public final class ScenePlugin extends JavaPlugin implements TabExecutor {
                 s.sendMessage("§e/scene apercu [rotation] [sans-air] §7: depuis le nouvel emplacement, montre où la scène atterrit");
                 s.sendMessage("§e/scene deplacer [rotation] [sans-air] §7puis §e/scene confirmer §7: déplace blocs, entités et réglages");
                 s.sendMessage("§e/scene annuler §7: remet la scène à sa place précédente | §e/scene info");
+                s.sendMessage("§e/scene doublons [retirer] §7: compte (ou enlève) le matériel posé deux fois au même endroit");
             }
         }
         return true;
@@ -557,9 +624,10 @@ public final class ScenePlugin extends JavaPlugin implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> c = new ArrayList<>();
-        if (a.length == 1) c.addAll(List.of("ancre", "apercu", "deplacer", "confirmer", "annuler", "info", "aide"));
+        if (a.length == 1) c.addAll(List.of("ancre", "apercu", "deplacer", "confirmer", "annuler", "doublons", "info", "aide"));
         else if (a.length >= 2 && (a[0].equalsIgnoreCase("apercu") || a[0].equalsIgnoreCase("deplacer")))
             c.addAll(List.of("0", "90", "180", "270", "sans-air"));
+        else if (a.length == 2 && a[0].equalsIgnoreCase("doublons")) c.add("retirer");
         String d = a[a.length - 1].toLowerCase(Locale.ROOT);
         c.removeIf(x -> !x.startsWith(d));
         return c;

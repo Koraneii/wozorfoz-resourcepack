@@ -839,6 +839,8 @@ def fonctions_objet(nom, parties):
                         f"execute anchored eyes positioned ^ ^ ^ run function {DP}:rayon_{nom}\n")
     f[f"rayon_{nom}"] = (
         f"execute if block ~ ~ ~ barrier align xyz unless entity @e[type=item_display,tag=wz_sc_obj,dx=0,dy=0,dz=0]"
+        # sur un tapis, l'objet est descendu dans le bloc du dessous : le chercher là aussi (sinon il est posé deux fois)
+        f" positioned ~ ~-1 ~ unless entity @e[type=item_display,tag=wz_sc_tapis,dx=0,dy=0,dz=0] positioned ~ ~1 ~"
         f" run return run function {DP}:habiller_{nom}\n"
         f"execute if block ~ ~ ~ barrier run return 0\n"
         f"scoreboard players add #ray wz_scene 1\n"
@@ -895,14 +897,16 @@ def datapack(objets):
     fn["tourner"] = ("# Tourne d'un quart de tour l'objet le plus proche (3 blocs), avec ses parties\n"
                      "execute as @e[type=item_display,tag=wz_sc_obj,tag=!wz_sc_partie,distance=..3,sort=nearest,limit=1] at @s "
                      "run function wz_scene:tourner_ici\n")
-    fn["tourner_ici"] = ("execute as @e[type=item_display,tag=wz_sc_partie,distance=..0.3] at @s run tp @s ~ ~ ~ ~90 0\n"
-                         "tp @s ~ ~ ~ ~90 0\n")
+    fn["tourner_ici"] = ("# l'objet, ses parties et un éventuel double posé au même endroit\n"
+                         "execute align xyz positioned ~0.5 ~0.5 ~0.5 as @e[type=item_display,tag=wz_sc_obj,distance=..0.3] "
+                         "at @s run tp @s ~ ~ ~ ~90 0\n")
     fn["retirer"] = ("# Retire l'objet le plus proche (4 blocs) avec son bloc barrière\n"
                      "execute as @e[type=item_display,tag=wz_sc_obj,tag=!wz_sc_partie,distance=..4,sort=nearest,limit=1] "
                      "at @s run function wz_scene:retirer_ici\n")
-    fn["retirer_ici"] = ("execute align xyz positioned ~0.5 ~0.5 ~0.5 run kill @e[type=item_display,tag=wz_sc_partie,distance=..0.3]\n"
+    fn["retirer_ici"] = ("# l'objet, ses parties et un éventuel double posé au même endroit (@s en dernier)\n"
                          "execute if entity @s[tag=!wz_sc_tapis] if block ~ ~ ~ barrier run setblock ~ ~ ~ air\n"
                          "execute if entity @s[tag=wz_sc_tapis] if block ~ ~1 ~ barrier run setblock ~ ~1 ~ air\n"
+                         "execute align xyz positioned ~0.5 ~0.5 ~0.5 run kill @e[type=item_display,tag=wz_sc_obj,distance=..0.3]\n"
                          "kill @s\n")
     fn["nettoyer"] = ("# Retire les objets dont le bloc barrière a été cassé à la main\n"
                       "execute as @e[type=item_display,tag=wz_sc_obj,tag=!wz_sc_partie,tag=!wz_sc_tapis] at @s "
