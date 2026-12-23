@@ -9,3 +9,8 @@ premier-id-carte: 1900000
 # Nombre d'images de cartes complètes envoyées par joueur et par tick quand il arrive à portée.
 # Une carte pèse 16 Ko avant compression : 40 par tick évitent un pic à l'entrée d'une salle.
 tuiles-par-tick: 40
+
+# Tuiles animées envoyées par tick, tous écrans confondus. Quand plusieurs grands écrans changent d'image en même
+# temps, ils partent à un tick d'écart (0,05 s) au lieu de tous ensemble : cela évite une saccade chez les joueurs.
+# Une image d'écran n'est jamais coupée en deux. Mettre 10000 pour tout envoyer d'un coup.
+tuiles-animees-par-tick: 140

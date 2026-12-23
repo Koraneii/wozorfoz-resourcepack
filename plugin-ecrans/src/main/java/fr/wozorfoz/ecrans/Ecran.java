@@ -177,17 +177,20 @@ final class Ecran {
 
     private void envoyer(List<Patch> changes, boolean garderEnCache, EcransPlugin plugin) {
         if (changes.isEmpty() || spectateurs.isEmpty()) return;
-        List<Player> joueurs = new ArrayList<>(spectateurs.size());
-        for (UUID id : spectateurs) {
-            Player p = Bukkit.getPlayer(id);
-            if (p != null) joueurs.add(p);
-        }
-        if (joueurs.isEmpty()) return;
+        List<Object> paquets = new ArrayList<>(changes.size());
         for (Patch p : changes) {
-            Object paquet = garderEnCache
+            paquets.add(garderEnCache
                     ? cache.computeIfAbsent(p, k -> plugin.paquets().creer(premierId + k.tuile(), k))
-                    : plugin.paquets().creer(premierId + p.tuile(), p);
-            for (Player j : joueurs) plugin.paquets().envoyer(j, paquet);
+                    : plugin.paquets().creer(premierId + p.tuile(), p));
+        }
+        plugin.diffuser(this, paquets);
+    }
+
+    /** Remet une image déjà préparée à tous les joueurs à portée. */
+    void remettre(List<Object> paquets, EcransPlugin plugin) {
+        for (UUID id : spectateurs) {
+            Player j = Bukkit.getPlayer(id);
+            if (j != null) for (Object paquet : paquets) plugin.paquets().envoyer(j, paquet);
         }
     }
 }

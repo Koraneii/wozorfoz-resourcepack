@@ -848,6 +848,40 @@ def construire(fn):
     return [e for e in EL]
 
 
+_NORMALE = {"up": (0, 1, 0), "down": (0, -1, 0), "north": (0, 0, -1), "south": (0, 0, 1), "east": (1, 0, 0), "west": (-1, 0, 0)}
+
+
+def sans_faces_cachees(elements):
+    """Retire les faces entièrement prises dans une autre pièce : invisibles, mais dessinées à chaque image par le jeu.
+    Une face est cachée si ses 4 coins, juste devant elle, sont dans une même boîte droite (toutes les textures sont opaques)."""
+    from render_mc import _rot, face_corners
+    droites = [(i, np.array(e["from"]), np.array(e["to"])) for i, e in enumerate(elements) if "rotation" not in e and len(e["faces"]) == 6]
+    out = []
+    for i, e in enumerate(elements):
+        faces = {}
+        for k, fd in e["faces"].items():
+            c = np.array(face_corners(e["from"], e["to"], k), float)
+            c = np.vstack([c, c[1] + c[2] - c[0]]) + 1e-3 * np.array(_NORMALE[k])
+            c = _rot(c, e.get("rotation"))
+            # boîte ouverte : on peut voir l'intérieur, on n'y touche pas
+            if len(e["faces"]) < 6 or not any(j != i and (c >= lo - 1e-6).all() and (c <= hi + 1e-6).all() for j, lo, hi in droites):
+                faces[k] = fd
+        if faces:
+            out.append({**e, "faces": faces})
+    return out
+
+
+def emprise(elements):
+    """(rayon horizontal, dessus, dessous) en blocs autour de l'entité, pour que le jeu sache quand l'objet est hors champ."""
+    from render_mc import _rot
+    pts = []
+    for e in elements:
+        f, t = e["from"], e["to"]
+        pts.append(_rot(np.array([[x, y, z] for x in (f[0], t[0]) for y in (f[1], t[1]) for z in (f[2], t[2])], float), e.get("rotation")))
+    p = np.vstack(pts)
+    return float(np.hypot(p[:, 0], p[:, 2]).max()) / 16, float(p[:, 1].max() - 8) / 16, float(p[:, 1].min() - 8) / 16
+
+
 def exporter(elements, nom):
     """Ramène les pixels réels dans -16..32 et écrit le modèle et sa définition d'objet."""
     pts = []
@@ -918,13 +952,25 @@ ROT = [("-45..45", 0), ("45..135", 90), ("135..180", 180), ("-180..-135", 180), 
 
 
 ECHELLE_ENTITE = {}
+EMPRISE = {}
+
+
+def cadrage(modele):
+    """Largeur et hauteur de cadrage d'un objet ; sans elles, le jeu le dessine même derrière le joueur.
+    La boîte part de l'entité vers le haut (le jeu l'élargit de 0,5 bloc) : un objet qui pend plus bas n'en reçoit pas."""
+    r, haut, bas = EMPRISE[modele]
+    if bas < -0.501 or modele.startswith("lyre_tete"):
+        return None
+    return round(2 * r + 0.2, 2), round(max(haut, 0) + 0.2, 2)
 
 
 def summon(modele, tags, dy=0.0, rot=None):
     r = "{rot}"
     k = ECHELLE_ENTITE.get(modele, 1)
+    c = cadrage(modele)
+    boite = f'width:{c[0]}f,height:{c[1]}f,' if c else ""
     return (f'summon item_display ~0.5 ~{0.5 + dy} ~0.5 {{Tags:[{",".join(json.dumps(t) for t in tags)}],'
-            f'Rotation:[{r}f,0f],item_display:"fixed",view_range:4f,'
+            f'Rotation:[{r}f,0f],item_display:"fixed",view_range:4f,{boite}'
             f'transformation:{{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],'
             f'translation:[0f,0f,0f],scale:[{k}f,{k}f,{k}f]}},'
             f'item:{{id:"minecraft:paper",count:1,components:{{"minecraft:item_model":"{NS}:{modele}"}}}}}}')
@@ -1036,6 +1082,16 @@ def datapack(objets):
                       "execute as @e[type=item_display,tag=wz_sc_obj,tag=!wz_sc_partie,tag=wz_sc_tapis] at @s "
                       "unless block ~ ~1 ~ barrier run function wz_scene:retirer_ici\n"
                       'tellraw @s {"text":"Matériel orphelin retiré.","color":"gold"}\n')
+    lignes = ["# À lancer une fois près de la scène : le matériel déjà posé n'est plus dessiné quand il est hors champ"]
+    for nom, (lib, conseil, parties) in objets.items():
+        for modele, tags, dy in parties:
+            c = cadrage(modele)
+            if not c:
+                continue
+            filtre = "tag=!wz_sc_partie" if "wz_sc_partie" not in tags else "tag=wz_sc_partie"
+            lignes.append(f"execute as @e[type=item_display,tag=wz_sc_{nom},{filtre}] run data merge entity @s {{width:{c[0]}f,height:{c[1]}f}}")
+    lignes.append('tellraw @s {"text":"Matériel de scène optimisé.","color":"gold"}')
+    fn["optimiser"] = "\n".join(lignes) + "\n"
     fn["aide"] = ('tellraw @s [{"text":"Matériel de scène\\n","color":"gold","bold":true},'
                   '{"text":"/function wz_scene:objets — donne le matériel, rangé en boîtes\\n/function wz_scene:donner/<objet> — un seul objet\\n'
                   '/function wz_scene:tourner | retirer | nettoyer","color":"yellow","bold":false}]\n')
@@ -1077,7 +1133,12 @@ def main():
         modeles[f"optique_{nom}_suspendu"] = miroir_y(modeles[f"optique_{nom}"], 8)
 
     echelles = {}
+    total = [0, 0]
     for nom, els in modeles.items():
+        EMPRISE[nom] = emprise(els)
+        total[0] += sum(len(e["faces"]) for e in els)
+        els = modeles[nom] = sans_faces_cachees(els)
+        total[1] += sum(len(e["faces"]) for e in els)
         _, s, k = exporter(els, nom)
         echelles[nom] = (round(s, 3), k)
         ECHELLE_ENTITE[nom] = k
@@ -1104,6 +1165,7 @@ def main():
                                  ("lyre_tete_suspendue", ["wz_sc_partie", "wz_sc_lyre_tete"], -0.125)])
     objets["par_suspendu"] = ("Projecteur PAR LED (suspendu)", "barrière SOUS la poutre", [("par_suspendu", [], 0.0)])
     objets["laser_suspendu"] = ("Laser de scène (suspendu)", "barrière SOUS la poutre, face au public", [("laser_suspendu", [], 0.0)])
+    print("faces : %d -> %d" % tuple(total))
     chemin, n = datapack(objets)
     print(f"{len(modeles)} modèles, échelles : {echelles}")
     print(f"datapack : {chemin} ({n} fichiers)")

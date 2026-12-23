@@ -67,6 +67,35 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
     /** Tuiles complètes à envoyer, joueur par joueur, un peu à chaque tick. */
     private record Envoi(Ecran ecran, int tuile) { }
     private final Map<UUID, Deque<Envoi>> files = new HashMap<>();
+    /** Images animées en attente : une image d'écran part toujours entière, mais pas tous les écrans au même tick. */
+    private record Lot(Ecran ecran, List<Object> paquets, long depuis) { }
+    private final Deque<Lot> lots = new ArrayDeque<>();
+    private int tuilesAnimees;
+    private int envoyees;          // tuiles animées déjà parties pendant le tick en cours
+    private static final int RETARD_MAX = 3;
+
+    /** Chaque tuile changée est une texture à recharger pour le joueur : trop d'un coup, et son jeu saccade. */
+    void diffuser(Ecran e, List<Object> paquets) {
+        if (lots.isEmpty() && (envoyees == 0 || envoyees + paquets.size() <= tuilesAnimees)) {
+            envoyees += paquets.size();
+            e.remettre(paquets, this);
+        } else {
+            lots.add(new Lot(e, paquets, tickCourant));
+        }
+    }
+
+    private void viderLots() {
+        envoyees = 0;
+        while (!lots.isEmpty()) {
+            Lot l = lots.peek();
+            boolean place = envoyees == 0 || envoyees + l.paquets().size() <= tuilesAnimees;
+            if (!place && tickCourant - l.depuis() < RETARD_MAX) return;
+            lots.poll();
+            envoyees += l.paquets().size();
+            l.ecran().remettre(l.paquets(), this);
+        }
+    }
+
     /** Coins visés avec /ecran coin 1 et /ecran coin 2. */
     private record Coin(String monde, int x, int y, int z, BlockFace face, BlockFace regard) { }
     private final Map<UUID, Coin[]> coins = new HashMap<>();
@@ -83,6 +112,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
         distance = Math.max(16, getConfig().getInt("distance-envoi", 128));
         idBase = getConfig().getInt("premier-id-carte", 1_900_000);
         tuilesParTick = Math.max(4, getConfig().getInt("tuiles-par-tick", 40));
+        tuilesAnimees = Math.max(1, getConfig().getInt("tuiles-animees-par-tick", 140));
         cleEcran = new NamespacedKey(this, "ecran");
         dossierVisuels = new File(getDataFolder(), "visuels");
         if (!dossierVisuels.isDirectory() && !dossierVisuels.mkdirs()) {
@@ -147,6 +177,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
 
     private void tick() {
         tickCourant++;
+        viderLots();
         if (tickCourant % 5 == 0 && !decomptes.isEmpty()) majDecomptes();
         for (Ecran e : ecrans.values()) e.tick(this);
         if (tickCourant % 20 == 0) majSpectateurs();
