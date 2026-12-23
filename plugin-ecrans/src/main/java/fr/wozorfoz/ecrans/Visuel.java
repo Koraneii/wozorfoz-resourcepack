@@ -1,24 +1,22 @@
 package fr.wozorfoz.ecrans;
 
-/**
- * Visuel déjà converti pour une taille d'écran donnée.
- * On garde la première image complète, puis seulement les différences entre images :
- * diffs[i] fait passer de l'image i-1 à l'image i, et diffs[0] de la dernière à la première (boucle).
- */
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
+
+/** Visuel déjà converti pour une taille d'écran donnée : pour chaque image, la tuile de chaque case. */
 final class Visuel {
     final String nom;
     final int colonnes;
     final int lignes;
-    final byte[][] premiere;
-    final Patch[][] diffs;
-    final int[] delais; // en ticks
+    final Tuile[][] images; // une tuile qui revient est le même objet
+    final int[] delais;     // en ticks
 
-    Visuel(String nom, int colonnes, int lignes, byte[][] premiere, Patch[][] diffs, int[] delais) {
+    Visuel(String nom, int colonnes, int lignes, Tuile[][] images, int[] delais) {
         this.nom = nom;
         this.colonnes = colonnes;
         this.lignes = lignes;
-        this.premiere = premiere;
-        this.diffs = diffs;
+        this.images = images;
         this.delais = delais;
     }
 
@@ -32,11 +30,8 @@ final class Visuel {
 
     /** Taille approximative en mémoire, en octets. */
     long poids() {
-        long total = (long) premiere.length * 128 * 128;
-        for (Patch[] image : diffs) {
-            if (image == null) continue;
-            for (Patch p : image) total += p.data().length + 32;
-        }
-        return total;
+        Set<Tuile> uniques = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Tuile[] image : images) Collections.addAll(uniques, image);
+        return uniques.size() * 16_400L;
     }
 }

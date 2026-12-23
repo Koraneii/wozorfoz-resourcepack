@@ -16,9 +16,11 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Transforme des PNG, JPG et GIF en données de cartes, une seule fois, au chargement.
@@ -79,9 +81,9 @@ final class Convertisseur {
         String nom = fichier.getName();
         String base = nom.substring(0, nom.lastIndexOf('.'));
 
-        List<Patch[]> diffs = new ArrayList<>();
+        List<Tuile[]> images = new ArrayList<>();
         List<Integer> delais = new ArrayList<>();
-        byte[][][] etat = new byte[2][][]; // [0] = première image, [1] = image précédente
+        Map<Tuile, Tuile> uniques = new HashMap<>();
         boolean[] avertiTaille = {false};
 
         lireImages(fichier, (image, delaiCentiemes) -> {
@@ -90,30 +92,21 @@ final class Convertisseur {
                 avertissements.add(nom + " fait " + image.getWidth() + " x " + image.getHeight()
                         + " px, redimensionné en " + largeur + " x " + hauteur + " px");
             }
-            byte[][] tuiles = decouper(convertir(mettreALaTaille(image, largeur, hauteur)), colonnes, lignes);
-            if (etat[0] == null) {
-                etat[0] = tuiles;
-                diffs.add(null);
-            } else {
-                diffs.add(difference(etat[1], tuiles));
-            }
-            etat[1] = tuiles;
+            images.add(decouper(convertir(mettreALaTaille(image, largeur, hauteur)), colonnes, lignes, uniques));
             int centiemes = delaiCentiemes <= 1 ? 10 : delaiCentiemes; // délai absent = 10 images/s
             delais.add(Math.max(1, Math.round(centiemes / 5f)));
         });
 
-        if (etat[0] == null) throw new IOException("aucune image lisible");
-        if (delais.size() > 1) diffs.set(0, difference(etat[1], etat[0]));
-
+        if (images.isEmpty()) throw new IOException("aucune image lisible");
         int[] d = new int[delais.size()];
         for (int i = 0; i < d.length; i++) d[i] = delais.get(i);
-        return new Visuel(base, colonnes, lignes, etat[0], diffs.toArray(new Patch[0][]), d);
+        return new Visuel(base, colonnes, lignes, images.toArray(new Tuile[0][]), d);
     }
 
     /** Visuel d'une seule image, à partir d'une image déjà dessinée (texte, compte à rebours). */
     Visuel depuisImage(String nom, BufferedImage image, int colonnes, int lignes) {
-        byte[][] tuiles = decouper(convertir(mettreALaTaille(image, colonnes * 128, lignes * 128)), colonnes, lignes);
-        return new Visuel(nom, colonnes, lignes, tuiles, new Patch[][]{null}, new int[]{1});
+        Tuile[] tuiles = decouper(convertir(mettreALaTaille(image, colonnes * 128, lignes * 128)), colonnes, lignes, new HashMap<>());
+        return new Visuel(nom, colonnes, lignes, new Tuile[][]{tuiles}, new int[]{1});
     }
 
     private interface Recepteur {
@@ -215,51 +208,20 @@ final class Convertisseur {
         return sortie;
     }
 
-    private static byte[][] decouper(byte[] pixels, int colonnes, int lignes) {
+    private static Tuile[] decouper(byte[] pixels, int colonnes, int lignes, Map<Tuile, Tuile> uniques) {
         int largeur = colonnes * 128;
-        byte[][] tuiles = new byte[colonnes * lignes][];
+        Tuile[] tuiles = new Tuile[colonnes * lignes];
         for (int r = 0; r < lignes; r++) {
             for (int c = 0; c < colonnes; c++) {
                 byte[] t = new byte[128 * 128];
                 for (int y = 0; y < 128; y++) {
                     System.arraycopy(pixels, (r * 128 + y) * largeur + c * 128, t, y * 128, 128);
                 }
-                tuiles[r * colonnes + c] = t;
+                Tuile neuve = new Tuile(t), connue = uniques.putIfAbsent(neuve, neuve);
+                tuiles[r * colonnes + c] = connue == null ? neuve : connue;
             }
         }
         return tuiles;
-    }
-
-    static Patch[] difference(byte[][] avant, byte[][] apres) {
-        List<Patch> liste = new ArrayList<>();
-        for (int t = 0; t < apres.length; t++) {
-            Patch p = differenceTuile(t, avant[t], apres[t]);
-            if (p != null) liste.add(p);
-        }
-        return liste.toArray(new Patch[0]);
-    }
-
-    /** Plus petit rectangle qui contient tous les pixels changés, ou null si rien n'a changé. */
-    static Patch differenceTuile(int tuile, byte[] avant, byte[] apres) {
-        int minX = 128, minY = 128, maxX = -1, maxY = -1;
-        for (int y = 0; y < 128; y++) {
-            int base = y * 128;
-            for (int x = 0; x < 128; x++) {
-                if (avant[base + x] != apres[base + x]) {
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
-                    if (y < minY) minY = y;
-                    maxY = y;
-                }
-            }
-        }
-        if (maxX < 0) return null;
-        int l = maxX - minX + 1, h = maxY - minY + 1;
-        byte[] data = new byte[l * h];
-        for (int y = 0; y < h; y++) {
-            System.arraycopy(apres, (minY + y) * 128 + minX, data, y * l, l);
-        }
-        return new Patch(tuile, minX, minY, l, h, data);
     }
 
     private static Node enfant(Node parent, String nom) {

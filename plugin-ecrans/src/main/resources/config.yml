@@ -10,7 +10,11 @@ premier-id-carte: 1900000
 # Une carte pèse 16 Ko avant compression : 40 par tick évitent un pic à l'entrée d'une salle.
 tuiles-par-tick: 40
 
-# Tuiles animées envoyées par tick, tous écrans confondus. Quand plusieurs grands écrans changent d'image en même
-# temps, ils partent à un tick d'écart (0,05 s) au lieu de tous ensemble : cela évite une saccade chez les joueurs.
-# Une image d'écran n'est jamais coupée en deux. Mettre 10000 pour tout envoyer d'un coup.
+# Cartes gardées prêtes chez chaque joueur, partagées par tous les écrans. Une tuile déjà envoyée n'est plus jamais
+# redessinée : animer un écran revient à permuter des cartes. Plus la réserve est grande, plus les visuels différents
+# y tiennent ; compter environ 0,15 Mo par carte dans la mémoire du joueur (2048 cartes : 300 Mo au maximum).
+cartes-en-reserve: 2048
+
+# Cartes neuves envoyées par tick par les animations, tous écrans confondus. Au-delà, un écran attend le tick suivant
+# (0,05 s) au lieu de partir avec les autres : cela évite une saccade chez les joueurs.
 tuiles-animees-par-tick: 140

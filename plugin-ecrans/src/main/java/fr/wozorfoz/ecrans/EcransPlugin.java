@@ -67,33 +67,48 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
     /** Tuiles complètes à envoyer, joueur par joueur, un peu à chaque tick. */
     private record Envoi(Ecran ecran, int tuile) { }
     private final Map<UUID, Deque<Envoi>> files = new HashMap<>();
-    /** Images animées en attente : une image d'écran part toujours entière, mais pas tous les écrans au même tick. */
-    private record Lot(Ecran ecran, List<Object> paquets, long depuis) { }
-    private final Deque<Lot> lots = new ArrayDeque<>();
+    private Reserve reserve;
     private int tuilesAnimees;
-    private int envoyees;          // tuiles animées déjà parties pendant le tick en cours
-    private static final int RETARD_MAX = 3;
+    private int neuves;            // cartes neuves déjà envoyées par les animations pendant ce tick
+    private Tuile noir;
 
-    /** Chaque tuile changée est une texture à recharger pour le joueur : trop d'un coup, et son jeu saccade. */
-    void diffuser(Ecran e, List<Object> paquets) {
-        if (lots.isEmpty() && (envoyees == 0 || envoyees + paquets.size() <= tuilesAnimees)) {
-            envoyees += paquets.size();
-            e.remettre(paquets, this);
-        } else {
-            lots.add(new Lot(e, paquets, tickCourant));
-        }
+    Reserve reserve() {
+        return reserve;
     }
 
-    private void viderLots() {
-        envoyees = 0;
-        while (!lots.isEmpty()) {
-            Lot l = lots.peek();
-            boolean place = envoyees == 0 || envoyees + l.paquets().size() <= tuilesAnimees;
-            if (!place && tickCourant - l.depuis() < RETARD_MAX) return;
-            lots.poll();
-            envoyees += l.paquets().size();
-            l.ecran().remettre(l.paquets(), this);
+    /** Une carte neuve est à dessiner par le jeu du joueur : trop d'un coup, et il saccade. Faux s'il faut attendre. */
+    boolean reserver(Tuile[] image) {
+        Set<Tuile> manquantes = new HashSet<>();
+        for (Tuile t : image) if (!reserve.contient(t)) manquantes.add(t);
+        int n = manquantes.size();
+        if (n > 0 && neuves > 0 && neuves + n > tuilesAnimees) return false;
+        neuves += n;
+        return true;
+    }
+
+    /** Cadre de cet écran dans ce bloc, ou null si la zone n'est pas chargée ou le cadre absent. */
+    ItemFrame trouverCadre(Ecran e, Block b) {
+        World w = b.getWorld();
+        if (!w.isChunkLoaded(b.getX() >> 4, b.getZ() >> 4)) return null;
+        for (Entity en : w.getNearbyEntities(BoundingBox.of(b), en -> en instanceof ItemFrame)) {
+            if (((ItemFrame) en).getFacing() == e.face
+                    && e.nom.equals(en.getPersistentDataContainer().get(cleEcran, PersistentDataType.STRING))) return (ItemFrame) en;
         }
+        return null;
+    }
+
+    @SuppressWarnings("deprecation")
+    static ItemStack carte(int id) {
+        ItemStack carte = new ItemStack(Material.FILLED_MAP);
+        MapMeta meta = (MapMeta) carte.getItemMeta();
+        meta.setMapId(id);
+        carte.setItemMeta(meta);
+        return carte;
+    }
+
+    @Override
+    public void onDisable() {
+        for (Ecran e : ecrans.values()) e.libererCadres();
     }
 
     /** Coins visés avec /ecran coin 1 et /ecran coin 2. */
@@ -128,7 +143,12 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             return;
         }
         convertisseur = new Convertisseur();
+        noir = Tuile.unie(convertisseur.noir);
         chargerEcrans();
+        int aLEcran = 0;
+        for (Ecran e : ecrans.values()) aLEcran += e.tuiles();
+        // loin des numéros propres aux écrans, qui se suivent à partir de premier-id-carte
+        reserve = new Reserve(paquets, idBase + 100_000, Math.max(getConfig().getInt("cartes-en-reserve", 2048), aLEcran));
 
         getServer().getPluginManager().registerEvents(this, this);
         var commande = getCommand("ecran");
@@ -177,15 +197,18 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
 
     private void tick() {
         tickCourant++;
-        viderLots();
+        neuves = 0;
         if (tickCourant % 5 == 0 && !decomptes.isEmpty()) majDecomptes();
         for (Ecran e : ecrans.values()) e.tick(this);
-        if (tickCourant % 20 == 0) majSpectateurs();
+        if (tickCourant % 20 == 0) {
+            majSpectateurs();
+            for (Ecran e : ecrans.values()) if (!e.spectateurs.isEmpty()) e.verifierCadres(this);
+        }
         if (!files.isEmpty()) viderFiles();
     }
 
     private void demanderEnvoi(Player p, Ecran e) {
-        if (e.toile == null) return;
+        if (e.cases == null) return;
         Deque<Envoi> f = files.computeIfAbsent(p.getUniqueId(), k -> new ArrayDeque<>());
         f.removeIf(v -> v.ecran() == e);
         for (int t = 0; t < e.tuiles(); t++) f.add(new Envoi(e, t));
@@ -197,9 +220,10 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             var en = it.next();
             Player p = Bukkit.getPlayer(en.getKey());
             Deque<Envoi> f = en.getValue();
-            for (int k = 0; p != null && k < tuilesParTick && !f.isEmpty(); k++) {
+            for (int k = 0; p != null && k < tuilesParTick && !f.isEmpty(); ) {
                 Envoi v = f.poll();
-                v.ecran().envoyerTuile(p, v.tuile(), this);
+                Reserve.Case[] c = v.ecran().cases;
+                if (c != null && reserve.envoyer(p, c[v.tuile()])) k++;
             }
             if (p == null || f.isEmpty()) it.remove();
         }
@@ -228,17 +252,13 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
                 if (pretA.getOrDefault(p.getUniqueId(), 0L) > tickCourant) continue;
                 if (p.getLocation().distanceSquared(centre) <= d2) {
                     proches.add(p.getUniqueId());
-                    // un joueur qui revient dans une salle inchangée a encore les cartes : rien à renvoyer
-                    if (!e.spectateurs.contains(p.getUniqueId())
-                            && !Long.valueOf(e.version).equals(e.recus.get(p.getUniqueId()))) demanderEnvoi(p, e);
+                    // seules les cartes qu'il n'a pas encore partiront
+                    if (!e.spectateurs.contains(p.getUniqueId())) demanderEnvoi(p, e);
                 }
             }
             for (UUID id : e.spectateurs) {
-                if (proches.contains(id)) continue;
-                Deque<Envoi> f = files.get(id);
-                boolean incomplet = f != null && f.removeIf(v -> v.ecran() == e);
-                if (incomplet || Bukkit.getPlayer(id) == null) e.recus.remove(id);
-                else e.recus.put(id, e.version);
+                Deque<Envoi> f = proches.contains(id) ? null : files.get(id);
+                if (f != null) f.removeIf(v -> v.ecran() == e);
             }
             e.spectateurs = proches;
         }
@@ -247,10 +267,8 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
     private void oublier(Player p, long delai) {
         pretA.put(p.getUniqueId(), tickCourant + delai);
         files.remove(p.getUniqueId());
-        for (Ecran e : ecrans.values()) {
-            e.spectateurs.remove(p.getUniqueId());
-            e.recus.remove(p.getUniqueId());
-        }
+        reserve.oublier(p.getUniqueId());
+        for (Ecran e : ecrans.values()) e.spectateurs.remove(p.getUniqueId());
     }
 
     @EventHandler
@@ -406,15 +424,16 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
     private void restaurer() {
         int n = 0;
         for (Ecran e : ecrans.values()) {
-            if (e.toile != null || e.memoire == null) continue;
+            if (e.cases != null || e.memoire == null) continue;
             if (e.memoire.equals("#noir")) {
-                e.remplir(convertisseur.noir, this);
+                e.remplir(noir, this);
                 n++;
                 continue;
             }
             Visuel v = visuels.get(Visuel.cle(e.memoire, e.colonnes, e.lignes));
             if (v == null) {
-                getLogger().warning("Écran « " + e.nom + " » : visuel « " + e.memoire + " » introuvable, écran laissé vide");
+                getLogger().warning("Écran « " + e.nom + " » : visuel « " + e.memoire + " » introuvable, écran mis au noir");
+                e.remplir(noir, this);
                 continue;
             }
             e.afficher(v, e.memoireBoucle, this);
@@ -514,18 +533,10 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             if (w == null) continue;
             int[] b = t.bloc(e.x, e.y, e.z);
             Ecran ne = new Ecran(e.nom, e.monde, b[0], b[1], b[2], t.face(e.face), t.face(e.haut), e.mat, e.colonnes, e.lignes, e.premierId);
-            ne.toile = e.toile;
-            ne.visuel = e.visuel;
-            ne.image = e.image;
-            ne.compte = e.compte;
-            ne.boucle = e.boucle;
-            ne.lecture = e.lecture;
-            ne.memoire = e.memoire;
-            ne.memoireBoucle = e.memoireBoucle;
-            ne.portee = e.portee;
-            ne.version = e.version;
+            ne.reprendre(e);
             ecrans.put(nom, ne);
             poser(ne, w);
+            ne.verifierCadres(this);
             n++;
         }
         ecransADeplacer.clear();
@@ -540,10 +551,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
         for (int t = 0; t < e.tuiles(); t++) {
             Block b = e.blocCadre(w, t);
             retirerCadres(w, b, null, e.face); // un cadre du mur voisin peut occuper le même bloc : on n'y touche pas
-            ItemStack carte = new ItemStack(Material.FILLED_MAP);
-            MapMeta meta = (MapMeta) carte.getItemMeta();
-            meta.setMapId(e.premierId + t);
-            carte.setItemMeta(meta);
+            ItemStack carte = carte(e.premierId + t);
             Location l = b.getLocation();
             w.spawn(l, type, cadre -> {
                 cadre.setFacingDirection(e.face, true);
@@ -615,6 +623,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
                     return true;
                 }
                 int n = poser(e, w);
+                e.verifierCadres(this);
                 renvoyer(e);
                 s.sendMessage("§a" + n + " cadres posés pour « " + e.nom + " ».");
             }
@@ -629,6 +638,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             case "supprimer" -> {
                 Ecran e = ecran(s, a, 1);
                 if (e == null) return true;
+                e.rendreCartes(this);
                 ecrans.remove(e.nom);
                 sauverEcrans();
                 s.sendMessage("§aÉcran « " + e.nom + " » supprimé (les cadres restent : /ecran retirer avant).");
@@ -674,7 +684,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
                 Ecran e = ecran(s, a, 1);
                 if (e != null) {
                     decomptes.remove(e.nom);
-                    e.remplir(convertisseur.noir, this);
+                    e.remplir(noir, this);
                     e.memoire = "#noir";
                     sauverEcrans();
                 }
@@ -818,6 +828,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
             World w = Bukkit.getWorld(ancien.monde);
             if (w != null) for (int t = 0; t < ancien.tuiles(); t++) retirerCadres(w, ancien.blocCadre(w, t), ancien.nom);
             files.values().forEach(f -> f.removeIf(v -> v.ecran() == ancien));
+            ancien.rendreCartes(this);
         }
         int id = ancien != null && ancien.tuiles() >= c * r ? ancien.premierId : prochainId();
         Ecran e = new Ecran(a[1], c1.monde(), x, y, z, c1.face(), haut, mat, c, r, id);
@@ -869,6 +880,7 @@ public final class EcransPlugin extends JavaPlugin implements Listener, TabExecu
                     + " " + e.z + ", " + e.type() + " " + e.face + ") — " + (e.visuel == null ? "—" : e.visuel.nom
                     + (e.lecture ? " ▶" : "")) + " — " + e.spectateurs.size() + " spectateur(s)");
         }
+        s.sendMessage("§7Cartes prêtes : " + reserve.taille());
         s.sendMessage("§6Visuels : §f" + String.join(", ", nomsVisuels));
     }
 
