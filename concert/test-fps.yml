@@ -41,9 +41,9 @@ actions:
       - "minecraft:title @a actionbar {\"text\": \"Test 1/10 : Écrans — prépare-toi\", \"color\": \"yellow\"}"
   - t: "0:14.00"
     commandes:
-      - "ecran afficher centre demon-lourd-c boucle"
-      - "ecran afficher cote_g demon-lourd-s boucle"
-      - "ecran afficher cote_d demon-lourd-s boucle"
+      - "ecran afficher centre demon-refrain-c boucle"
+      - "ecran afficher cote_g demon-refrain-s boucle"
+      - "ecran afficher cote_d demon-refrain-s boucle"
       - "minecraft:title @a actionbar {\"text\": \"Test 1/10 : Écrans\", \"color\": \"yellow\"}"
   - t: "0:16.00"
     commandes:
@@ -306,9 +306,9 @@ actions:
       - "minecraft:title @a actionbar {\"text\": \"Test 10/10 : TOUT ENSEMBLE — prépare-toi\", \"color\": \"yellow\"}"
   - t: "2:02.00"
     commandes:
-      - "ecran afficher centre demon-lourd-c boucle"
-      - "ecran afficher cote_g demon-lourd-s boucle"
-      - "ecran afficher cote_d demon-lourd-s boucle"
+      - "ecran afficher centre demon-refrain-c boucle"
+      - "ecran afficher cote_g demon-refrain-s boucle"
+      - "ecran afficher cote_d demon-refrain-s boucle"
       - "laser allumer lasers vert"
       - "laser vague lasers 80 8 38 28"
       - "lumiere viser lyresbis 0 -10 0"

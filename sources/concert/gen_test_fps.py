@@ -2,7 +2,7 @@
 import json
 D,G=10,2
 RAZ=["laser eteindre tout","lumiere stop tout","lumiere eteindre tout","public eteindre","eclairage niveau tout 0 0","ecran noir centre","ecran noir cote_g","ecran noir cote_d"]
-ECR=["ecran afficher centre demon-lourd-c boucle","ecran afficher cote_g demon-lourd-s boucle","ecran afficher cote_d demon-lourd-s boucle"]
+ECR=["ecran afficher centre demon-refrain-c boucle","ecran afficher cote_g demon-refrain-s boucle","ecran afficher cote_d demon-refrain-s boucle"]
 LAS=["laser allumer lasers vert","laser vague lasers 80 8 38 28"]
 SUS=["lumiere viser lyresbis 0 -10 0","lumiere allumer lyres vert","lumiere allumer lyresbis vert","lumiere balayage lyres -35 35 19 1 -40 miroir"]
 AVT=["lumiere allumer lyres_av vert","lumiere eventail lyres_av 60 30 4"]
