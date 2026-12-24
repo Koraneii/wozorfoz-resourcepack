@@ -57,6 +57,9 @@ public final class CameraPlugin extends JavaPlugin implements TabExecutor, Liste
         Canal(String nom) { this.nom = nom; }
     }
 
+    /** Ticks sur lesquels le jeu du caméraman lisse chaque déplacement : absorbe les petits retards du réseau. */
+    private static final int INTERPOLATION = 3;
+
     private final Map<String, Location> plans = new LinkedHashMap<>();
     private final Map<String, Canal> canaux = new LinkedHashMap<>();
     private NamespacedKey cle;
@@ -125,7 +128,7 @@ public final class CameraPlugin extends JavaPlugin implements TabExecutor, Liste
         if (e instanceof ItemDisplay d && d.isValid()) return d;
         ItemDisplay d = ou.getWorld().spawn(ou, ItemDisplay.class, x -> {
             x.setPersistent(false);
-            x.setTeleportDuration(2);
+            x.setTeleportDuration(INTERPOLATION);
             x.getPersistentDataContainer().set(cle, PersistentDataType.BYTE, (byte) 1);
         });
         k.camera = d.getUniqueId();
@@ -159,6 +162,44 @@ public final class CameraPlugin extends JavaPlugin implements TabExecutor, Liste
         return l;
     }
 
+    // ---------------------------------------------------------------- déplacement précis
+
+    private java.lang.reflect.Method poignee, auSol, setAuSol, positionPrecise;
+    private boolean precis = true;
+
+    /**
+     * Déplace la caméra en envoyant l'angle exact. Pour un petit déplacement, le jeu arrondit l'angle à 1/256 de tour
+     * (1,4°) : l'image tremble dès que la caméra tourne. Demander une position précise, ou changer l'état « au sol »,
+     * oblige le serveur à envoyer la position complète, sans arrondi.
+     */
+    private void deplacer(ItemDisplay cam, Location l) {
+        cam.teleport(l);
+        if (!precis) return;
+        try {
+            if (poignee == null) {
+                poignee = cam.getClass().getMethod("getHandle");
+                Class<?> c = Class.forName("net.minecraft.world.entity.Entity");
+                auSol = c.getMethod("onGround");
+                setAuSol = c.getMethod("setOnGround", boolean.class);
+                try { positionPrecise = c.getMethod("setRequiresPrecisePosition", boolean.class); } catch (NoSuchMethodException ancien) { positionPrecise = null; }
+            }
+            Object h = poignee.invoke(cam);
+            if (positionPrecise != null) positionPrecise.invoke(h, true);
+            setAuSol.invoke(h, !(boolean) auSol.invoke(h));
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            precis = false;
+            getLogger().warning("Angles précis indisponibles, les orbites trembleront : " + e);
+        }
+    }
+
+    /** Ticks pour rejoindre l'orbite et prendre de la vitesse. */
+    private static final int ELAN = 40;
+
+    /** Temps écoulé sur l'orbite, avec une accélération progressive au départ. */
+    private static double elan(double t) {
+        return t < ELAN ? t * t / (2 * ELAN) : t - ELAN / 2.0;
+    }
+
     private void boucle() {
         tick++;
         for (Canal k : canaux.values()) {
@@ -179,9 +220,16 @@ public final class CameraPlugin extends JavaPlugin implements TabExecutor, Liste
                 pos.setPitch((float) (ici.getPitch() + (voulu.getPitch() - ici.getPitch()) * lissage * 1.5));
                 l = pos;
             } else if (m.orbite) {
-                double a = m.angle0 + m.sens * 2 * Math.PI * (double) (tick - m.t0) / Math.max(1, m.duree);
+                double a = m.angle0 + m.sens * 2 * Math.PI * elan(tick - m.t0) / Math.max(1, m.duree);
                 l = m.centre.clone().add(Math.cos(a) * m.rayon, m.hauteur, Math.sin(a) * m.rayon);
                 l = viser(l, m.centre);
+                if (m.de != null && tick - m.t0 < ELAN) {   // rejoint l'orbite en douceur depuis le plan précédent
+                    double g = lisser((double) (tick - m.t0) / ELAN);
+                    Location d = m.de.clone().add(l.toVector().subtract(m.de.toVector()).multiply(g));
+                    d.setYaw(angle(m.de.getYaw(), l.getYaw(), g));
+                    d.setPitch((float) (m.de.getPitch() + (l.getPitch() - m.de.getPitch()) * g));
+                    l = d;
+                }
             } else {
                 double g = m.lisse ? lisser(f) : f;
                 l = m.de.clone().add(m.vers.clone().subtract(m.de).toVector().multiply(g));
@@ -189,7 +237,7 @@ public final class CameraPlugin extends JavaPlugin implements TabExecutor, Liste
                 l.setPitch((float) (m.de.getPitch() + (m.vers.getPitch() - m.de.getPitch()) * g));
                 if (f >= 1) k.mvt = null;
             }
-            cam.teleport(l);
+            deplacer(cam, l);
         }
     }
 
@@ -267,7 +315,7 @@ public final class CameraPlugin extends JavaPlugin implements TabExecutor, Liste
                 ItemDisplay c = camera(k, l);
                 c.setTeleportDuration(0);
                 c.teleport(l);
-                Bukkit.getScheduler().runTaskLater(this, () -> c.setTeleportDuration(2), 2L);
+                Bukkit.getScheduler().runTaskLater(this, () -> c.setTeleportDuration(INTERPOLATION), 2L);
                 accrocher(k);
             }
             case "aller" -> {              // /camera aller <canal> <plan> <ticks> [lineaire] : travelling vers un plan
@@ -289,7 +337,7 @@ public final class CameraPlugin extends JavaPlugin implements TabExecutor, Liste
                 k.suivi = null;
                 ItemDisplay c = camera(k, d);
                 c.setTeleportDuration(0); c.teleport(d);
-                Bukkit.getScheduler().runTaskLater(this, () -> c.setTeleportDuration(2), 2L);
+                Bukkit.getScheduler().runTaskLater(this, () -> c.setTeleportDuration(INTERPOLATION), 2L);
                 Mouvement m = new Mouvement();
                 m.de = d; m.vers = v; m.t0 = tick + 1; m.duree = entier(a[4], 100);
                 m.lisse = !(a.length > 5 && a[5].equalsIgnoreCase("lineaire"));
@@ -304,7 +352,9 @@ public final class CameraPlugin extends JavaPlugin implements TabExecutor, Liste
                 Mouvement m = new Mouvement();
                 m.orbite = true; m.centre = ctr; m.rayon = Double.parseDouble(a[3]); m.hauteur = Double.parseDouble(a[4]);
                 m.duree = entier(a[5], 400); m.t0 = tick; m.sens = a.length > 6 && a[6].equalsIgnoreCase("inverse") ? -1 : 1;
+                boolean neuve = k.camera == null || !(Bukkit.getEntity(k.camera) instanceof ItemDisplay);
                 ItemDisplay c = camera(k, ctr);
+                if (!neuve && c.getWorld().equals(ctr.getWorld())) m.de = c.getLocation();
                 Vector r = c.getLocation().toVector().subtract(ctr.toVector());
                 m.angle0 = Math.atan2(r.getZ(), r.getX());
                 k.mvt = m;
@@ -336,7 +386,7 @@ public final class CameraPlugin extends JavaPlugin implements TabExecutor, Liste
                     if (m.ecart.lengthSquared() < 4) m.ecart = new Vector(0, 2, -8);
                 }
                 ItemDisplay c = camera(k, depart);
-                if (m.fixe) { c.setTeleportDuration(0); c.teleport(viser(depart, j.getEyeLocation())); Bukkit.getScheduler().runTaskLater(this, () -> c.setTeleportDuration(2), 2L); }
+                if (m.fixe) { c.setTeleportDuration(0); c.teleport(viser(depart, j.getEyeLocation())); Bukkit.getScheduler().runTaskLater(this, () -> c.setTeleportDuration(INTERPOLATION), 2L); }
                 k.mvt = m;
                 accrocher(k);
             }
