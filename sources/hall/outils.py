@@ -44,11 +44,76 @@ def ajuste(occ):
 # matière : bloc plein, racine des escaliers, racine des dalles
 MAT={"quartz":("smooth_quartz","smooth_quartz","smooth_quartz"),"sable":("smooth_sandstone","smooth_sandstone","smooth_sandstone"),"cuivre":("waxed_oxidized_cut_copper",)*3,
      "tuile":("deepslate_tiles","deepslate_tile","deepslate_tile"),"brique":("quartz_bricks","quartz","quartz")}
-def forme(x,y,z,mat,f):
-    occ=frozenset((i,j,l) for i in(0,1) for j in(0,1) for l in(0,1) if f(x+i*.5-.25,y+j*.5-.25,z+l*.5-.25)); n=ajuste(occ)
-    if n is None: return None
+VOULU={}
+NOM2OCC={n:o for o,n in FORMES}
+def ecrire(mat,n):
     a,b,c=MAT[mat]
     return a if n=="plein" else dal(c) if n=="dalle_b" else dal(c,"top") if n=="dalle_h" else esc(b,n[0],n[1],n[2])
+def forme(x,y,z,mat,f):
+    occ=frozenset((i,j,l) for i in(0,1) for j in(0,1) for l in(0,1) if f(x+i*.5-.25,y+j*.5-.25,z+l*.5-.25)); n=ajuste(occ)
+    if n is None:
+        if occ: VOULU[(x,y,z)]=(mat,occ,None,AIR)
+        return None
+    b=ecrire(mat,n); VOULU[(x,y,z)]=(mat,occ,n,b); return b
+def occupation(b):
+    n=b.split("[")[0]
+    if n==AIR: return frozenset()
+    if n.endswith(("_pane","_wall")) or n=="iron_bars": return MINCE
+    if n.endswith("_slab"): return NOM2OCC["dalle_h" if "type=top" in b else "dalle_b"]
+    if n.endswith("_stairs"):
+        p=dict(q.split("=") for q in b[b.index("[")+1:-1].split(",")); return NOM2OCC[(p["facing"],p["half"]=="top",p["shape"])]
+    return NOM2OCC["plein"]
+MINCE=frozenset([(9,9,9)])
+def lisser(tours=6):
+    """Choisit chaque forme avec ses voisines : ni fente d'un demi-bloc, ni ergot, sans s'éloigner de la courbe voulue."""
+    O={p:occupation(b) for p,b in G.items()}; VIDE=frozenset()
+    P=[p for p,(mat,occ,n,b) in VOULU.items() if g(*p)==b and len(occ)<8]; choix={p:VOULU[p][2] for p in P}
+    def q(X,Y,Z):
+        o=O.get((X>>1,Y>>1,Z>>1),VIDE)
+        return 2 if o is MINCE else (X&1,Y&1,Z&1) in o
+    def cout(p,o):
+        c=1.0*len(o^VOULU[p][1]); X0,Y0,Z0=p[0]*2,p[1]*2,p[2]*2; O[p]=o
+        for i in(0,1):
+            for l in(0,1):
+                X,Z=X0+i,Z0+l; col=[q(X,Y0+j,Z) for j in range(-3,5)]
+                for j in range(1,7):
+                    if col[j]==0 and col[j-1]==1 and col[j+1]==1: c+=2.2      # fente horizontale
+                for j in(0,1):
+                    if q(X,Y0+j,Z)==1:
+                        v=[q(X+a,Y0+j,Z+e) for a,e in((1,0),(-1,0),(0,1),(0,-1))]; h=q(X,Y0+j+1,Z); b=q(X,Y0+j-1,Z)
+                        if not h and not b and sum(map(bool,v))<=1: c+=2      # ergot
+                    elif q(X,Y0+j,Z)==0:
+                        v=[q(X+a,Y0+j,Z+e) for a,e in((1,0),(-1,0),(0,1),(0,-1))]
+                        if (v[0]==1 and v[1]==1) or (v[2]==1 and v[3]==1): c+=1.2   # fente verticale
+        return c
+    total=0
+    for t in range(tours):
+        ch=0
+        for p in P:
+            act=O.get(p,VIDE); c0=cout(p,act); best=(c0-.05,None)
+            for o,n in [(VIDE,None)]+FORMES:
+                if len(o^VOULU[p][1])>3 or o==act: continue
+                if n is None and len(VOULU[p][1])>1: continue
+                c=cout(p,o)
+                if c<best[0]: best=(c,(o,n))
+            if best[1] is None: O[p]=act
+            else: O[p]=best[1][0]; choix[p]=best[1][1]; ch+=1
+        total+=ch
+        if not ch: break
+    # symétrie stricte : le côté nord et la moitié ouest font foi
+    INV={}
+    for o,n in FORMES: INV.setdefault(o,n)
+    Z_=lambda o:frozenset((i,j,1-l) for i,j,l in o); X_=lambda o:frozenset((1-i,j,l) for i,j,l in o); PS=set(P)
+    for mir,q_ in((Z_,lambda p:(p[0],p[1],51-p[2]) if p[2]<26 else None),(X_,lambda p:(99-p[0],p[1],p[2]) if 0<=p[0]<50 else None)):
+        for p in P:
+            q2=q_(p)
+            if q2 in PS and VOULU[q2][0]==VOULU[p][0] and VOULU[q2][1]==mir(VOULU[p][1]): choix[q2]=None if choix[p] is None else INV[mir(NOM2OCC[choix[p]])]
+    for p in P:
+        if choix[p] is None: G[p]=AIR
+        else: G[p]=ecrire(VOULU[p][0],choix[p])
+        POSES.add(p)
+    return len(P),total
+POSES=set()
 def F(xs,ys,zs,mat,f,vide=False):
     """Remplit une zone avec la forme f(x,y,z) ; vide : seulement là où il n'y a rien."""
     for x in xs:
@@ -90,7 +155,7 @@ def raccords():
                 up=not droit or hn.endswith("_wall") or (plein_h and not droit)
                 neuf[(x,y,z)]=f"{n}[east={'low' if c['east'] else 'none'},north={'low' if c['north'] else 'none'},south={'low' if c['south'] else 'none'},up={'true' if up else 'false'},waterlogged=false,west={'low' if c['west'] else 'none'}]"
             else: neuf[(x,y,z)]=f"{n}[east={str(c['east']).lower()},north={str(c['north']).lower()},south={str(c['south']).lower()},waterlogged=false,west={str(c['west']).lower()}]"
-        elif n.endswith("_stairs") and "shape=straight" in b and b not in FIXES:
+        elif n.endswith("_stairs") and "shape=straight" in b and (x,y,z) not in POSES:
             p=dict(q.split("=") for q in b[b.index("[")+1:-1].split(",")); f=p["facing"]; h=p["half"]
             def lire(d):
                 a,e=FAC[d]; v=g(x+a,y,z+e)

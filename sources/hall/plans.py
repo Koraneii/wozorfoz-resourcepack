@@ -13,7 +13,7 @@ R='/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf'; f=lambda t,b='':ImageFont
 
 C.setdefault("iron_bars","#8a8d88")
 P=Image.new('RGB',(2560,3560),FOND); d=ImageDraw.Draw(P)
-d.text((100,48),"Hall des événements, version 5",font=TI,fill=ENC); d.text((102,160),"Bâtiment vide. 1 carreau = 1 bloc. Cotes en blocs.",font=f(28),fill=GRI)
+d.text((100,48),"Hall des événements, version 6",font=TI,fill=ENC); d.text((102,160),"Bâtiment vide. 1 carreau = 1 bloc. Cotes en blocs.",font=f(28),fill=GRI)
 def carre(x,y,c,s=S): d.rectangle([x,y,x+s-1,y+s-1],fill=c); d.line([x,y+s-1,x+s-1,y+s-1],fill=omb(c,.93)); d.line([x+s-1,y,x+s-1,y+s-1],fill=omb(c,.93))
 def cote(x0,y0,x1,y1,t):
     d.line([x0,y0,x1,y1],fill=ROU,width=3); h=y0==y1
@@ -60,4 +60,4 @@ cote(b+(14+11)*S,sol+38,b+(38+11)*S,sol+38,"nef 24"); cote(b+11*S,sol+38,b+(12+1
 cote(b+30*S,sol-S,b+30*S,sol-78*S,"77")
 d.text((100,3440),"Écran de scène : mur plat au fond de la nef, 18 × 19 au centre, ou 24 × 13 au-dessus des portes. Tribunes ouvertes sur la nef, à 10 de haut, reliées par une passerelle.",font=f(27),fill=ENC)
 d.text((100,3482),"Aucune source de lumière fixe. Poteaux de la nef : 1 bloc de large, tous les 12 blocs.",font=f(27),fill=ENC)
-P.save("plan-hall-v5.png")
+P.save("plan-hall-v6.png")

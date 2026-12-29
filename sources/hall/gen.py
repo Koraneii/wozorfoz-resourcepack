@@ -1,4 +1,4 @@
-"""Hall des événements, version 5 : même volume que la 2, détail au demi-bloc, structure fine, or discret."""
+"""Hall des événements, version 6 : même volume que la 2, détail au demi-bloc, structure fine, or discret."""
 import math,json
 from collections import Counter
 from outils import *
@@ -146,7 +146,7 @@ for x in range(36,64):
             if j<=12 and not(y in(20,21) and k>=14 and False): m(x,y,k,AIR) if y>10 else None
     if j<=12: m(x,9,13,QZ); m(x,10,13,QZ); m(x,9,12,esc("smooth_quartz","DEH",True)); m(x,10,12,dal("smooth_quartz")); m(x,11,13,MD)
     if j==5: poteau(x,13,1,8); m(x,1,13,FE); m(x,11,13,CH)
-F(range(38,62),range(5,9),ks(13,13),"quartz",lambda X,Y,Z:((X-49.5)/4.6)**2+(max(0,Y-3.6)/4.9)**2>=1 and ((DX(X)-8.75)/3.7)**2+(max(0,Y-3.6)/4.9)**2>=1 if DX(X)<12.4 else True,vide=True)
+F(range(38,62),range(5,9),ks(13,13),"quartz",lambda X,Y,Z:(DX(X)/4.05)**2+(max(0,Y-3.4)/5.1)**2>=1 and ((DX(X)-8.5)/3.55)**2+(max(0,Y-3.4)/5.1)**2>=1,vide=True)
 for x in(36,37,62,63):                               # quatre piles composées, évidées aux angles
     for y in range(1,41):
         for k in(13,14): m(x,y,k,QZ if (x in(37,62))==(k==13) else (PI if y<28 else QZ))
@@ -223,8 +223,8 @@ for x in range(35,65):
     for z in range(11,41):
         for y in range(53,72):
             e=E(x,y,z)
-            if .925<=e<1 and H(x,z)>=3: s(x,y,z,GR if y in(59,65) else VE)
-F(range(34,66),range(53,73),range(10,42),"cuivre",lambda X,Y,Z:H(X,Z)>=2.8 and ((.92<=E(X,Y,Z)<1.05 and nerv(X,Z,.55,36)) or (H(X,Z)>7 and .925<=E(X,Y,Z)<1.01 and nerv(X,Z,.5,36,18))))
+            if .925<=e<1 and H(x,z)>=3: s(x,y,z,CU if nerv(x,z,.62,36) or (H(x,z)>7 and nerv(x,z,.55,36,18)) else GR if y in(59,65) else VE)   # nervures continues dans l'épaisseur du verre
+F(range(34,66),range(53,73),range(10,42),"cuivre",lambda X,Y,Z:H(X,Z)>=2.8 and .97<=E(X,Y,Z)<1.05 and nerv(X,Z,.6,36),vide=True)
 F(range(44,56),range(71,73),range(20,32),"cuivre",lambda X,Y,Z:2.6<=H(X,Z)<4.6)
 for a,b in anneau(3.2):
     x,z=int(49.5+a),int(25.5+b)
@@ -446,6 +446,10 @@ for x in range(1,12):                                # sortie vers la scène
         for y in range(1,9): 
             if hyp(x-6,max(0,y-4))<4.2: s(x,y,z,AIR)
 F(range(1,12),range(1,9),range(52,56),"quartz",lambda X,Y,Z:hyp(X-6,max(0,Y-4.2))>=3.55,vide=True)
+for x in range(-16,113):                             # soubassement : bloc plein sous les parties pleines, sinon une encoche
+    for z in(26-29,25+29):
+        if g(x,3,z).startswith(("smooth_quartz_stairs","smooth_quartz_slab")) and g(x,4,z) in(QZ,PI,CH): s(x,3,z,QZ)
+print("formes accordées :",lisser())
 for p in [p for p,b in G.items() if b==AIR]: del G[p]
 # ============ pierre grise dehors, pierre claire dedans : on remplit d'air les deux côtés et on regarde quelles faces ils touchent
 from collections import deque
@@ -528,7 +532,7 @@ for p,b in list(G.items()):
 print("blocs texturés :",len(A_)+len(B_))
 print("raccords :",raccords())
 xs,ys,zs=zip(*G); print("emprise x",min(xs),max(xs),"y",min(ys),max(ys),"z",min(zs),max(zs))
-sauver("hall-evenements-v5.schem","Hall des evenements v5, vide",(min(xs)-5,1,25))
+sauver("hall-evenements-v6.schem","Hall des evenements v6, vide",(min(xs)-5,1,25))
 json.dump({f"{x},{y},{z}":b for (x,y,z),b in G.items()},open("blocs.json","w"))
 C=Counter(b.split("[")[0] for b in G.values()); print("or",C[OR],"| escaliers",sum(v for k,v in C.items() if k.endswith("_stairs")),"dalles",sum(v for k,v in C.items() if k.endswith("_slab")),"vitres",sum(v for k,v in C.items() if k.endswith("_pane")),"verre",C["glass"],"murets",sum(v for k,v in C.items() if k.endswith("_wall")),"barreaux",C[BAR])
 print(sorted(C))
