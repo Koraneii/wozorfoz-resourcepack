@@ -1,11 +1,13 @@
 # WzFacade
 
-Des lyres immobiles au pied d'une façade, un court départ de faisceau et une vraie lumière sur les murs, la nuit.
+Éclairage d'un bâtiment et de ses abords : spots encastrés dans le sol, lumière sur les murs, lampadaires et bassins réglables, avec fondu.
 
-1. Mettre le `.jar` dans `plugins`, redémarrer. Le resource pack de l'Empire est nécessaire pour voir les lyres et les faisceaux.
-2. Devant l'entrée du hall des événements : `/facade hall`. Le plugin reconnaît la rosace et installe 14 projecteurs.
-3. Ils s'allument la nuit. `/facade eteindre` avant un spectacle, `/facade auto` ensuite (utilisable dans le séquenceur).
+1. Mettre à jour le resource pack (`/wzmaj`), mettre le `.jar` dans `plugins`, redémarrer.
+2. Devant l'entrée du hall des événements : `/facade hall`. Le plugin reconnaît la rosace et installe tout, parvis compris.
+3. Tout s'allume la nuit. `/facade eteindre parvis 5` éteint le parvis en 5 secondes, `/facade auto` rend tout à la nuit (utilisable dans le séquenceur).
 
-Autres bâtiments : `/facade ajouter <nom>` en regardant le mur ; `/facade viser <nom>` pour changer la visée.
+Groupes : `facade`, `coupole`, `lampadaires`, `bassins`, `allee`, `arbres` ; `parvis` réunit les quatre derniers, `tout` les réunit tous.
 
-Les lyres ne sont pas enregistrées dans le monde, et les lumières sont de faux blocs envoyés à chaque joueur : enlever le plugin enlève tout.
+Autres bâtiments : `/facade ajouter <nom> [groupe]` en regardant le mur ; `/facade viser <nom>` pour changer la visée.
+
+Rien n'est écrit dans le monde : les spots ne sont pas enregistrés et les lumières sont de faux blocs envoyés à chaque joueur. Enlever le plugin enlève tout.

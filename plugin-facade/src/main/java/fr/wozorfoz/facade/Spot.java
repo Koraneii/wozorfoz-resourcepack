@@ -1,13 +1,15 @@
 package fr.wozorfoz.facade;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.DyedItemColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
@@ -20,34 +22,35 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * Une lyre posée au sol, immobile, avec un court départ de faisceau. Ses entités ne sont pas enregistrées dans le monde :
- * enlever le plugin enlève tout.
+ * Un spot encastré dans le sol : platine, lentille et court départ de faisceau. Ses entités ne sont pas enregistrées dans
+ * le monde : enlever le plugin enlève tout.
  */
 final class Spot {
     static final String MARQUE = "wzf_spot";
-    private static final float REPOS = 22.5f;       // la tête du modèle est déjà levée de 22,5°
 
     String nom, groupe = "", monde;
-    int x, y, z;                                    // bloc où la lyre est posée
+    double x, y, z;                                 // centre du spot, au niveau du sol
     Vector but;                                     // point visé
     String couleur = "blanc";
-    private boolean regle;                          // déjà orientée
+    float taille = 1;                               // 1 = platine de 14 pixels
+    double longueur = 7;                            // départ de faisceau en blocs, 0 = aucun
+    int touche;                                     // lumière posée au point visé, 0 = aucune
 
-    private ItemDisplay socle, tete;
+    private ItemDisplay platine, lentille;
     private BlockDisplay faisceau;
-    /** Bloc d'air juste devant l'endroit touché, ou null. */
-    Block touche;
+    private String etat = "";                       // dernier réglage envoyé au faisceau
+    private int lueur = -1;
+    private String teinte = "";
+    /** Bloc d'air devant l'endroit visé, ou null. */
+    Block impact;
 
     World monde() {
         return Bukkit.getWorld(monde);
     }
 
-    private double hauteurAxe(double taille) {
-        return .5 * taille + .125 * taille;
-    }
-
-    Location pivot(double taille) {
-        return new Location(monde(), x + .5, y + hauteurAxe(taille), z + .5, 0, 0);
+    boolean charge() {
+        World w = monde();
+        return w != null && w.isChunkLoaded((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4);
     }
 
     private static ItemStack objet(String modele) {
@@ -58,79 +61,102 @@ final class Spot {
         return it;
     }
 
-    private ItemDisplay piece(World w, double h, String modele, float taille) {
-        return w.spawn(new Location(w, x + .5, y + h, z + .5, 0, 0), ItemDisplay.class, d -> {
+    private ItemDisplay piece(World w, String modele) {
+        return w.spawn(new Location(w, x, y + .5 * taille, z, 0, 0), ItemDisplay.class, d -> {
             d.setPersistent(false);
             d.addScoreboardTag(MARQUE);
             d.setItemStack(objet(modele));
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
-            d.setViewRange(2f);
+            d.setViewRange(1.5f);
             d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(taille, taille, taille), new Quaternionf()));
         });
     }
 
-    boolean charge() {
-        World w = monde();
-        return w != null && w.isChunkLoaded(x >> 4, z >> 4);
+    void retirer() {
+        for (Display d : new Display[]{platine, lentille, faisceau}) if (d != null) d.remove();
+        platine = lentille = null;
+        faisceau = null;
+        impact = null;
+        etat = "";
     }
 
-    /** Pose la lyre si besoin. */
-    private void poser(FacadePlugin p) {
-        if (socle == null || !socle.isValid() || tete == null || !tete.isValid() || faisceau == null || !faisceau.isValid()) regle = false;
+    private Location optique() {
+        return new Location(monde(), x, y + .07 * taille, z, 0, 0);
+    }
+
+    /** Pose le spot si besoin et suit l'état de son groupe. */
+    void appliquer(FacadePlugin p, Groupe g) {
+        if (!charge()) return;
         World w = monde();
-        float t = p.taille();
-        if (socle == null || !socle.isValid()) socle = piece(w, .5 * t, "lyre_socle", t);
-        if (tete == null || !tete.isValid()) tete = piece(w, hauteurAxe(t), "lyre_tete", t);
-        if (faisceau == null || !faisceau.isValid()) {
-            faisceau = w.spawn(pivot(t), BlockDisplay.class, d -> {
+        if (platine == null || !platine.isValid()) platine = piece(w, "spot_sol");
+        if (lentille == null || !lentille.isValid()) {
+            lentille = piece(w, "spot_sol_lentille");
+            lueur = -1;
+            teinte = "";
+        }
+        if (!teinte.equals(couleur)) {
+            teinte = couleur;
+            ItemStack it = objet("spot_sol_lentille");
+            it.setData(DataComponentTypes.DYED_COLOR, DyedItemColor.dyedItemColor(Color.fromRGB(FacadePlugin.rvb(couleur))));
+            lentille.setItemStack(it);
+        }
+        int n = g.lumiere(15);
+        if (n != lueur) {
+            lueur = n;
+            // la part de ciel suit l'heure du jeu : éteinte, la lentille redevient une vitre ordinaire
+            lentille.setBrightness(new Display.Brightness(n, n > 0 ? 15 : 8));
+        }
+        if (touche > 0 && impact == null) impact = chercherImpact();
+        if (longueur > 0) rayonner(p, g);
+    }
+
+    private Block chercherImpact() {
+        Location o = optique();
+        Vector v = but.clone().subtract(o.toVector()).normalize();
+        RayTraceResult r = o.getWorld().rayTraceBlocks(o.clone().add(v.clone().multiply(.3)), v, 110, FluidCollisionMode.NEVER, true);
+        if (r == null || r.getHitBlock() == null || r.getHitBlockFace() == null) return null;
+        Block c = r.getHitBlock().getRelative(r.getHitBlockFace());
+        return c.getType().isAir() ? c : null;
+    }
+
+    private void rayonner(FacadePlugin p, Groupe g) {
+        boolean neuf = faisceau == null || !faisceau.isValid();
+        if (neuf) {
+            faisceau = monde().spawn(optique(), BlockDisplay.class, d -> {
                 d.setPersistent(false);
                 d.addScoreboardTag(MARQUE);
                 d.setBrightness(new Display.Brightness(15, 15));
                 d.setViewRange(3f);
                 d.setBlock(Material.AIR.createBlockData());
+                d.setTransformation(forme(0));
             });
+            etat = "";
         }
+        boolean on = g.veut && g.niveau > 0;
+        if (!on && g.prog <= 0) {
+            // fondu terminé : plus rien à dessiner
+            if (!etat.isEmpty()) faisceau.setBlock(Material.AIR.createBlockData());
+            etat = "";
+            return;
+        }
+        String e = on + " " + g.niveau + " " + couleur + " " + longueur;
+        if (e.equals(etat)) return;
+        etat = e;
+        // le faisceau pousse ou se rétracte : une seule consigne, et c'est le jeu du joueur qui lisse
+        double reste = on ? 1 - g.prog : g.prog;
+        int ticks = neuf && g.prog >= 1 ? 0 : (int) Math.max(6, Math.round(reste * g.duree * 20));
+        if (on) faisceau.setBlock(p.cone(couleur));
+        faisceau.setInterpolationDelay(0);
+        faisceau.setInterpolationDuration(ticks);
+        faisceau.setTransformation(forme(on ? longueur * (.4 + .6 * g.niveau / 15) : 0));
     }
 
-    void retirer() {
-        for (Display d : new Display[]{socle, tete, faisceau}) if (d != null) d.remove();
-        socle = tete = null;
-        faisceau = null;
-        touche = null;
-        regle = false;
-    }
-
-    /** Pose et oriente la lyre si besoin, allume ou éteint son faisceau. */
-    void appliquer(FacadePlugin p, boolean allume) {
-        if (!charge()) return;
-        poser(p);
-        BlockData cone = allume ? p.cone(couleur) : Material.AIR.createBlockData();
-        if (!faisceau.getBlock().equals(cone)) faisceau.setBlock(cone);
-        if (regle) return;
-        regle = true;
-        Location o = pivot(p.taille());
-        Vector v = but.clone().subtract(o.toVector());
-        // à lacet 0, l'avant du modèle regarde le nord (lacet 180)
+    private Transformation forme(double l) {
+        Vector v = but.clone().subtract(optique().toVector());
         float pan = (float) (Math.toDegrees(Math.atan2(-v.getX(), v.getZ())) - 180);
         float el = (float) Math.toDegrees(Math.atan2(v.getY(), Math.hypot(v.getX(), v.getZ())));
-        v.normalize();
-        RayTraceResult r = o.getWorld().rayTraceBlocks(o.clone().add(v.clone().multiply(1.2)), v, 110, FluidCollisionMode.NEVER, true);
-        double loin = r == null ? 90 : r.getHitPosition().distance(o.toVector());
-        touche = null;
-        if (r != null && r.getHitBlock() != null && r.getHitBlockFace() != null) {
-            Block c = r.getHitBlock().getRelative(r.getHitBlockFace());
-            if (c.getType().isAir()) touche = c;
-        }
-        float t = p.taille();
-        Quaternionf tour = new Quaternionf().rotateY((float) Math.toRadians(-pan));
-        tourner(socle, new Quaternionf(tour), new Vector3f(t, t, t));
-        tourner(tete, new Quaternionf(tour).rotateX((float) Math.toRadians(el - REPOS)), new Vector3f(t, t, t));
-        float l = (float) Math.min(loin, p.longueur());
-        tourner(faisceau, new Quaternionf(tour).rotateX((float) Math.toRadians(el)).rotateY((float) Math.PI), new Vector3f(l * .4f, l * .4f, l / 2f));
-    }
-
-    private static void tourner(Display d, Quaternionf q, Vector3f echelle) {
-        d.setInterpolationDuration(0);
-        d.setTransformation(new Transformation(new Vector3f(), q, echelle, new Quaternionf()));
+        Quaternionf q = new Quaternionf().rotateY((float) Math.toRadians(-pan)).rotateX((float) Math.toRadians(el)).rotateY((float) Math.PI);
+        float k = (float) Math.max(.01, l);
+        return new Transformation(new Vector3f(), q, new Vector3f(k * .36f, k * .36f, k / 2), new Quaternionf());
     }
 }

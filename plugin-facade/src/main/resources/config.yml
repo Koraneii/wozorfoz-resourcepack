@@ -1,13 +1,10 @@
-# auto : allumés la nuit seulement ; on : toujours ; off : jamais. En jeu : /facade auto | allumer | eteindre
+# Mode de départ des groupes. auto : allumé la nuit seulement ; on : toujours ; off : jamais.
+# En jeu : /facade auto | allumer | eteindre [groupe] [secondes]
 mode: auto
-# Heures du jeu (0 à 24000) entre lesquelles le mode auto allume les projecteurs
+# Heures du jeu (0 à 24000) entre lesquelles le mode auto allume
 soir: 12600
 matin: 23300
-# Lumière au point visé par chaque projecteur, et éclairage de la façade (0 à 15, 0 pour aucun)
-niveau-faisceau: 13
-niveau-fond: 13
+# Durée du fondu à l'allumage et à l'extinction, en secondes
+fondu: 3
 # Distance, en blocs, à laquelle un joueur voit l'éclairage
 portee: 144
-# Longueur du départ de faisceau et taille de la lyre, en blocs
-longueur: 9
-taille-lyre: 1.6
