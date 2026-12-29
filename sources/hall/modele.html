@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Hall des événements, version 5</title>
+<meta name="claude:search" content="Maquette 3D en blocs Minecraft du hall des événements de Wôzorfôz, bâtiment vide : détaillée en escaliers, dalles et vitres, façade inspirée du Grand Palais, nef sous verrière, coupole et tribunes. On tourne autour, on le coupe à la hauteur voulue et on marche à l'intérieur. Fond sombre, bandeau rouge et orange.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#14100e;color:#f3e7d0;font:15px/1.35 system-ui,sans-serif}
+#c{position:fixed;inset:0;touch-action:none}canvas{display:block}
+header{position:fixed;left:0;right:0;top:env(safe-area-inset-top);padding:12px 16px 26px;pointer-events:none;background:linear-gradient(#14100ecc,#14100e00)}
+h1{margin:0;font:700 19px/1.2 Georgia,serif}header p{margin:2px 0 0;color:#dcc9a6;font-size:13px}
+#bas{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#1d1613ee;border-top:2px solid #c32018}
+.vues{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+button{flex:none;min-height:42px;padding:0 14px;border:1px solid #6b4a30;border-radius:6px;background:#2b1f19;color:inherit;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#c32018;border-color:#ec7c13;color:#fff}button:focus-visible,input:focus-visible{outline:2px solid #ecb25c;outline-offset:2px}
+label{display:flex;gap:10px;align-items:center;font-size:13px;color:#dcc9a6}input{flex:1;accent-color:#ec7c13;height:30px;min-width:0}output{min-width:74px;text-align:right;font-variant-numeric:tabular-nums}
+#marche{position:fixed;right:14px;bottom:calc(140px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:8px}#marche button{width:58px;height:58px;font-size:22px;background:#2b1f19dd;touch-action:none;user-select:none;-webkit-user-select:none}
+#att{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
+</style></head><body><div id="c"></div><header><h1>Hall des événements</h1><p id="info">Version 5, vide. 149 × 74 blocs, 95 de haut</p></header><div id="att">Construction du bâtiment…</div>
+<div id="marche"><button id="av" aria-label="Avancer">▲</button><button id="ar" aria-label="Reculer">▼</button></div>
+<div id="bas"><div class="vues" id="vues"></div><label>Coupe <input id="h" type="range" min="1" max="98" value="98" aria-label="Hauteur de coupe"><output id="ho">entier</output></label></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const D=/*DATA*/;
+const COUL={polished_deepslate:"#48484b",deepslate_tiles:"#373739",deepslate_tile:"#373739",smooth_quartz:"#ece6df",quartz:"#ece6df",smooth_stone:"#9f9f9f",glass:"#bfe0ea",stone_bricks:"#7a797a",stone_brick:"#7a797a",deepslate_bricks:"#474748",deepslate_brick:"#474748",quartz_pillar:"#ebe5dd",polished_andesite:"#848786",gold_block:"#f2c53d",chiseled_quartz_block:"#e4dcd0",brown_terracotta:"#4d3323",orange_terracotta:"#c4631f",polished_blackstone:"#353139",orange_stained_glass:"#e8841f",red_wool:"#a12722",orange_wool:"#f07613",chiseled_deepslate:"#363637",sol:"#6f9150",smooth_sandstone:"#dccfa0",cut_sandstone:"#dbcf9f",waxed_oxidized_cut_copper:"#4f9a7e",waxed_oxidized_copper_grate:"#4a9076",waxed_oxidized_chiseled_copper:"#539f85",terracotta:"#985e43",red_terracotta:"#8f3d2e",yellow_terracotta:"#ba8523",diorite:"#c2c2c3",raw_gold_block:"#dda92e",iron_block:"#dcdcdc",iron_bars:"#7d807b",quartz_bricks:"#e6ded4",glass_pane:"#bfe0ea",orange_stained_glass_pane:"#e8841f",sandstone:"#dbcf9f",polished_diorite:"#c1c1c3",chiseled_stone_bricks:"#777677",stone:"#7e7e7e",cobblestone:"#7a7a7a",cracked_stone_bricks:"#767576",calcite:"#dfe0dc",quartz_block:"#ebe5de",cracked_deepslate_tiles:"#343434",cobbled_deepslate:"#4d4d50",waxed_weathered_cut_copper:"#6d916b",andesite:"#888889",diorite_:"#bdbdbe",polished_basalt:"#58585b"};
+const [W,H,L]=D.dim,O=D.o,bin=atob(D.d),V=new Uint16Array(W*H*L);{let p=0;for(let i=0;i<bin.length;i+=4){const n=bin.charCodeAt(i+2)|bin.charCodeAt(i+3)<<8;V.fill(bin.charCodeAt(i)|bin.charCodeAt(i+1)<<8,p,p+n);p+=n}}
+const P=D.pal.map(b=>{const m=b.match(/^([a-z_]+)(?:\[(.*)\])?$/),e={};(m[2]||"").split(",").forEach(q=>{const[k,v]=q.split("=");e[k]=v});let n=m[1],f="plein";
+ if(n=="air")f="air";else if(n.endsWith("_slab")){f="dalle";n=n.slice(0,-5)}else if(n.endsWith("_stairs")){f="esc";n=n.slice(0,-7)}else if(n.endsWith("_wall")){f="mur";n=n.slice(0,-5)}else if(n=="iron_bars")f="barre";else if(n.endsWith("_pane"))f="vitre";else if(n.includes("glass"))f="verre";
+ return{f,e,c:new THREE.Color(COUL[n]||"#ff00ff"),n}});
+const MOT=n=>/cracked/.test(n)?6:/chiseled/.test(n)?7:/tiles?$/.test(n)?8:/bricks?$/.test(n)?1:/^cobble/.test(n)?3:/pillar/.test(n)?5:/^polished|cut_/.test(n)?4:/^(stone|andesite|diorite|calcite|sandstone|.*terracotta)$/.test(n)?2:/glass/.test(n)?9:0;
+const AT=(()=>{const c=document.createElement("canvas");c.width=256;c.height=16;const g=c.getContext("2d");let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647,pt=(t,x,y,v)=>{v=Math.round(v*255);g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(t*16+x,y,1,1)};
+ for(let t=0;t<10;t++){const gr=[...Array(8)].map(()=>[R()*16,R()*16,.8+R()*.2]);for(let y=0;y<16;y++)for(let x=0;x<16;x++){let v=.97+R()*.03;
+  if(t==1||t==6){const j=y%8==7||(x+(y<8?0:8))%16==15;v=j?.7:.92+R()*.08;if(t==6&&!j&&(Math.abs(x-y+((y*7)%3))<1||Math.abs(x+y-19)<1))v=.66}
+  if(t==2)v=.84+R()*.16;
+  if(t==3){let a=99,b=99,q=1;for(const k of gr){const d=Math.min(...[-16,0,16].flatMap(i=>[-16,0,16].map(l=>Math.hypot(x-k[0]+i,y-k[1]+l))));if(d<a){b=a;a=d;q=k[2]}else if(d<b)b=d}v=b-a<1.1?.62:q}
+  if(t==4)v=x==0||y==0?1:x==15||y==15?.8:.92+R()*.06;
+  if(t==5)v=(x%4==3?.86:.97)+R()*.02;
+  if(t==7){const d=Math.max(Math.abs(x-7.5),Math.abs(y-7.5));v=d>7||(d>4&&d<5)?.76:.96}
+  if(t==8)v=y%8==7||x%8==7?.72:.92+R()*.08;
+  if(t==9)v=x==0||y==0||x==15||y==15?1:.9;
+  pt(t,x,y,v)}}
+ const T=new THREE.CanvasTexture(c);T.magFilter=T.minFilter=THREE.NearestFilter;T.generateMipmaps=false;return T})();
+P.forEach(p=>p.t=MOT(p.n));
+let haut=98;const at=(x,y,z)=>x<0||y<0||z<0||x>=W||y>=H||z>=L||y>=haut?0:V[(y*L+z)*W+x],op=(x,y,z)=>P[at(x,y,z)].f=="plein"?1:0;
+const F=[[[1,0,0],[0,1,0],[0,0,1],.72],[[-1,0,0],[0,1,0],[0,0,1],.72],[[0,1,0],[1,0,0],[0,0,1],1],[[0,-1,0],[1,0,0],[0,0,1],.6],[[0,0,1],[1,0,0],[0,1,0],.86],[[0,0,-1],[1,0,0],[0,1,0],.86]];
+function boites(p,x,y,z){const e=p.e;switch(p.f){case"dalle":return e.type=="top"?[[0,.5,0,1,1,1]]:[[0,0,0,1,.5,1]];
+ case"esc":{const t=e.half=="top",y0=t?0:.5,y1=t?.5:1,f={east:[1,0],west:[-1,0],south:[0,1],north:[0,-1]}[e.facing],l=[f[1],-f[0]],A=[t?[0,.5,0,1,1,1]:[0,0,0,1,.5,1]],h=e.shape;
+  for(const a of[-1,1])for(const c of[-1,1]){const av=a*f[0]+c*f[1]>0,ga=a*l[0]+c*l[1]>0;if(h=="outer_left"?av&&ga:h=="outer_right"?av&&!ga:h=="inner_left"?av||ga:h=="inner_right"?av||!ga:av)A.push([a>0?.5:0,y0,c>0?.5:0,a>0?1:.5,y1,c>0?1:.5])}return A}
+ case"mur":{const a=[],o=d=>e[d]&&e[d]!="none",q=(d,b)=>o(d)&&a.push([b[0],0,b[1],b[2],e[d]=="tall"?1:.875,b[3]]);if(e.up=="true")a.push([.25,0,.25,.75,1,.75]);q("east",[.5,.31,1,.69]);q("west",[0,.31,.5,.69]);q("south",[.31,.5,.69,1]);q("north",[.31,0,.69,.5]);return a}
+ case"barre":case"vitre":{const a=[[.44,0,.44,.56,1,.56]];if(e.east=="true")a.push([.56,0,.44,1,1,.56]);if(e.west=="true")a.push([0,0,.44,.44,1,.56]);if(e.south=="true")a.push([.44,0,.56,.56,1,1]);if(e.north=="true")a.push([.44,0,0,.56,1,.44]);return a}
+ default:return[[0,0,0,1,1,1]]}}
+function maille(){const A={p:[],c:[],i:[],u:[]},G={p:[],c:[],i:[],u:[]};
+ const quad=(M,o,u,v,cs,flip,q)=>{for(const[a,b]of q)M.u.push(a,b);const n=M.p.length/3;M.p.push(o[0],o[1],o[2],o[0]+u[0],o[1]+u[1],o[2]+u[2],o[0]+u[0]+v[0],o[1]+u[1]+v[1],o[2]+u[2]+v[2],o[0]+v[0],o[1]+v[1],o[2]+v[2]);for(const c of cs)M.c.push(...c);if(flip)M.i.push(n+1,n+2,n+3,n+1,n+3,n);else M.i.push(n,n+1,n+2,n,n+2,n+3)};
+ for(let y=0;y<Math.min(H,haut);y++)for(let z=0;z<L;z++)for(let x=0;x<W;x++){const id=at(x,y,z);if(!id)continue;const p=P[id];if(p.f=="air")continue;
+  const h=((x*73856093^y*19349663^z*83492791)>>>0)%100/100,br=.94+h*.11,col=[p.c.r*br,p.c.g*br,p.c.b*br],plein=p.f=="plein"||p.f=="verre",M=p.f=="verre"||p.f=="vitre"?G:A;
+  for(const b of boites(p,x,y,z))for(const[n,u,v,s]of F){
+   if((p.f=="vitre"||p.f=="barre")&&at(x+n[0],y+n[1],z+n[2])==id&&(n[1]||b[n[0]?(n[0]>0?3:0):(n[2]>0?5:2)]%1==0))continue;
+   if(plein){const q=P[at(x+n[0],y+n[1],z+n[2])];if(q.f=="plein"||(p.f=="verre"&&q.f=="verre"))continue}
+   const lo=[b[0],b[1],b[2]],hi=[b[3],b[4],b[5]],o=[0,1,2].map(k=>(n[k]>0?hi[k]:lo[k])+[x,y,z][k]),du=u.map((q,k)=>q*(hi[k]-lo[k])),dv=v.map((q,k)=>q*(hi[k]-lo[k]));
+   let ao=[1,1,1,1];if(p.f=="plein"){const c=[x+n[0],y+n[1],z+n[2]],g=(a,d)=>op(c[0]+u[0]*a+v[0]*d,c[1]+u[1]*a+v[1]*d,c[2]+u[2]*a+v[2]*d);ao=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,d])=>{const s1=g(a,0),s2=g(0,d);return 1-.17*(s1&&s2?3:s1+s2+g(a,d))})}
+   quad(M,o,du,dv,ao.map(k=>col.map(q=>q*s*k)),ao[0]+ao[2]<ao[1]+ao[3],[[0,0],[1,0],[1,1],[0,1]].map(([a,d])=>{const c=[0,1,2].map(k=>(n[k]>0?hi[k]:lo[k])+du[k]*a+dv[k]*d),h=n[0]?c[2]:c[0],w=n[1]?c[2]:c[1];return[(p.t+.02+h*.96)/16,.02+w*.96]}))}}
+ return[A,G].map(M=>{const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(M.p,3));g.setAttribute("color",new THREE.Float32BufferAttribute(M.c,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(M.u,2));g.setIndex(M.i);return g})}
+const sc=new THREE.Scene();sc.background=new THREE.Color("#a9c6e2");sc.fog=new THREE.Fog("#a9c6e2",260,700);
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.getElementById("c").append(R.domElement);
+const cam=new THREE.PerspectiveCamera(55,1,.25,700),gr=new THREE.Group();gr.position.set(O[0],O[1],O[2]);sc.add(gr);
+const m1=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({map:AT,vertexColors:true,side:THREE.DoubleSide})),m2=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({map:AT,vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:.34,depthWrite:false}));gr.add(m1,m2);
+const sol=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshBasicMaterial({color:COUL.sol}));sol.rotation.x=-Math.PI/2;sol.position.y=.55;sc.add(sol);
+function refaire(){m1.geometry.dispose();m2.geometry.dispose();[m1.geometry,m2.geometry]=maille();dessine()}
+let mode="orbite",th=0,ph=0,di=0,ci=new THREE.Vector3(),pos=new THREE.Vector3();
+function pose(){if(mode=="orbite"){ph=Math.max(.03,Math.min(1.54,ph));di=Math.max(6,Math.min(480,di));const k=di*(innerWidth<innerHeight?1.55:1);cam.position.set(ci.x+k*Math.cos(ph)*Math.cos(th),ci.y+k*Math.sin(ph),ci.z+k*Math.cos(ph)*Math.sin(th));cam.lookAt(ci)}else{ph=Math.max(-1.4,Math.min(1.4,ph));cam.position.copy(pos);cam.lookAt(pos.x+Math.cos(ph)*Math.cos(th),pos.y+Math.sin(ph),pos.z+Math.cos(ph)*Math.sin(th))}}
+let dem=false;function dessine(){if(dem)return;dem=true;requestAnimationFrame(()=>{dem=false;pose();R.render(sc,cam)})}
+const VUES={"Ensemble":{o:[42,34,26],a:[212,20],d:158},"Façade":{o:[-20,27,26],a:[180,2],d:84},"Vestibule":{p:[-15,2.7,26],a:[0,24]},"Nef":{p:[1,2.7,26],a:[0,24]},"Coupole":{p:[38,2.7,26],a:[0,68]},"Transept":{p:[50,12.7,13],a:[90,20]},"Bas-côté":{p:[2,2.7,6],a:[4,2]},"Tribune":{p:[4,12.7,9],a:[14,6]},"Côté scène":{o:[42,30,30],a:[62,14],d:150},"Plan":{o:[42,0,26],a:[90,88],d:140,h:7}};
+function aller(n){const v=VUES[n];document.querySelectorAll("#vues button").forEach(b=>b.setAttribute("aria-pressed",b.textContent==n));const h=v.h||98;if(h!=haut){haut=h;coupe();refaire()}th=v.a[0]*Math.PI/180;ph=v.a[1]*Math.PI/180;if(v.p){mode="visite";pos.set(...v.p)}else{mode="orbite";ci.set(...v.o);di=v.d;if(innerWidth<innerHeight){if(n=="Plan"){th=Math.PI;di=150;ci.x=36}if(n=="Façade")di=112;if(n=="Ensemble"){th=206*Math.PI/180;di=170;ph=.38}}}cam.fov=v.p?72:50;cam.updateProjectionMatrix();document.getElementById("marche").style.display=v.p?"flex":"none";dessine()}
+function coupe(){document.getElementById("h").value=haut;document.getElementById("ho").textContent=haut>97?"entier":haut-1+" de haut"}
+for(const n in VUES){const b=document.createElement("button");b.textContent=n;b.onclick=()=>aller(n);document.getElementById("vues").append(b)}
+let tm;document.getElementById("h").oninput=e=>{haut=+e.target.value;coupe();clearTimeout(tm);tm=setTimeout(refaire,60)};
+const pts=new Map(),el=R.domElement;el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY])};el.onpointerup=el.onpointercancel=e=>pts.delete(e.pointerId);
+el.onpointermove=e=>{const a=pts.get(e.pointerId);if(!a)return;const dx=e.clientX-a[0],dy=e.clientY-a[1];if(pts.size==1){if(mode=="orbite"){if(e.buttons==2)glisse(dx,dy);else{th+=dx*.006;ph+=dy*.006}}else{th-=dx*.005;ph+=dy*.005}}else if(mode=="orbite"){const b=[...pts].find(q=>q[0]!=e.pointerId)[1],d0=Math.hypot(a[0]-b[0],a[1]-b[1]),d1=Math.hypot(e.clientX-b[0],e.clientY-b[1]);if(d1)di*=d0/d1;glisse(dx/2,dy/2)}pts.set(e.pointerId,[e.clientX,e.clientY]);dessine()};
+function glisse(dx,dy){const k=di*.0016;ci.x+=(Math.sin(th)*dx-Math.cos(th)*dy)*k;ci.z+=(-Math.cos(th)*dx-Math.sin(th)*dy)*k}
+el.oncontextmenu=e=>e.preventDefault();el.addEventListener("wheel",e=>{e.preventDefault();if(mode=="orbite")di*=1+e.deltaY*.001;else avance(-e.deltaY*.02);dessine()},{passive:false});
+function avance(k){const x=pos.x+Math.cos(th)*k,z=pos.z+Math.sin(th)*k,l=(a,b)=>{const X=Math.floor(a)-O[0],Z=Math.floor(b)-O[2];return P[at(X,Math.floor(pos.y),Z)].f=="air"&&P[at(X,Math.floor(pos.y)-1,Z)].f=="air"&&P[at(X,Math.floor(pos.y)-2,Z)].f!="air"};if(l(x,pos.z))pos.x=x;if(l(pos.x,z))pos.z=z}
+const T={};let av=0,last=0;function pas(t){const dt=Math.min(.05,(t-last)/1000);last=t;const k=(T.av||T.ArrowUp||T.z||T.w?1:0)-(T.ar||T.ArrowDown||T.s?1:0);if(k&&mode=="visite"){avance(k*dt*9);dessine();requestAnimationFrame(pas)}else av=0}
+const go=()=>{if(!av){av=1;last=performance.now();requestAnimationFrame(pas)}};for(const i of["av","ar"]){const b=document.getElementById(i);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);T[i]=1;go()};b.onpointerup=b.onpointercancel=()=>T[i]=0;b.oncontextmenu=e=>e.preventDefault()}
+addEventListener("keydown",e=>{T[e.key]=1;go()});addEventListener("keyup",e=>T[e.key]=0);
+function taille(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();dessine()}addEventListener("resize",taille);
+setTimeout(()=>{[m1.geometry,m2.geometry]=maille();document.getElementById("att").remove();taille();aller("Ensemble");window.pret=1},30);
+window.VV={cam,sc,R,aller,fixe:(p,c,f)=>{cam.fov=f||55;cam.updateProjectionMatrix();cam.position.set(...p);cam.lookAt(...c);R.render(sc,cam)}};
+</script></body></html>
