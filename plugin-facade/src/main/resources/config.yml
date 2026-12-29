@@ -5,11 +5,11 @@ soir: 12600
 matin: 23300
 # Lumière au point touché par chaque faisceau, et lumière douce fixe sur la façade (0 à 15, 0 pour aucune)
 niveau-faisceau: 13
-niveau-fond: 8
+niveau-fond: 10
 # La lumière suit le faisceau par bonds de ce nombre de blocs : plus grand = plus léger pour les joueurs
 saut-lumiere: 3
 # Distance, en blocs, à laquelle un joueur voit l'éclairage
 portee: 144
-# Aspect du faisceau : largeur au bout et taille de la lyre, en blocs
-largeur: 1.6
+# Aspect : ouverture du cône (largeur au bout divisée par la longueur) et taille de la lyre en blocs
+ouverture: 0.2
 taille-lyre: 1.6

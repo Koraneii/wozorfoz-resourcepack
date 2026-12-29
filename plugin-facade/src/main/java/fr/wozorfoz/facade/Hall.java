@@ -83,7 +83,7 @@ final class Hall {
     /** Lumière de fond : des points posés juste devant la façade et autour du tambour, trouvés en lançant des rayons. */
     static List<Location> fond(Location o) {
         List<Location> l = new ArrayList<>();
-        for (double[] h : new double[][]{{4, 34}, {13, 34}, {21, 34}, {31, 10}, {38, 5}})
+        for (double[] h : new double[][]{{4, 34}, {13, 34}, {21, 34}, {31, 34}, {38, 5}})
             for (double k = -h[1]; k <= h[1] + .1; k += h[1] < 8 ? 10 : h[1] / Math.ceil(h[1] / 8))
                 toucher(l, new Location(o.getWorld(), o.getX() - 35.5, o.getY() + h[0] + .5, o.getZ() + 26 + k), new Vector(1, 0, 0), 24);
         for (int i = 0; i < 10; i++) {

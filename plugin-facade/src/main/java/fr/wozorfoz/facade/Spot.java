@@ -137,7 +137,8 @@ final class Spot {
         Quaternionf tour = new Quaternionf().rotateY((float) Math.toRadians(-pan));
         bouger(socle, new Quaternionf(tour), new Vector3f(t, t, t), pas);
         bouger(tete, new Quaternionf(tour).rotateX((float) Math.toRadians(el - REPOS)), new Vector3f(t, t, t), pas);
-        float l = p.largeur() * 2.5f;
+        // largeur proportionnelle à la longueur : l'ouverture du cône reste la même quand il passe d'une colonne au mur
+        float l = (float) Math.min(9, loin * p.ouverture());
         bouger(faisceau, new Quaternionf(tour).rotateX((float) Math.toRadians(el)).rotateY((float) Math.PI), new Vector3f(l, l, (float) loin / 2f), pas);
     }
 

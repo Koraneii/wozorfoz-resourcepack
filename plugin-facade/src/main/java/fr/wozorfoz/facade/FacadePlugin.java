@@ -68,13 +68,13 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
         return getConfig().getDouble("saut-lumiere", 3);
     }
 
-    float largeur() {
-        return (float) getConfig().getDouble("largeur", 1.6);
+    double ouverture() {
+        return getConfig().getDouble("ouverture", .2);
     }
 
-    /** Vitre isolée et sous l'eau : le resource pack la redessine en faisceau. */
+    /** Vitre en croix et sous l'eau : le resource pack la redessine en cône doux. */
     BlockData cone(String couleur) {
-        return cones.computeIfAbsent(couleur, k -> Bukkit.createBlockData(COULEURS.getOrDefault(k, Material.WHITE_STAINED_GLASS_PANE), "[waterlogged=true]"));
+        return cones.computeIfAbsent(couleur, k -> Bukkit.createBlockData(COULEURS.getOrDefault(k, Material.WHITE_STAINED_GLASS_PANE), "[north=true,east=true,south=true,west=true,waterlogged=true]"));
     }
 
     private World lieu() {
@@ -104,7 +104,7 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
         if (!temoins.isEmpty()) {
             for (Spot s : spots.values()) s.avancer(this, allume, t, PAS);
             if (allume) {
-                int nf = getConfig().getInt("niveau-fond", 8), nt = getConfig().getInt("niveau-faisceau", 13);
+                int nf = getConfig().getInt("niveau-fond", 10), nt = getConfig().getInt("niveau-faisceau", 13);
                 if (nf > 0) for (Location l : fond) voulues.put(l, nf);
                 if (nt > 0) for (Spot s : spots.values()) if (s.touche != null) voulues.merge(s.touche.getLocation(), nt, Math::max);
             }
@@ -302,6 +302,8 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
             Spot vieux = spots.put(x.nom, x);
             if (vieux != null) vieux.retirer();
         }
+        getConfig().set("niveau-fond", 10);
+        saveConfig();
         fond.clear();
         fond.addAll(Hall.fond(o));
         sauver();

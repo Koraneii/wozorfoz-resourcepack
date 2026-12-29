@@ -14,21 +14,56 @@
   },
   {
    "when": {
-    "OR": [
+    "north": "true",
+    "east": "true",
+    "south": "true",
+    "west": "true",
+    "waterlogged": "true"
+   },
+   "apply": {
+    "model": "wozorfoz:block/faisceau/doux_red"
+   }
+  },
+  {
+   "when": {
+    "AND": [
      {
-      "waterlogged": "false"
+      "OR": [
+       {
+        "waterlogged": "false"
+       },
+       {
+        "north": "true"
+       },
+       {
+        "east": "true"
+       },
+       {
+        "south": "true"
+       },
+       {
+        "west": "true"
+       }
+      ]
      },
      {
-      "north": "true"
-     },
-     {
-      "east": "true"
-     },
-     {
-      "south": "true"
-     },
-     {
-      "west": "true"
+      "OR": [
+       {
+        "north": "false"
+       },
+       {
+        "east": "false"
+       },
+       {
+        "south": "false"
+       },
+       {
+        "west": "false"
+       },
+       {
+        "waterlogged": "false"
+       }
+      ]
      }
     ]
    },
@@ -38,7 +73,30 @@
   },
   {
    "when": {
-    "north": "true"
+    "AND": [
+     {
+      "north": "true"
+     },
+     {
+      "OR": [
+       {
+        "north": "false"
+       },
+       {
+        "east": "false"
+       },
+       {
+        "south": "false"
+       },
+       {
+        "west": "false"
+       },
+       {
+        "waterlogged": "false"
+       }
+      ]
+     }
+    ]
    },
    "apply": {
     "model": "minecraft:block/red_stained_glass_pane_side"
@@ -46,7 +104,30 @@
   },
   {
    "when": {
-    "east": "true"
+    "AND": [
+     {
+      "east": "true"
+     },
+     {
+      "OR": [
+       {
+        "north": "false"
+       },
+       {
+        "east": "false"
+       },
+       {
+        "south": "false"
+       },
+       {
+        "west": "false"
+       },
+       {
+        "waterlogged": "false"
+       }
+      ]
+     }
+    ]
    },
    "apply": {
     "model": "minecraft:block/red_stained_glass_pane_side",
@@ -55,7 +136,30 @@
   },
   {
    "when": {
-    "south": "true"
+    "AND": [
+     {
+      "south": "true"
+     },
+     {
+      "OR": [
+       {
+        "north": "false"
+       },
+       {
+        "east": "false"
+       },
+       {
+        "south": "false"
+       },
+       {
+        "west": "false"
+       },
+       {
+        "waterlogged": "false"
+       }
+      ]
+     }
+    ]
    },
    "apply": {
     "model": "minecraft:block/red_stained_glass_pane_side_alt"
@@ -63,7 +167,30 @@
   },
   {
    "when": {
-    "west": "true"
+    "AND": [
+     {
+      "west": "true"
+     },
+     {
+      "OR": [
+       {
+        "north": "false"
+       },
+       {
+        "east": "false"
+       },
+       {
+        "south": "false"
+       },
+       {
+        "west": "false"
+       },
+       {
+        "waterlogged": "false"
+       }
+      ]
+     }
+    ]
    },
    "apply": {
     "model": "minecraft:block/red_stained_glass_pane_side_alt",

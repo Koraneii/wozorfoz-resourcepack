@@ -51,6 +51,23 @@ ecrire("faisceau_laser",{"l":"laser"},boites("l",lambda t:16,1))
 COULEURS={"white":0xFFFFFF,"red":0xFF2020,"orange":0xFF8010,"yellow":0xFFE020,"lime":0x40FF40,"green":0x10A020,"cyan":0x20E8FF,
           "light_blue":0x60B0FF,"blue":0x2848FF,"purple":0x9A30FF,"magenta":0xFF30E0,"pink":0xFF80C0}
 
+def B():
+    d=os.path.join(os.path.dirname(A),"minecraft","blockstates"); os.makedirs(d,exist_ok=True)
+    return d
+
+def bloc_double(c, m, seule, sauf, et, dossier):
+    """Vitre dont deux états sont redessinés : « isolée et sous l'eau » (faisceau de scène) et « en croix et sous l'eau »
+    (cône doux des façades, WzFacade)."""
+    croix={"north":"true","east":"true","south":"true","west":"true","waterlogged":"true"}
+    pas_croix={"OR":[{k:"false"} for k in croix]}
+    cote=lambda d:{"AND":[d,pas_croix]}
+    parts=[{"when":seule,"apply":{"model":f"{NS}:block/faisceau/{c}"}},{"when":croix,"apply":{"model":f"{NS}:block/faisceau/doux_{c}"}},
+      {"when":{"AND":[sauf,pas_croix]},"apply":m("post")},
+      {"when":cote({"north":"true"}),"apply":m("side")},{"when":cote({"east":"true"}),"apply":m("side",90)},
+      {"when":cote({"south":"true"}),"apply":m("side_alt")},{"when":cote({"west":"true"}),"apply":m("side_alt",90)},
+      {"when":et({"north":"false"}),"apply":m("noside")},{"when":et({"east":"false"}),"apply":m("noside_alt")},{"when":et({"south":"false"}),"apply":m("noside_alt",90)},{"when":et({"west":"false"}),"apply":m("noside",270)}]
+    json.dump({"multipart":parts},open(f"{dossier}/{c}_stained_glass_pane.json","w"),indent=1)
+
 def bloc(c, rvb, elements=None, textures=("halo","coeur")):
     T=f"{A}/textures/block/faisceau"; os.makedirs(T,exist_ok=True); os.makedirs(f"{A}/models/block/faisceau",exist_ok=True)
     for t in[t+s for t in textures for s in("","_t")]:
@@ -67,11 +84,11 @@ def bloc(c, rvb, elements=None, textures=("halo","coeur")):
     seule={"north":"false","east":"false","south":"false","west":"false","waterlogged":"true"}
     sauf={"OR":[{"waterlogged":"false"},{"north":"true"},{"east":"true"},{"south":"true"},{"west":"true"}]}
     et=lambda d:{"AND":[d,sauf]}
+    if c in COULEURS: return bloc_double(c,m,seule,sauf,et,B())
     parts=[{"when":seule,"apply":{"model":f"{NS}:block/faisceau/{c}"}},{"when":sauf,"apply":m("post")},
       {"when":{"north":"true"},"apply":m("side")},{"when":{"east":"true"},"apply":m("side",90)},{"when":{"south":"true"},"apply":m("side_alt")},{"when":{"west":"true"},"apply":m("side_alt",90)},
       {"when":et({"north":"false"}),"apply":m("noside")},{"when":et({"east":"false"}),"apply":m("noside_alt")},{"when":et({"south":"false"}),"apply":m("noside_alt",90)},{"when":et({"west":"false"}),"apply":m("noside",270)}]
-    B=os.path.join(os.path.dirname(A),"minecraft","blockstates"); os.makedirs(B,exist_ok=True)
-    json.dump({"multipart":parts},open(f"{B}/{c}_stained_glass_pane.json","w"),indent=1)
+    json.dump({"multipart":parts},open(f"{B()}/{c}_stained_glass_pane.json","w"),indent=1)
 for c,v in COULEURS.items(): bloc(c,v)
 # ---- poursuite : pas un volume, mais deux plans croisés dont la texture dessine un cône aux bords flous
 def plaque(nom, alpha, elements, c, rvb=0xFFF4DC):
@@ -94,6 +111,24 @@ def rond(u,v):
     r=np.hypot(u-.5,v-.5)*2
     return .40*(1-lisse((r-.62)/.36))
 plaque("tache",rond,[{"from":[0,8,2],"to":[16,8,14],"shade":False,"light_emission":15,"faces":{"up":f([0,0,16,16],"#h")}}],"brown")
+
+# ---- façades : cône doux en quatre plans croisés, sans tronçons ni arêtes, dans chaque couleur
+def alpha_facade(u,v):
+    l=.04+.21*v
+    return .30*(1-.62*v)*(1-lisse((v-.82)/.18))*np.exp(-((u-.5)/l)**2)*(1-lisse((abs(u-.5)-.42)/.08))
+def cone_facade(c, rvb):
+    im=np.zeros((N,N,4),np.uint8); im[...,:3]=[(rvb>>16)&255,(rvb>>8)&255,rvb&255]
+    for v in range(N):
+        for u in range(N): im[v,u,3]=round(255*alpha_facade((u+.5)/N,(v+.5)/N))
+    Image.fromarray(im).save(f"{A}/textures/block/faisceau/doux_{c}.png")
+    Image.fromarray(im.transpose(1,0,2)).save(f"{A}/textures/block/faisceau/doux_t_{c}.png")
+    k=lambda uv,t:{"uv":uv,"texture":t}
+    plan={"from":[-8,0,0],"to":[8,0,32],"shade":False,"light_emission":15,"faces":{"up":k([0,0,16,16],"#h"),"down":k([0,16,16,0],"#h")}}
+    els=[plan]+[{**plan,"rotation":{"origin":[0,0,0],"axis":"z","angle":a}} for a in(45,-45)]
+    els.append({"from":[0,-8,0],"to":[0,8,32],"shade":False,"light_emission":15,"faces":{"west":k([0,0,16,16],"#t"),"east":k([16,0,0,16],"#t")}})
+    json.dump({"textures":{"h":f"{NS}:block/faisceau/doux_{c}","t":f"{NS}:block/faisceau/doux_t_{c}","particle":f"minecraft:block/{c}_stained_glass"},
+               "ambientocclusion":False,"elements":els},open(f"{A}/models/block/faisceau/doux_{c}.json","w"),separators=(",",":"))
+for c,v in COULEURS.items(): cone_facade(c,v)
 
 if __name__=="__main__":
     # contrôle : sur chaque face, l'opacité lue dans la texture doit suivre z
