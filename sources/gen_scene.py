@@ -243,7 +243,7 @@ TEXTURES = {
     "bois": tex_bois, "lampe": tex_lampe, "neon": tex_neon, "panneau_led": tex_panneau_led, "tissu": tex_tissu,
     "sac1": _toile(31, (186, 164, 120)), "sac2": _toile(32, (170, 148, 106)), "sac3": _toile(33, (156, 138, 102)),
     "kaki": tex_kaki, "cuir": tex_cuir, "radio_face": tex_radio_face, "cadran": tex_cadran,
-    "gel_brun": _gel((78, 52, 38), 1.0, 41), "gel_orange": _gel((206, 118, 44), 1.5, 44), "glacon": tex_glacon, "neige": tex_neige,
+    "gel_brun": (lambda: _gel((84, 58, 44), 1.75, 41)(64)), "gel_orange": (lambda: _gel((222, 128, 46), 2.1, 44)(64)), "glacon": tex_glacon, "neige": tex_neige,
 }
 PLEINE = {"woofer", "lentille", "ecran", "leds", "lampe", "sac1", "sac2", "sac3", "radio_face", "cadran", "glacon"}
 TEINTE = {"neon", "panneau_led"}   # textures teintées par la couleur de teinture de l'objet (néons pilotés par WzLumieres)  # textures posées entières sur la face
@@ -984,6 +984,11 @@ def m_engrenage_gele():
         box([-w, 8 - h, -2.6 + .03 * i], [w, 8 + h, 2.6 - .03 * i], "gel_brun", rot=(angle, "z", (0, 8, 0)) if angle else None)
     _disque(19, -4, 4, "gel_orange")
     _disque(9, -5, 5, "gel_brun")
+    for e in EL:                                                        # même grain partout : la texture couvre l'engrenage entier
+        for k in ("north", "south"):
+            (x0, y0, _), (x1, y1, _) = e["from"], e["to"]
+            u = lambda v: round((v + 42) / 84 * 16, 3)
+            e["faces"][k]["uv"] = [u(x0), u(8 - y1), u(x1), u(8 - y0)]
     for x0, x1, y in ((-6.6, 6.6, 47.6), (-26, -17, 33.6), (17, 26, 33.6)):  # neige accrochée au-dessus
         box([x0, y, -2.8], [x1, y + 1.6, 2.8], "neige")
     for x, l in ((-15, 9), (-9, 6), (-3, 12), (4, 7), (11, 10)):          # glaçons sous le moyeu
