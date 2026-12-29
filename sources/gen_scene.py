@@ -213,14 +213,39 @@ def tex_cadran(n=32):
     return _png(c)
 
 
+def _gel(teinte, givre, graine):
+    """Matière prise dans la glace : couleur éteinte, mouchetée et veinée de givre."""
+    def f(n=32):
+        y, x = np.mgrid[0:n, 0:n]
+        v = 1 + _bruit(n, .05, graine)
+        c = np.stack([teinte[0] * v, teinte[1] * v, teinte[2] * v], -1)
+        g = np.kron(_bruit(n // 4, 1, graine + 1), np.ones((4, 4))) + _bruit(n, .7, graine + 2) + .9 * np.sin(x * .5 + y * .32)
+        k = np.clip((g - givre) * .5, 0, .8)[..., None]
+        return _png(c * (1 - k) + np.array([206, 228, 240]) * k)
+    return f
+
+
+def tex_glacon(n=32):
+    y, x = np.mgrid[0:n, 0:n]
+    v = 1 + _bruit(n, .03, 47) + .07 * np.sin(x * 1.4)
+    h = y / n
+    return _png(np.stack([(208 - 62 * h) * v, (230 - 34 * h) * v, (246 - 6 * h) * v], -1))
+
+
+def tex_neige(n=16):
+    v = 1 + _bruit(n, .02, 48)
+    return _png(np.stack([238 * v, 246 * v, 250 * v], -1))
+
+
 TEXTURES = {
     "noir": tex_noir, "metal": tex_metal, "alu": tex_alu, "grille": tex_grille, "woofer": tex_woofer,
     "lentille": tex_lentille, "leds": tex_leds, "ecran": tex_ecran, "or": tex_or, "rouge": tex_rouge,
     "bois": tex_bois, "lampe": tex_lampe, "neon": tex_neon, "panneau_led": tex_panneau_led, "tissu": tex_tissu,
     "sac1": _toile(31, (186, 164, 120)), "sac2": _toile(32, (170, 148, 106)), "sac3": _toile(33, (156, 138, 102)),
     "kaki": tex_kaki, "cuir": tex_cuir, "radio_face": tex_radio_face, "cadran": tex_cadran,
+    "gel_brun": _gel((78, 52, 38), 1.0, 41), "gel_orange": _gel((206, 118, 44), 1.5, 44), "glacon": tex_glacon, "neige": tex_neige,
 }
-PLEINE = {"woofer", "lentille", "ecran", "leds", "lampe", "sac1", "sac2", "sac3", "radio_face", "cadran"}
+PLEINE = {"woofer", "lentille", "ecran", "leds", "lampe", "sac1", "sac2", "sac3", "radio_face", "cadran", "glacon"}
 TEINTE = {"neon", "panneau_led"}   # textures teintées par la couleur de teinture de l'objet (néons pilotés par WzLumieres)  # textures posées entières sur la face
 
 # ============================================================== géométrie
@@ -940,6 +965,43 @@ def m_radio():
     box([-8.3, .3, -.7], [-7.9, 2, -.3], "noir"); box([-8.3, .2, -.7], [-6.8, .6, -.3], "noir")
 
 
+# ============================================================== cryogénie
+
+def _disque(rayon, z0, z1, tex, cy=8):
+    """Disque face à +z, approché par huit bandes ; chacune est un cheveu moins épaisse que la précédente (pas de scintillement)."""
+    d = rayon * .199
+    for i, (a, b, angle) in enumerate(((rayon, d, 0), (d, rayon, 0), (rayon, d, 22.5), (d, rayon, 22.5), (rayon, d, 45), (d, rayon, 45), (rayon, d, -22.5), (d, rayon, -22.5))):
+        e = .025 * i
+        box([-a, cy - b, z0 + e], [a, cy + b, z1 - e], tex, rot=(angle, "z", (0, cy, 0)) if angle else None)
+
+
+def m_engrenage_gele():
+    """L'engrenage de l'Empire pris dans la glace, 5 blocs de diamètre."""
+    R = 31
+    _disque(R, -3, 3, "gel_brun")
+    for i, (a, angle) in enumerate(((0, 0), (1, 0), (0, 45), (1, 45))):    # huit dents
+        w, h = (R + 9, 6.2) if a else (6.2, R + 9)
+        box([-w, 8 - h, -2.6 + .03 * i], [w, 8 + h, 2.6 - .03 * i], "gel_brun", rot=(angle, "z", (0, 8, 0)) if angle else None)
+    _disque(19, -4, 4, "gel_orange")
+    _disque(9, -5, 5, "gel_brun")
+    for x0, x1, y in ((-6.6, 6.6, 47.6), (-26, -17, 33.6), (17, 26, 33.6)):  # neige accrochée au-dessus
+        box([x0, y, -2.8], [x1, y + 1.6, 2.8], "neige")
+    for x, l in ((-15, 9), (-9, 6), (-3, 12), (4, 7), (11, 10)):          # glaçons sous le moyeu
+        y = 8 - (R ** 2 - x ** 2) ** .5
+        box([x - 1, y - l, -.8], [x + 1, y + 1, 1.2], "glacon")
+
+
+def _glacon(x, z, l, r):
+    for k, (a, b) in enumerate(((1, .42), (.68, .74), (.36, 1))):
+        box([x - r * a, 16 - l * b, z - r * a], [x + r * a, 16 - (0 if k == 0 else l * (.40 if k == 1 else .72)), z + r * a], "glacon")
+
+
+def m_glacons():
+    """Bouquet de glaçons pendant du plafond."""
+    for x, z, l, r in ((-4.5, 3, 20, 2.1), (1, -2, 30, 2.6), (5.6, 2.6, 14, 1.7), (-2, -5.6, 11, 1.4), (5, -5, 18, 1.8), (.6, 5.6, 9, 1.2), (-6.4, -2.4, 13, 1.5)):
+        _glacon(x, z, l, r)
+
+
 # ============================================================== catalogue
 
 # nom : (fonction, libellé, suspendu ?, conseil de pose)
@@ -987,6 +1049,8 @@ CATALOGUE = {
     "sacs_crete_3": (m_sacs_crete_3, "Crête de sacs de sable (3 blocs)", False, "en haut d'un parapet, même pose que le muret de 3 blocs"),
     "sacs_rang_3": (m_sacs_rang_3, "Rang de sacs de sable (3 blocs)", False, "sur un rebord, même pose que le muret de 3 blocs"),
     "sacs_tas": (m_sacs_tas, "Tas de sacs de sable", False, "au sol, au milieu d'un espace de 2 blocs"),
+    "engrenage_gele": (m_engrenage_gele, "Engrenage de l'Empire, gelé (5 blocs)", False, "au centre de l'emplacement, face aux visiteurs"),
+    "glacons": (m_glacons, "Glaçons", True, "barrière SOUS le plafond"),
 }
 NEONS = {   # nom : (lettre, hauteur en blocs, libellé)
     "neon_w": ("w", 2.5, "Néon W"), "neon_o": ("o", 2.5, "Néon O"), "neon_o_circ": ("o_circ", 2.5, "Néon Ô"),
@@ -1002,6 +1066,7 @@ RANGEMENT = [
     ("structure", "Poutres, jupes, caisses", "white", ("poutre", "jupe", "flight_case")),
     ("neons", "Néons", "magenta", ("neon",)),
     ("tranchee", "Tranchée", "brown", ("radio_", "sacs_")),
+    ("glace", "Glace", "cyan", ("engrenage_gele", "glacons")),
 ]
 # modèles annexes (posés automatiquement avec leur objet)
 ANNEXES = {"baton_lumineux": m_baton_lumineux, "lyre_tete": m_lyre_tete, "dj_booth_facade": m_dj_booth_facade, "optique_wash": m_wash_optique, "optique_decoupe": m_decoupe_optique,
