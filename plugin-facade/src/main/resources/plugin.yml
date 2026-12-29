@@ -1,0 +1,14 @@
+name: WzFacade
+version: '${version}'
+main: fr.wozorfoz.facade.FacadePlugin
+api-version: '1.21'
+softdepend: [Multiverse-Core]
+description: Projecteurs qui balaient et éclairent les façades la nuit
+commands:
+  facade:
+    description: Piloter les projecteurs de façade
+    usage: /facade aide
+    permission: wzfacade.regie
+permissions:
+  wzfacade.regie:
+    default: op
