@@ -152,12 +152,75 @@ def tex_panneau_led(n=16):
     return _png(np.stack([c, c, c], -1))
 
 
+def _toile(graine, teinte):
+    """Face d'un sac de sable : toile de jute tissée, bombée vers le centre, cousue sur un côté."""
+    def f(n=32):
+        y, x = np.mgrid[0:n, 0:n]
+        u, v = (x + .5) / n * 2 - 1, (y + .5) / n * 2 - 1
+        k = 1.05 - .20 * np.abs(u) ** 3 - .30 * np.clip(v, 0, 1) ** 1.6 - .10 * np.clip(-v, 0, 1) ** 4
+        k = k + .045 * (((x + y) % 2) * 2 - 1) + .035 * np.sin(y * 2.1) + _bruit(n, .03, graine)
+        g = _bruit(n // 8, 1, graine + 50)
+        k = k + .05 * np.kron(g, np.ones((8, 8)))                       # salissures
+        k[:, 2] *= np.where(np.arange(n) % 4 < 2, .72, 1.08)             # couture
+        return _png(np.stack([teinte[0] * k, teinte[1] * k, teinte[2] * k], -1))
+    return f
+
+
+def tex_kaki(n=32):
+    y, x = np.mgrid[0:n, 0:n]
+    v = 1 + _bruit(n, .035, 21) - .10 * (_bruit(n, 1, 22) > 2.1)
+    return _png(np.stack([86 * v, 92 * v, 62 * v], -1))
+
+
+def tex_cuir(n=16):
+    v = 1 + _bruit(n, .07, 23)
+    return _png(np.stack([92 * v, 56 * v, 32 * v], -1))
+
+
+def tex_radio_face(n=64):
+    """Façade de la radio : cadre vissé, haut-parleur toilé à gauche, plaque de commandes à droite."""
+    y, x = np.mgrid[0:n, 0:n]
+    v = 1 + _bruit(n, .03, 24)
+    c = np.stack([80 * v, 86 * v, 58 * v], -1)
+    bord = (x < 2) | (y < 2) | (x > n - 3) | (y > n - 3)
+    c[bord] *= .62
+    for a in (5, n - 6):                                                 # vis
+        for b in (5, n - 6):
+            c[np.hypot(x - a, y - b) < 2.1] = (150, 148, 136)
+            c[(np.abs(x - a) < 2) & (y == b)] = (70, 68, 60)
+    hp = np.hypot((x - 20) / 14.5, (y - 32) / 21) ; toile = hp < 1
+    trame = 96 + 26 * (((x // 2 + y // 2) % 2) * 2 - 1) + _bruit(n, 5, 25)
+    c[toile] = np.stack([trame * 1.05, trame * .86, trame * .56], -1)[toile]
+    c[(hp >= 1) & (hp < 1.13)] = (44, 42, 34)
+    for b in (18, 25, 32, 39, 46):                                       # barrettes de protection
+        c[(np.abs(y - b) < 1) & toile] = (58, 60, 42)
+    pl = (x > 37) & (x < 60) & (y > 30) & (y < 57)
+    c[pl] = np.stack([48 * v, 48 * v, 44 * v], -1)[pl]
+    for a in (43, 49, 55):                                               # graduations sous les boutons
+        c[(x == a) & (y > 51) & (y < 55)] = (214, 206, 176)
+    return _png(c)
+
+
+def tex_cadran(n=32):
+    """Cadran éclairé : fond ambré, échelle de fréquences, aiguille rouge."""
+    y, x = np.mgrid[0:n, 0:n]
+    k = 1 - .28 * np.hypot((x - 16) / 20, (y - 14) / 18) ** 2
+    c = np.stack([255 * k, 206 * k, 116 * k], -1)
+    c[(y > 7) & (y < np.where(x % 6 == 2, 16, 12)) & (x % 2 == 0) & (x > 1) & (x < 30)] = (84, 46, 16)
+    c[(y == 21) & (x > 2) & (x < 29)] = (120, 70, 26)
+    c[(np.abs(x - 20) < 1) & (y > 4) & (y < 26)] = (196, 24, 16)
+    c[(x < 1) | (y < 2) | (x > n - 2) | (y > n - 3)] = (40, 36, 28)
+    return _png(c)
+
+
 TEXTURES = {
     "noir": tex_noir, "metal": tex_metal, "alu": tex_alu, "grille": tex_grille, "woofer": tex_woofer,
     "lentille": tex_lentille, "leds": tex_leds, "ecran": tex_ecran, "or": tex_or, "rouge": tex_rouge,
     "bois": tex_bois, "lampe": tex_lampe, "neon": tex_neon, "panneau_led": tex_panneau_led, "tissu": tex_tissu,
+    "sac1": _toile(31, (186, 164, 120)), "sac2": _toile(32, (170, 148, 106)), "sac3": _toile(33, (156, 138, 102)),
+    "kaki": tex_kaki, "cuir": tex_cuir, "radio_face": tex_radio_face, "cadran": tex_cadran,
 }
-PLEINE = {"woofer", "lentille", "ecran", "leds", "lampe"}
+PLEINE = {"woofer", "lentille", "ecran", "leds", "lampe", "sac1", "sac2", "sac3", "radio_face", "cadran"}
 TEINTE = {"neon", "panneau_led"}   # textures teintées par la couleur de teinture de l'objet (néons pilotés par WzLumieres)  # textures posées entières sur la face
 
 # ============================================================== géométrie
@@ -778,6 +841,98 @@ def m_dj_booth_facade():
     box([-54, 1.5, 14], [54, 12, 14.4], "panneau_led", faces=("south",))
 
 
+# ============================================================== tranchée
+
+def _sac(x, y, z, l=10.2, h=5.6, p=8.0, ton=1, noeud=0, le_long="x"):
+    """Un sac couché, centré en (x, z), posé en y : un corps ventru et une bande plus large, plus basse, qui l'arrondit."""
+    tex = f"sac{ton}"
+    d = (l / 2, p / 2) if le_long == "x" else (p / 2, l / 2)
+    a = 1.15
+    box([x - d[0] + a, y, z - d[1] + a], [x + d[0] - a, y + h, z + d[1] - a], tex)
+    box([x - d[0], y + .9, z - d[1]], [x + d[0], y + h - 1.1, z + d[1]], tex)
+    if noeud:                                                            # col noué
+        e = d[0] if le_long == "x" else d[1]
+        c = (x + noeud * (e + .5), z) if le_long == "x" else (x, z + noeud * (e + .5))
+        box([c[0] - .8, y + 1.5, c[1] - 1.1], [c[0] + .8, y + 3.6, c[1] + 1.1], "cuir")
+
+
+def _rang(x0, x1, y, z, decale, rng, p=8.0, h=5.6, trous=0.0):
+    """Un rang de sacs bout à bout entre x0 et x1 ; décalé d'un demi-sac un rang sur deux."""
+    n = max(1, round((x1 - x0) / 10))
+    pas = (x1 - x0) / n
+    bords = [x0 + pas * i for i in range(n + 1)] if not decale else [x0] + [x0 + pas * (i + .5) for i in range(n)] + [x1]
+    for a, b in zip(bords, bords[1:]):
+        if trous and rng.random() < trous:
+            continue
+        _sac((a + b) / 2, y + rng.uniform(-.15, .15), z + rng.uniform(-.45, .45), b - a + .3, h + rng.uniform(-.2, .3), p, int(rng.integers(1, 4)))
+
+
+def _mur_sacs(blocs, graine):
+    rng = np.random.default_rng(graine)
+    x0, x1 = -8, -8 + 16 * blocs
+    for k in range(3):
+        _rang(x0, x1, k * 5.3, 3.9, k % 2, rng)
+    _rang(x0, x1, 10.6, -3.9, 0, rng)                                    # l'arrière ne se voit qu'au sommet
+    box([x0 + 1, 0, -7], [x1 - 1, 10.8, 1], "sac3")
+
+
+def m_sacs_1():
+    """Muret de sacs, 1 bloc de haut."""
+    _mur_sacs(1, 4)
+
+
+def m_sacs_3():
+    _mur_sacs(3, 9)
+
+
+def _crete(graine):
+    rng = np.random.default_rng(graine)
+    _rang(-8, 40, 0, 3.6, 0, rng)
+    _rang(-8, 40, 0, -4.2, 1, rng)
+    _rang(-6, 38, 5.3, 1.2, 0, rng, trous=.28)
+    _sac(9, 10.6, .5, 10, 5.2, 7.6, 2, noeud=1)
+
+
+def m_sacs_crete_3():
+    """Crête de parapet, irrégulière, 3 blocs de long."""
+    _crete(12)
+
+
+def m_sacs_tas():
+    """Tas de sacs jetés en vrac, environ 2 blocs de large."""
+    for x, y, z, ton, sens, nd in ((-6.5, 0, 4, 1, "x", -1), (4.5, 0, 5, 2, "x", 0), (13.5, 0, 1, 3, "z", 1), (-9, 0, -5, 3, "z", 0), (0, 0, -4, 1, "x", 0), (6.5, 0, -8, 2, "z", 0),
+                                   (-2, 5.4, 2.5, 3, "x", 0), (5.2, 5.4, -2, 1, "z", -1), (-6, 5.4, -4, 2, "z", 0), (0, 10.8, -.5, 1, "x", 1)):
+        _sac(x, y, z, 10.4, 5.6, 8, ton, nd, sens)
+
+
+def m_radio():
+    """Radio de campagne : coffre kaki, haut-parleur toilé, cadran éclairé, antenne dépliée et combiné."""
+    box([-7, .8, -3.6], [7, 10.4, 3.2], "kaki", avant="radio_face")
+    for x in (-6.4, 4.6):                                                # patins et coins renforcés
+        box([x, 0, -3], [x + 1.8, .8, 2.8], "noir")
+    for x in (-7.25, 6.55):
+        box([x, .6, -3.8], [x + .7, 10.6, -2.9], "metal")
+        box([x, .6, 2.65], [x + .7, 10.6, 3.45], "metal")
+    c = box([1.5, 6.4, 3.1], [5.9, 9.5, 3.5], "noir", avant="cadran")    # cadran, lumineux
+    c["light_emission"] = 15
+    box([1.2, 6.1, 2.9], [6.2, 9.8, 3.25], "metal")
+    for x, r in ((2.4, .75), (3.75, .55), (5.1, .75)):                   # boutons
+        box([x - r, 3.4 - r, 3.1], [x + r, 3.4 + r, 4.1], "noir")
+        box([x - r, 3.4 - r, 3.1], [x + r, 3.4 + r, 4.05], "noir", rot=(45, "z", (x, 3.4, 3.6)))
+        box([x - .12, 3.4, 4.05], [x + .12, 3.4 + r, 4.25], "alu")
+    for x in (-4.6, 3.9):                                                # poignée de cuir
+        box([x, 10.4, -.7], [x + .7, 12, .3], "metal")
+    box([-4.8, 11.7, -.9], [4.8, 12.4, .5], "cuir")
+    box([6.2, 10.2, -2.6], [7, 11.4, -1.8], "metal")                     # antenne
+    box([6.4, 11.2, -2.4], [6.8, 20, -2], "alu", rot=(-22.5, "z", (6.6, 11.2, -2.2)))
+    box([6.47, 20, -2.33], [6.73, 29, -2.07], "alu", rot=(-22.5, "z", (6.6, 11.2, -2.2)))
+    box([6.3, 28.8, -2.5], [6.9, 29.5, -1.9], "noir", rot=(-22.5, "z", (6.6, 11.2, -2.2)))
+    box([-8.6, 2.2, -1.2], [-7.2, 8.6, .4], "noir")                      # combiné accroché sur le côté
+    for y in (1.8, 7.2):
+        box([-9.3, y, -1.6], [-7.2, y + 2, .8], "noir")
+    box([-8.3, .3, -.7], [-7.9, 2, -.3], "noir"); box([-8.3, .2, -.7], [-6.8, .6, -.3], "noir")
+
+
 # ============================================================== catalogue
 
 # nom : (fonction, libellé, suspendu ?, conseil de pose)
@@ -819,6 +974,11 @@ CATALOGUE = {
     "pied_micro": (m_pied_micro, "Pied de micro de scène", False, "au sol, l'orateur se place derrière, face au public"),
     "pupitre": (m_pupitre, "Pupitre d'orateur", False, "au sol, l'orateur se place derrière, face au public"),
     "dj_booth": (m_dj_booth, "DJ booth (7 blocs, façade LED)", False, "au centre de l'estrade, face au public : il s'étend sur 3 blocs de chaque côté"),
+    "radio_campagne": (m_radio, "Radio de campagne", False, "sur une caisse ou une table, face aux visiteurs ; l'enceinte se crée sur le bloc du dessous"),
+    "sacs_1": (m_sacs_1, "Muret de sacs de sable (1 bloc)", False, "au sol, face aux visiteurs"),
+    "sacs_3": (m_sacs_3, "Muret de sacs de sable (3 blocs)", False, "au sol, sur le bloc le plus à gauche vu de face : il couvre 3 blocs vers la droite"),
+    "sacs_crete_3": (m_sacs_crete_3, "Crête de sacs de sable (3 blocs)", False, "en haut d'un parapet, même pose que le muret de 3 blocs"),
+    "sacs_tas": (m_sacs_tas, "Tas de sacs de sable", False, "au sol, au milieu d'un espace de 2 blocs"),
 }
 NEONS = {   # nom : (lettre, hauteur en blocs, libellé)
     "neon_w": ("w", 2.5, "Néon W"), "neon_o": ("o", 2.5, "Néon O"), "neon_o_circ": ("o_circ", 2.5, "Néon Ô"),
@@ -833,6 +993,7 @@ RANGEMENT = [
     ("son", "Son et DJ", "gray", ("line_array", "caisson", "retour", "regie_dj", "dj_booth", "table_regie", "console_", "pied_micro", "pupitre")),
     ("structure", "Poutres, jupes, caisses", "white", ("poutre", "jupe", "flight_case")),
     ("neons", "Néons", "magenta", ("neon",)),
+    ("tranchee", "Tranchée", "brown", ("radio_", "sacs_")),
 ]
 # modèles annexes (posés automatiquement avec leur objet)
 ANNEXES = {"baton_lumineux": m_baton_lumineux, "lyre_tete": m_lyre_tete, "dj_booth_facade": m_dj_booth_facade, "optique_wash": m_wash_optique, "optique_decoupe": m_decoupe_optique,
