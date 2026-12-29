@@ -898,6 +898,13 @@ def m_sacs_crete_3():
     _crete(12)
 
 
+def m_sacs_rang_3():
+    """Un seul rang de sacs, 3 blocs de long, pour un linteau ou un rebord."""
+    rng = np.random.default_rng(21)
+    _rang(-8, 40, 0, 3.7, 0, rng)
+    _rang(-8, 40, 0, -4.1, 1, rng)
+
+
 def m_sacs_tas():
     """Tas de sacs jetés en vrac, environ 2 blocs de large."""
     for x, y, z, ton, sens, nd in ((-6.5, 0, 4, 1, "x", -1), (4.5, 0, 5, 2, "x", 0), (13.5, 0, 1, 3, "z", 1), (-9, 0, -5, 3, "z", 0), (0, 0, -4, 1, "x", 0), (6.5, 0, -8, 2, "z", 0),
@@ -978,6 +985,7 @@ CATALOGUE = {
     "sacs_1": (m_sacs_1, "Muret de sacs de sable (1 bloc)", False, "au sol, face aux visiteurs"),
     "sacs_3": (m_sacs_3, "Muret de sacs de sable (3 blocs)", False, "au sol, sur le bloc le plus à gauche vu de face : il couvre 3 blocs vers la droite"),
     "sacs_crete_3": (m_sacs_crete_3, "Crête de sacs de sable (3 blocs)", False, "en haut d'un parapet, même pose que le muret de 3 blocs"),
+    "sacs_rang_3": (m_sacs_rang_3, "Rang de sacs de sable (3 blocs)", False, "sur un rebord, même pose que le muret de 3 blocs"),
     "sacs_tas": (m_sacs_tas, "Tas de sacs de sable", False, "au sol, au milieu d'un espace de 2 blocs"),
 }
 NEONS = {   # nom : (lettre, hauteur en blocs, libellé)
