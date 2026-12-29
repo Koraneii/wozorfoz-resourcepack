@@ -1,5 +1,5 @@
 import json,base64
-g={tuple(map(int,k.split(','))):b for k,b in json.load(open('blocs.json')).items()}
+g={tuple(map(int,k.split(','))):b for k,b in json.load(open('tout.json')).items()}
 mi=[min(k[i] for k in g) for i in range(3)]; ma=[max(k[i] for k in g) for i in range(3)]; W,H,L=[b-a+1 for a,b in zip(mi,ma)]
 idx={'air':0}; seq=[]
 for y in range(H):

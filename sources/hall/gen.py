@@ -1,4 +1,4 @@
-"""Hall des événements, version 6 : même volume que la 2, détail au demi-bloc, structure fine, or discret."""
+"""Hall des événements, version 7 : même volume que la 2, détail au demi-bloc, structure fine, or discret."""
 import math,json
 from collections import Counter
 from outils import *
@@ -234,21 +234,6 @@ for y in(83,84): m(49,y,1,OR); m(50,y,1,OR)
 for y in range(85,96): s(50,y,25,BAR if y<93 else BAR)
 for i in range(1,9):
     for y in range(90,96): s(50+i,y,25+(1 if i in(3,4,5) else 0),"orange_wool" if y in(91,94) else "red_wool")
-# couronne suspendue : cuivre, filet d'or, haubans
-for x in range(36,64):
-    for z in range(12,40):
-        h=H(x,z); t=(ang(x,z))%36; t=min(t,36-t)
-        if 6.1<=h<7.9: s(x,37,z,CU)
-        if 7<=h<7.9: s(x,38,z,dal("waxed_oxidized_cut_copper"))
-        if 7.9<=h<9.7 and t<8.5: s(x,37,z,CU)
-        elif 8<=h<8.9: s(x,37,z,dal("waxed_oxidized_cut_copper","top"))
-        if 3<=h<3.9: s(x,37,z,CU)
-        elif 3.9<=h<6.1 and nerv(x,z,.45,36): s(x,37,z,BAR)
-        if h<1: s(x,37,z,OR); s(x,38,z,OR)
-for x,k in((43,3),(56,3),(46,7),(53,7),(49,1),(50,1)):
-    y=38
-    while y<80 and (g(x,y,26-k)==AIR or "slab" in g(x,y,26-k) or g(x,y,26-k)==OR):
-        m(x,y,k,BAR) if g(x,y,26-k)!=OR else None; y+=1
 # ============ pignons est et ouest de la nef
 for x,dehors in((-1,-2),(100,101)):
     for z in Z1+ks(17,26):
@@ -451,6 +436,39 @@ for x in range(-16,113):                             # soubassement : bloc plein
         if g(x,3,z).startswith(("smooth_quartz_stairs","smooth_quartz_slab")) and g(x,4,z) in(QZ,PI,CH): s(x,3,z,QZ)
 print("formes accordées :",lisser())
 for p in [p for p,b in G.items() if b==AIR]: del G[p]
+# ============ quatre mosaïques sous la coupole : les bannières de l'Empire, sur les pendentifs
+R_,O_,B_r="red_wool","orange_concrete","brown_concrete"
+def briques(u,v):                                    # Skyrønk : « bannière orange aux briques de gueule »
+    if v%2==0: return O_
+    return O_ if (u+(2 if v%4==1 else 0))%4==0 else R_
+def bague(u,v,r1,r2): return r1<=hyp(u,v)<r2
+def motif(qui,u,v):
+    U,V=round(u),round(v); d=hyp(u,v); t=(math.degrees(math.atan2(u,v))-18)%36; t=min(t,36-t)
+    roue_=lambda: B_r if d<.95 or 2.3<=d<3.9 or (3.9<=d<5.3 and t<8.5) else None
+    if qui=="skyronk": return briques(U,V)
+    if qui=="federal": return B_r if d<.95 or 1.8<=d<3.1 or (3.1<=d<4.3 and t<10) else O_ if d<1.8 else briques(U,V)
+    if qui=="colonial":                              # sceau de Wozorikr : roue de cuivre à rayons
+        if d<5.4: return B_r if 4.1<=d or d<1.2 or abs(u)<.8 or abs(v)<.8 else "waxed_cut_copper"
+        return "yellow_terracotta"
+    if d<5.6: return roue_() or O_                   # consulaire : disque orange, engrenage, deux bandes
+    return R_
+QUI={(1,-1):"skyronk",(1,1):"consulaire",(-1,-1):"federal",(-1,1):"colonial"}   # (est/ouest, nord/sud)
+MOS=set()
+for x in range(36,64):
+    for z in range(12,40):
+        for y in range(29,41):
+            X,Z=x-49.5,z-25.5; h=hyp(X,Z); R=math.sqrt(h*h+(y-YC)**2)
+            if not(abs(X)<13 and abs(Z)<13 and h>=12.2 and 17.6<=R<18.75 and "sandstone" in g(x,y,z)): continue
+            ph=math.atan2(abs(Z),abs(X))-math.pi/4; u=h*ph*(1 if X*Z>0 else -1)
+            s(x,y,z,motif(QUI[(1 if X>0 else -1,1 if Z>0 else -1)],u,y-37.9)); MOS.add((x,y,z))
+print("mosaïques :",len(MOS),"blocs")
+# ============ sol autour du bâtiment : un trottoir, puis l'herbe (sinon le collage creuse une tranchée)
+bx=[p[0] for p in G]; bz=[p[2] for p in G]; PIED={(p[0],p[2]) for p in G if p[1]==0}
+for x in range(min(bx),max(bx)+1):
+    for z in range(min(bz),max(bz)+1):
+        if (x,z) in PIED: continue
+        pres=any((x+a,z+c) in PIED for a in(-2,-1,0,1,2) for c in(-2,-1,0,1,2)); bord=any((x+a,z+c) in PIED for a in(-1,0,1) for c in(-1,0,1))
+        s(x,0,z,("polished_andesite" if bord else LI) if pres or x<-28 else "grass_block[snowy=false]")
 # ============ pierre grise dehors, pierre claire dedans : on remplit d'air les deux côtés et on regarde quelles faces ils touchent
 from collections import deque
 PORTES={(x,y,z) for x in(-19,-18) for y in range(1,9) for z in range(17,35)}|{(x,y,z) for x in(112,113,114) for y in range(1,8) for z in range(18,34)}|{(x,y,z) for x in range(1,12) for y in range(1,9) for z in(52,53)}
@@ -532,7 +550,7 @@ for p,b in list(G.items()):
 print("blocs texturés :",len(A_)+len(B_))
 print("raccords :",raccords())
 xs,ys,zs=zip(*G); print("emprise x",min(xs),max(xs),"y",min(ys),max(ys),"z",min(zs),max(zs))
-sauver("hall-evenements-v6.schem","Hall des evenements v6, vide",(min(xs)-5,1,25))
+sauver("hall-evenements-v7.schem","Hall des evenements v7, vide",(min(xs)-5,1,25))
 json.dump({f"{x},{y},{z}":b for (x,y,z),b in G.items()},open("blocs.json","w"))
 C=Counter(b.split("[")[0] for b in G.values()); print("or",C[OR],"| escaliers",sum(v for k,v in C.items() if k.endswith("_stairs")),"dalles",sum(v for k,v in C.items() if k.endswith("_slab")),"vitres",sum(v for k,v in C.items() if k.endswith("_pane")),"verre",C["glass"],"murets",sum(v for k,v in C.items() if k.endswith("_wall")),"barreaux",C[BAR])
 print(sorted(C))
