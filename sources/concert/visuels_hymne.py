@@ -100,7 +100,7 @@ def annees():
                 w=max(f.getlength(cn),f.getlength(cv) if i else 0)
                 if cn==cv or i==0: fd.text((X,320),cn,font=f,fill=CREME,anchor="ls")
                 else: fd.text((X,320+400*(1-p)),cn,font=f,fill=CREME,anchor="ls"); fd.text((X,320-400*p),cv,font=f,fill=CREME,anchor="ls")
-                X+=round({"2":160,"0":190,"1":150}.get(cn,180)) if g<3 else 0
+                X+=round(f.getlength(cn))
             im.paste(fen,(FX,370)); d.rectangle([FX,800,FX+740,824],fill=BRUN); d.rectangle([FX,800,FX+740*(t+pas)/dur,824],fill=ORANGE)
             d.rectangle([0,0,1920,40],fill=ORANGE); d.rectangle([0,1112,1920,1152],fill=ORANGE); a.append(im)
             im,d=neuf(S,BORD)
