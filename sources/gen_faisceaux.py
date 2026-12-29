@@ -112,22 +112,28 @@ def rond(u,v):
     return .40*(1-lisse((r-.62)/.36))
 plaque("tache",rond,[{"from":[0,8,2],"to":[16,8,14],"shade":False,"light_emission":15,"faces":{"up":f([0,0,16,16],"#h")}}],"brown")
 
-# ---- façades : cône doux en quatre plans croisés, sans tronçons ni arêtes, dans chaque couleur
-def alpha_facade(u,v):
-    l=.04+.21*v
-    return .30*(1-.62*v)*(1-lisse((v-.82)/.18))*np.exp(-((u-.5)/l)**2)*(1-lisse((abs(u-.5)-.42)/.08))
+# ---- façades : départ de faisceau court, huit plans croisés sans tronçons ni arêtes, dans chaque couleur.
+# Le jeu n'affiche rien sous 10 % d'opacité : chaque paire de plans s'arrête à une distance différente, le bout se fond ainsi par paliers.
+FORCES=(.36,.17,.26,.21)
 def cone_facade(c, rvb):
-    im=np.zeros((N,N,4),np.uint8); im[...,:3]=[(rvb>>16)&255,(rvb>>8)&255,rvb&255]
-    for v in range(N):
-        for u in range(N): im[v,u,3]=round(255*alpha_facade((u+.5)/N,(v+.5)/N))
-    Image.fromarray(im).save(f"{A}/textures/block/faisceau/doux_{c}.png")
-    Image.fromarray(im.transpose(1,0,2)).save(f"{A}/textures/block/faisceau/doux_t_{c}.png")
     k=lambda uv,t:{"uv":uv,"texture":t}
-    plan={"from":[-8,0,0],"to":[8,0,32],"shade":False,"light_emission":15,"faces":{"up":k([0,0,16,16],"#h"),"down":k([0,16,16,0],"#h")}}
-    els=[plan]+[{**plan,"rotation":{"origin":[0,0,0],"axis":"z","angle":a}} for a in(45,-45)]
-    els.append({"from":[0,-8,0],"to":[0,8,32],"shade":False,"light_emission":15,"faces":{"west":k([0,0,16,16],"#t"),"east":k([16,0,0,16],"#t")}})
-    json.dump({"textures":{"h":f"{NS}:block/faisceau/doux_{c}","t":f"{NS}:block/faisceau/doux_t_{c}","particle":f"minecraft:block/{c}_stained_glass"},
-               "ambientocclusion":False,"elements":els},open(f"{A}/models/block/faisceau/doux_{c}.json","w"),separators=(",",":"))
+    tx={"particle":f"minecraft:block/{c}_stained_glass"}; els=[]
+    for i,force in enumerate(FORCES):
+        im=np.zeros((N,N,4),np.uint8); im[...,:3]=[(rvb>>16)&255,(rvb>>8)&255,rvb&255]
+        for v in range(N):
+            for u in range(N):
+                x,y=(u+.5)/N,(v+.5)/N
+                im[v,u,3]=round(255*force*(1-y)**1.1*np.exp(-((x-.5)/(.07+.26*y))**2)*(1-lisse((abs(x-.5)-.42)/.08)))
+        for s,a in(("",im),("_t",im.transpose(1,0,2))):
+            Image.fromarray(a).save(f"{A}/textures/block/faisceau/doux{i}{s}_{c}.png"); tx[f"p{i}{s}"]=f"{NS}:block/faisceau/doux{i}{s}_{c}"
+    for j,a in enumerate((-45,-22.5,0,22.5,45,-22.5,0,22.5)):
+        i=j%4                     # deux plans perpendiculaires partagent la même force
+        if j<5: e={"from":[-8,0,0],"to":[8,0,32],"faces":{"up":k([0,0,16,16],f"#p{i}"),"down":k([0,16,16,0],f"#p{i}")}}
+        else: e={"from":[0,-8,0],"to":[0,8,32],"faces":{"west":k([0,0,16,16],f"#p{i}_t"),"east":k([16,0,0,16],f"#p{i}_t")}}
+        e.update(shade=False,light_emission=15)
+        if a: e["rotation"]={"origin":[0,0,0],"axis":"z","angle":a}
+        els.append(e)
+    json.dump({"textures":tx,"ambientocclusion":False,"elements":els},open(f"{A}/models/block/faisceau/doux_{c}.json","w"),separators=(",",":"))
 for c,v in COULEURS.items(): cone_facade(c,v)
 
 if __name__=="__main__":

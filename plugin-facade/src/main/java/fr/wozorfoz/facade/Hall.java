@@ -9,7 +9,9 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Réglage tout prêt pour le hall des événements. Les coordonnées sont celles du plan : x vers l'est depuis le début de la
@@ -43,62 +45,54 @@ final class Hall {
         return null;
     }
 
-    private static Spot spot(Location o, String nom, String groupe, int x, int y, double k, int cote, double[] a, double[] b, double periode, double decalage, String couleur) {
+    private static Spot spot(Location o, String nom, String groupe, int x, int y, int k, int cote, double[] but, String couleur) {
         Spot s = new Spot();
         s.nom = nom + (cote < 0 ? "_n" : "_s");
         s.groupe = groupe;
         s.monde = o.getWorld().getName();
         s.x = o.getBlockX() + x;
         s.y = o.getBlockY() + y;
-        s.z = o.getBlockZ() + (int) (cote < 0 ? 26 - k : 25 + k);
-        s.a = point(o, a, cote);
-        s.b = point(o, b, cote);
-        s.periode = periode;
-        s.decalage = decalage;
+        s.z = o.getBlockZ() + (cote < 0 ? 26 - k : 25 + k);
+        // but : {x, y, écart à l'axe}
+        s.but = new Vector(o.getX() + but[0] + .5, o.getY() + but[1] + .5, o.getZ() + 26 + cote * but[2]);
         s.couleur = couleur;
         return s;
     }
 
-    /** {x, y, écart à l'axe} ; un écart négatif vise l'autre moitié de la façade. */
-    private static Vector point(Location o, double[] p, int cote) {
-        return new Vector(o.getX() + p[0] + .5, o.getY() + p[1] + .5, o.getZ() + 26 + cote * p[2]);
-    }
-
     static List<Spot> spots(Location o) {
         List<Spot> l = new ArrayList<>();
+        int[] k = {12, 17, 23, 28, 33};
         for (int c : new int[]{-1, 1}) {
-            // au sol, devant la façade, du centre vers les bords
-            l.add(spot(o, "arche", "facade", -42, 1, 12, c, new double[]{-24, 6, 10}, new double[]{-25, 37, 2}, 14, 0, "blanc"));
-            l.add(spot(o, "fronton", "facade", -42, 1, 17, c, new double[]{-22, 8, 15}, new double[]{-26, 31, 8}, 17, .12, "orange"));
-            l.add(spot(o, "colonnade", "facade", -42, 1, 23, c, new double[]{-22, 6, 25}, new double[]{-22, 20, 13}, 15, .25, "blanc"));
-            l.add(spot(o, "pavillon", "facade", -42, 1, 33, c, new double[]{-26, 5, 35}, new double[]{-19, 37, 31}, 18, .38, "orange"));
-            l.add(spot(o, "ciel", "ciel", -42, 1, 38, c, new double[]{-10, 60, 30}, new double[]{-10, 90, -25}, 24, 0, "blanc"));
+            // au sol, droit devant la façade, tous parallèles
+            for (int i = 0; i < k.length; i++)
+                l.add(spot(o, "facade" + (i + 1), "facade", -42, 1, k[i], c, new double[]{-28, 14, k[i] - .5}, i % 2 == 0 ? "blanc" : "orange"));
             // sur les toits plats, vers la coupole
-            l.add(spot(o, "coupole_o", "coupole", 24, 22, 19, c, new double[]{36, 46, 6}, new double[]{41, 66, 4}, 16, 0, "blanc"));
-            l.add(spot(o, "coupole_e", "coupole", 75, 22, 19, c, new double[]{63, 46, 6}, new double[]{58, 66, 4}, 16, .5, "orange"));
+            l.add(spot(o, "coupole_o", "coupole", 24, 22, 19, c, new double[]{38, 50, 6}, "blanc"));
+            l.add(spot(o, "coupole_e", "coupole", 75, 22, 19, c, new double[]{61, 50, 6}, "blanc"));
         }
         return l;
     }
 
-    /** Lumière de fond : des points posés juste devant la façade et autour du tambour, trouvés en lançant des rayons. */
-    static List<Location> fond(Location o) {
-        List<Location> l = new ArrayList<>();
-        for (double[] h : new double[][]{{4, 34}, {13, 34}, {21, 34}, {31, 34}, {38, 5}})
-            for (double k = -h[1]; k <= h[1] + .1; k += h[1] < 8 ? 10 : h[1] / Math.ceil(h[1] / 8))
-                toucher(l, new Location(o.getWorld(), o.getX() - 35.5, o.getY() + h[0] + .5, o.getZ() + 26 + k), new Vector(1, 0, 0), 24);
-        for (int i = 0; i < 10; i++) {
-            double t = Math.PI * 2 * (i + .5) / 10;
+    /** Éclairage de la façade et de la coupole : des points posés juste devant la pierre, trouvés en lançant des rayons, plus forts en bas. */
+    static Map<Location, Integer> fond(Location o) {
+        Map<Location, Integer> l = new LinkedHashMap<>();
+        for (int[] h : new int[][]{{3, 13}, {9, 12}, {15, 12}, {21, 11}, {28, 11}, {34, 10}, {40, 9}})
+            for (int i = -6; i <= 6; i++)
+                toucher(l, new Location(o.getWorld(), o.getX() - 35.5, o.getY() + h[0] + .5, o.getZ() + 26 + 34 * i / 6.0), new Vector(1, 0, 0), 26, h[1]);
+        for (int i = 0; i < 12; i++) {
+            double t = Math.PI * 2 * (i + .5) / 12;
             Vector v = new Vector(Math.cos(t), 0, Math.sin(t));
-            for (double h : new double[]{47, 58})
-                toucher(l, new Location(o.getWorld(), o.getX() + 50 + 22 * v.getX(), o.getY() + h, o.getZ() + 26 + 22 * v.getZ()), v.clone().multiply(-1), 14);
+            for (double h : new double[]{47, 58, 66, 76})
+                if (h < 70 || i % 3 == 0)
+                    toucher(l, new Location(o.getWorld(), o.getX() + 50 + 22 * v.getX(), o.getY() + h, o.getZ() + 26 + 22 * v.getZ()), v.clone().multiply(-1), 21, 11);
         }
         return l;
     }
 
-    private static void toucher(List<Location> l, Location de, Vector v, double loin) {
+    private static void toucher(Map<Location, Integer> l, Location de, Vector v, double loin, int niveau) {
         RayTraceResult r = de.getWorld().rayTraceBlocks(de, v, loin, FluidCollisionMode.NEVER, true);
         if (r == null || r.getHitBlock() == null || r.getHitBlockFace() == null) return;
         Block b = r.getHitBlock().getRelative(r.getHitBlockFace());
-        if (b.getType().isAir() && !l.contains(b.getLocation())) l.add(b.getLocation());
+        if (b.getType().isAir()) l.merge(b.getLocation(), niveau, Math::max);
     }
 }

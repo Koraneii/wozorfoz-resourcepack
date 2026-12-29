@@ -1,5 +1,6 @@
 package fr.wozorfoz.facade;
 
+import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -27,9 +28,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Projecteurs de façade : des lyres qui balaient un bâtiment, avec une vraie lumière là où le faisceau touche. */
+/** Projecteurs de façade : des lyres immobiles au pied d'un bâtiment, avec une vraie lumière sur ses murs. */
 public final class FacadePlugin extends JavaPlugin implements Listener {
-    private static final int PAS = 5;               // ticks entre deux visées ; le jeu lisse entre les deux
     private static final Map<String, Material> COULEURS = new LinkedHashMap<>();
     static {
         String[][] c = {{"blanc", "WHITE"}, {"rouge", "RED"}, {"orange", "ORANGE"}, {"jaune", "YELLOW"}, {"vert", "LIME"}, {"cyan", "CYAN"},
@@ -38,10 +38,9 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
     }
 
     private final Map<String, Spot> spots = new LinkedHashMap<>();
-    private final List<Location> fond = new ArrayList<>();
+    private final Map<Location, Integer> fond = new LinkedHashMap<>();
     private final Lumieres lumieres = new Lumieres();
     private final Map<String, BlockData> cones = new HashMap<>();
-    private long tick;
     private boolean allume;
 
     @Override
@@ -50,7 +49,7 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
         // au premier tick : les mondes de Multiverse sont alors tous chargés
         Bukkit.getScheduler().runTask(this, this::charger);
         Bukkit.getPluginManager().registerEvents(this, this);
-        Bukkit.getScheduler().runTaskTimer(this, this::avancer, 20, 1);
+        Bukkit.getScheduler().runTaskTimer(this, this::avancer, 20, 10);
     }
 
     @Override
@@ -63,13 +62,9 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
         return (float) getConfig().getDouble("taille-lyre", 1.6);
     }
 
-    /** Distance, en blocs, dont le faisceau doit bouger avant que la lumière le suive. */
-    double saut() {
-        return getConfig().getDouble("saut-lumiere", 3);
-    }
-
-    double ouverture() {
-        return getConfig().getDouble("ouverture", .2);
+    /** Longueur du départ de faisceau, en blocs. */
+    double longueur() {
+        return Math.max(1, getConfig().getDouble("longueur", 9));
     }
 
     /** Vitre en croix et sous l'eau : le resource pack la redessine en cône doux. */
@@ -78,7 +73,7 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
     }
 
     private World lieu() {
-        return spots.isEmpty() ? fond.isEmpty() ? null : fond.getFirst().getWorld() : spots.values().iterator().next().monde();
+        return spots.isEmpty() ? fond.isEmpty() ? null : fond.keySet().iterator().next().getWorld() : spots.values().iterator().next().monde();
     }
 
     private boolean doitBriller() {
@@ -91,36 +86,22 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
     }
 
     private void avancer() {
-        tick++;
-        if (tick % PAS != 0 || spots.isEmpty() && fond.isEmpty()) return;
-        World w = lieu();
-        int portee = getConfig().getInt("portee", 144);
-        List<Player> temoins = new ArrayList<>();
-        if (w != null) for (Player j : w.getPlayers()) if (proche(j, portee)) temoins.add(j);
+        if (spots.isEmpty() && fond.isEmpty()) return;
         allume = doitBriller();
-        double t = (tick + PAS) / 20.0;
+        for (Spot s : spots.values()) s.appliquer(this, allume);
         Map<Location, Integer> voulues = new HashMap<>();
-        // personne en vue : rien ne bouge
-        if (!temoins.isEmpty()) {
-            for (Spot s : spots.values()) s.avancer(this, allume, t, PAS);
-            if (allume) {
-                int nf = getConfig().getInt("niveau-fond", 10), nt = getConfig().getInt("niveau-faisceau", 13);
-                if (nf > 0) for (Location l : fond) voulues.put(l, nf);
-                if (nt > 0) for (Spot s : spots.values()) if (s.touche != null) voulues.merge(s.touche.getLocation(), nt, Math::max);
-            }
+        if (allume) {
+            int nf = getConfig().getInt("niveau-fond", 13), nt = getConfig().getInt("niveau-faisceau", 13);
+            if (nf > 0) fond.forEach((l, n) -> voulues.put(l, Math.max(1, Math.min(15, Math.round(n * nf / 13f)))));
+            if (nt > 0) for (Spot s : spots.values()) if (s.touche != null) voulues.merge(s.touche.getLocation(), nt, Math::max);
         }
-        // toutes les 10 s, tout est renvoyé : un tronçon rechargé chez le joueur a oublié ses lumières
-        boolean tout = tick % 200 == 0;
-        for (Player j : Bukkit.getOnlinePlayers()) lumieres.montrer(j, voulues, portee, tout);
+        int portee = getConfig().getInt("portee", 144);
+        for (Player j : Bukkit.getOnlinePlayers()) lumieres.montrer(j, voulues, portee, false);
     }
 
-    private boolean proche(Player j, int portee) {
-        for (Spot s : spots.values()) {
-            double dx = s.x - j.getX(), dz = s.z - j.getZ();
-            if (dx * dx + dz * dz < (double) portee * portee) return true;
-        }
-        for (Location l : fond) if (l.distanceSquared(j.getLocation()) < (double) portee * portee) return true;
-        return false;
+    @EventHandler
+    public void recevoirTroncon(PlayerChunkLoadEvent e) {
+        lumieres.oublier(e.getPlayer().getUniqueId(), e.getChunk().getX(), e.getChunk().getZ());
     }
 
     @EventHandler
@@ -155,14 +136,11 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
             y.set(c + "groupe", s.groupe);
             y.set(c + "monde", s.monde);
             y.set(c + "bloc", s.x + "," + s.y + "," + s.z);
-            y.set(c + "a", ecrire(s.a));
-            y.set(c + "b", ecrire(s.b));
+            y.set(c + "but", ecrire(s.but));
             y.set(c + "couleur", s.couleur);
-            y.set(c + "periode", s.periode);
-            y.set(c + "decalage", s.decalage);
         }
         List<String> l = new ArrayList<>();
-        for (Location f : fond) l.add(f.getWorld().getName() + "," + f.getBlockX() + "," + f.getBlockY() + "," + f.getBlockZ());
+        fond.forEach((f, n) -> l.add(f.getWorld().getName() + "," + f.getBlockX() + "," + f.getBlockY() + "," + f.getBlockZ() + "," + n));
         y.set("fond", l);
         try {
             y.save(fichier());
@@ -186,11 +164,8 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
                 s.x = v.getBlockX();
                 s.y = v.getBlockY();
                 s.z = v.getBlockZ();
-                s.a = lire(c.getString("a", ""));
-                s.b = lire(c.getString("b", ""));
+                s.but = lire(c.getString("but", c.getString("a", "")));   // « a » : fichiers de la 1.1
                 s.couleur = c.getString("couleur", "blanc");
-                s.periode = c.getDouble("periode", 16);
-                s.decalage = c.getDouble("decalage");
                 spots.put(nom, s);
             } catch (RuntimeException e) {
                 getLogger().warning("Projecteur « " + nom + " » illisible dans spots.yml, ignoré.");
@@ -198,8 +173,8 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
         }
         for (String l : y.getStringList("fond")) {
             String[] p = l.split(",");
-            World w = p.length == 4 ? Bukkit.getWorld(p[0]) : null;
-            if (w != null) fond.add(new Location(w, Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3])));
+            World w = p.length >= 4 ? Bukkit.getWorld(p[0]) : null;
+            if (w != null) fond.put(new Location(w, Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3])), p.length > 4 ? Integer.parseInt(p[4]) : 11);
         }
     }
 
@@ -251,15 +226,6 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
                 for (Spot x : cible(s, a[1])) x.couleur = c;
                 sauver();
             }
-            case "vitesse" -> {
-                Double v = a.length >= 3 ? nombre(a[2]) : null;
-                if (v == null || v < 0 || v > 0 && v < 4) {
-                    s.sendMessage("§c/facade vitesse <nom|groupe|tout> <secondes par aller-retour, 4 au minimum, 0 = immobile>");
-                    return true;
-                }
-                for (Spot x : cible(s, a[1])) x.periode = v;
-                sauver();
-            }
             case "niveau" -> {
                 Double n = a.length >= 3 ? nombre(a[2]) : null;
                 if (n == null || !List.of("faisceau", "fond").contains(a[1].toLowerCase(Locale.ROOT))) {
@@ -273,7 +239,7 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
             case "liste" -> {
                 s.sendMessage("§6" + spots.size() + " projecteur(s), " + fond.size() + " point(s) de lumière de fond, mode " + getConfig().getString("mode") + (allume ? " §7(allumés)" : " §7(éteints)"));
                 for (Spot x : spots.values())
-                    s.sendMessage("§e" + x.nom + " §7[" + x.groupe + "] " + x.couleur + ", " + (x.periode > 0 ? x.periode + " s" : "immobile") + " (" + x.x + " " + x.y + " " + x.z + ")");
+                    s.sendMessage("§e" + x.nom + " §7[" + x.groupe + "] " + x.couleur + " (" + x.x + " " + x.y + " " + x.z + ")");
             }
             default -> aide(s);
         }
@@ -298,14 +264,20 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
             s.sendMessage("§cJe ne trouve pas la rosace de la façade. Place-toi au sol, à moins de 40 blocs devant l'entrée du hall.");
             return;
         }
+        // enlève l'installation précédente du hall
+        spots.values().removeIf(x -> {
+            boolean vieux = List.of("facade", "ciel", "coupole").contains(x.groupe) && (x.nom.endsWith("_n") || x.nom.endsWith("_s"));
+            if (vieux) x.retirer();
+            return vieux;
+        });
         for (Spot x : Hall.spots(o)) {
             Spot vieux = spots.put(x.nom, x);
             if (vieux != null) vieux.retirer();
         }
-        getConfig().set("niveau-fond", 10);
+        getConfig().set("niveau-fond", 13);
         saveConfig();
         fond.clear();
-        fond.addAll(Hall.fond(o));
+        fond.putAll(Hall.fond(o));
         sauver();
         s.sendMessage("§aHall trouvé : " + Hall.spots(o).size() + " projecteurs et " + fond.size() + " points de lumière de fond.");
         s.sendMessage("§7Allumés la nuit. Pour voir tout de suite : §e/time set night §7ou §e/facade allumer");
@@ -329,18 +301,17 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
         x.x = l.getBlockX();
         x.y = l.getBlockY();
         x.z = l.getBlockZ();
-        x.a = b.getLocation().toCenterLocation().toVector();
-        x.b = x.a.clone();
+        x.but = b.getLocation().toCenterLocation().toVector();
         Spot vieux = spots.put(x.nom, x);
         if (vieux != null) vieux.retirer();
         sauver();
-        s.sendMessage("§aProjecteur « " + x.nom + " » posé. §7Regarde l'autre bout du balayage, puis §e/facade viser " + x.nom + " b");
+        s.sendMessage("§aProjecteur « " + x.nom + " » posé. §7Pour changer sa visée : regarde un autre bloc, puis §e/facade viser " + x.nom);
     }
 
     private void viser(CommandSender s, String[] a) {
-        Spot x = a.length >= 3 ? spots.get(a[1]) : null;
-        if (!(s instanceof Player j) || x == null || !List.of("a", "b").contains(a[2].toLowerCase(Locale.ROOT))) {
-            s.sendMessage("§c/facade viser <nom> <a|b> §7(en regardant le bloc à viser)");
+        Spot x = a.length >= 2 ? spots.get(a[1]) : null;
+        if (!(s instanceof Player j) || x == null) {
+            s.sendMessage("§c/facade viser <nom> §7(en regardant le bloc à viser)");
             return;
         }
         Block b = j.getTargetBlockExact(120);
@@ -348,35 +319,33 @@ public final class FacadePlugin extends JavaPlugin implements Listener {
             s.sendMessage("§cAucun bloc en vue.");
             return;
         }
-        Vector v = b.getLocation().toCenterLocation().toVector();
-        if (a[2].equalsIgnoreCase("a")) x.a = v;
-        else x.b = v;
+        x.but = b.getLocation().toCenterLocation().toVector();
+        x.retirer();                                // reposée et réorientée au prochain passage
         sauver();
-        s.sendMessage("§aPoint " + a[2].toLowerCase(Locale.ROOT) + " de « " + x.nom + " » réglé.");
+        s.sendMessage("§a« " + x.nom + " » vise maintenant ce bloc.");
     }
 
     private static void aide(CommandSender s) {
-        s.sendMessage("§6WzFacade §7— projecteurs qui balaient une façade la nuit");
+        s.sendMessage("§6WzFacade §7— éclairage de façade la nuit");
         s.sendMessage("§e/facade hall §7: installe tout devant le hall des événements (à faire devant l'entrée)");
         s.sendMessage("§e/facade auto §7| §eallumer §7| §eeteindre §7: la nuit seulement, toujours, jamais");
-        s.sendMessage("§e/facade couleur <cible> <couleur> §7| §evitesse <cible> <secondes> §7| §eniveau <faisceau|fond> <0-15>");
-        s.sendMessage("§e/facade ajouter <nom> [groupe] §7| §eviser <nom> <a|b> §7| §eretirer <cible> §7| §eliste");
-        s.sendMessage("§7Cible : un nom, un groupe (facade, ciel, coupole) ou tout");
+        s.sendMessage("§e/facade couleur <cible> <couleur> §7| §eniveau <faisceau|fond> <0-15>");
+        s.sendMessage("§e/facade ajouter <nom> [groupe] §7| §eviser <nom> §7| §eretirer <cible> §7| §eliste");
+        s.sendMessage("§7Cible : un nom, un groupe (facade, coupole) ou tout");
     }
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> c = new ArrayList<>();
-        if (a.length == 1) c.addAll(List.of("hall", "auto", "allumer", "eteindre", "couleur", "vitesse", "niveau", "ajouter", "viser", "retirer", "liste"));
+        if (a.length == 1) c.addAll(List.of("hall", "auto", "allumer", "eteindre", "couleur", "niveau", "ajouter", "viser", "retirer", "liste"));
         else if (a.length == 2 && a[0].equalsIgnoreCase("niveau")) c.addAll(List.of("faisceau", "fond"));
-        else if (a.length == 2 && List.of("couleur", "vitesse", "viser", "retirer").contains(a[0].toLowerCase(Locale.ROOT))) {
+        else if (a.length == 2 && List.of("couleur", "viser", "retirer").contains(a[0].toLowerCase(Locale.ROOT))) {
             c.add("tout");
             for (Spot x : spots.values()) {
                 if (!c.contains(x.groupe)) c.add(x.groupe);
                 c.add(x.nom);
             }
         } else if (a.length == 3 && a[0].equalsIgnoreCase("couleur")) c.addAll(COULEURS.keySet());
-        else if (a.length == 3 && a[0].equalsIgnoreCase("viser")) c.addAll(List.of("a", "b"));
         String d = a[a.length - 1].toLowerCase(Locale.ROOT);
         c.removeIf(x -> !x.toLowerCase(Locale.ROOT).startsWith(d));
         return c;

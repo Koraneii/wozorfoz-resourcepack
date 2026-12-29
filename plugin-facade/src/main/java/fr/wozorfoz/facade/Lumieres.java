@@ -51,6 +51,12 @@ final class Lumieres {
         if (l.isChunkLoaded()) j.sendBlockChange(l, l.getBlock().getBlockData());
     }
 
+    /** Le joueur vient de recevoir ce tronçon : ses lumières sont à lui renvoyer. */
+    void oublier(UUID joueur, int cx, int cz) {
+        Map<Location, Integer> v = vues.get(joueur);
+        if (v != null) v.keySet().removeIf(l -> l.getBlockX() >> 4 == cx && l.getBlockZ() >> 4 == cz);
+    }
+
     void oublier(UUID joueur) {
         vues.remove(joueur);
     }

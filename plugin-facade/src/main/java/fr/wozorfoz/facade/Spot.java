@@ -20,7 +20,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * Une lyre posée au sol, qui va et vient entre deux points. Ses entités ne sont pas enregistrées dans le monde :
+ * Une lyre posée au sol, immobile, avec un court départ de faisceau. Ses entités ne sont pas enregistrées dans le monde :
  * enlever le plugin enlève tout.
  */
 final class Spot {
@@ -29,10 +29,9 @@ final class Spot {
 
     String nom, groupe = "", monde;
     int x, y, z;                                    // bloc où la lyre est posée
-    Vector a, b;                                    // points visés, aux deux bouts du balayage
+    Vector but;                                     // point visé
     String couleur = "blanc";
-    double periode = 16;                            // secondes pour un aller-retour, 0 = fixe sur le point a
-    double decalage;                                // part de la période, de 0 à 1
+    private boolean regle;                          // déjà orientée
 
     private ItemDisplay socle, tete;
     private BlockDisplay faisceau;
@@ -77,6 +76,7 @@ final class Spot {
 
     /** Pose la lyre si besoin. */
     private void poser(FacadePlugin p) {
+        if (socle == null || !socle.isValid() || tete == null || !tete.isValid() || faisceau == null || !faisceau.isValid()) regle = false;
         World w = monde();
         float t = p.taille();
         if (socle == null || !socle.isValid()) socle = piece(w, .5 * t, "lyre_socle", t);
@@ -97,54 +97,40 @@ final class Spot {
         socle = tete = null;
         faisceau = null;
         touche = null;
+        regle = false;
     }
 
-    Vector but(double secondes) {
-        if (periode <= 0) return a.clone();
-        double k = .5 - .5 * Math.cos(2 * Math.PI * (secondes / periode + decalage));
-        return a.clone().multiply(1 - k).add(b.clone().multiply(k));
-    }
-
-    /** Oriente la lyre vers le point qu'elle doit viser dans `pas` ticks ; le jeu lisse entre les deux. */
-    void avancer(FacadePlugin p, boolean allume, double secondes, int pas) {
-        if (!charge()) {
-            touche = null;
-            return;
-        }
+    /** Pose et oriente la lyre si besoin, allume ou éteint son faisceau. */
+    void appliquer(FacadePlugin p, boolean allume) {
+        if (!charge()) return;
         poser(p);
         BlockData cone = allume ? p.cone(couleur) : Material.AIR.createBlockData();
         if (!faisceau.getBlock().equals(cone)) faisceau.setBlock(cone);
-        if (!allume) {
-            touche = null;
-            return;
-        }
+        if (regle) return;
+        regle = true;
         Location o = pivot(p.taille());
-        Vector v = but(secondes).subtract(o.toVector());
-        double plat = Math.hypot(v.getX(), v.getZ());
+        Vector v = but.clone().subtract(o.toVector());
         // à lacet 0, l'avant du modèle regarde le nord (lacet 180)
         float pan = (float) (Math.toDegrees(Math.atan2(-v.getX(), v.getZ())) - 180);
-        float el = (float) Math.toDegrees(Math.atan2(v.getY(), plat));
+        float el = (float) Math.toDegrees(Math.atan2(v.getY(), Math.hypot(v.getX(), v.getZ())));
         v.normalize();
         RayTraceResult r = o.getWorld().rayTraceBlocks(o.clone().add(v.clone().multiply(1.2)), v, 110, FluidCollisionMode.NEVER, true);
         double loin = r == null ? 90 : r.getHitPosition().distance(o.toVector());
-        Block c = r == null || r.getHitBlock() == null || r.getHitBlockFace() == null ? null : r.getHitBlock().getRelative(r.getHitBlockFace());
-        // la lumière avance par petits bonds : chaque déplacement fait redessiner les alentours chez le joueur
-        double saut = p.saut();
-        if (c == null) touche = null;
-        else if (c.getType().isAir() && (touche == null || !touche.getType().isAir()
-                || touche.getLocation().distanceSquared(c.getLocation()) >= saut * saut)) touche = c;
+        touche = null;
+        if (r != null && r.getHitBlock() != null && r.getHitBlockFace() != null) {
+            Block c = r.getHitBlock().getRelative(r.getHitBlockFace());
+            if (c.getType().isAir()) touche = c;
+        }
         float t = p.taille();
         Quaternionf tour = new Quaternionf().rotateY((float) Math.toRadians(-pan));
-        bouger(socle, new Quaternionf(tour), new Vector3f(t, t, t), pas);
-        bouger(tete, new Quaternionf(tour).rotateX((float) Math.toRadians(el - REPOS)), new Vector3f(t, t, t), pas);
-        // largeur proportionnelle à la longueur : l'ouverture du cône reste la même quand il passe d'une colonne au mur
-        float l = (float) Math.min(9, loin * p.ouverture());
-        bouger(faisceau, new Quaternionf(tour).rotateX((float) Math.toRadians(el)).rotateY((float) Math.PI), new Vector3f(l, l, (float) loin / 2f), pas);
+        tourner(socle, new Quaternionf(tour), new Vector3f(t, t, t));
+        tourner(tete, new Quaternionf(tour).rotateX((float) Math.toRadians(el - REPOS)), new Vector3f(t, t, t));
+        float l = (float) Math.min(loin, p.longueur());
+        tourner(faisceau, new Quaternionf(tour).rotateX((float) Math.toRadians(el)).rotateY((float) Math.PI), new Vector3f(l * .4f, l * .4f, l / 2f));
     }
 
-    private static void bouger(Display d, Quaternionf q, Vector3f echelle, int pas) {
-        d.setInterpolationDelay(0);
-        d.setInterpolationDuration(pas + 1);
+    private static void tourner(Display d, Quaternionf q, Vector3f echelle) {
+        d.setInterpolationDuration(0);
         d.setTransformation(new Transformation(new Vector3f(), q, echelle, new Quaternionf()));
     }
 }
