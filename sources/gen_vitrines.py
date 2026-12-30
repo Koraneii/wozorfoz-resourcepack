@@ -95,6 +95,7 @@ OBJET = lambda k, n: ('{id:"minecraft:barrier",count:%d,components:{"minecraft:i
 MOI = "@p[tag=wz_vt_moi]"
 LA = lambda typ, *t: f"@e[type={typ},{','.join('tag=' + q for q in ('wz_vt_la',) + t)},limit=1]"
 CONTENU, CARTEL, MANNEQUIN = LA("item_display", "wz_vt_contenu"), LA("text_display"), LA("armor_stand")
+LIBRE = "@e[type=text_display,tag=wz_vt_la,tag=!wz_vt_fixe,limit=1]"
 DIRE = lambda qui, t, c="gray": f"title {qui} actionbar " + json.dumps({"text": t, "color": c}, ensure_ascii=False)
 NOMC = '"minecraft:custom_name"'
 
@@ -166,6 +167,7 @@ tag @e[tag=wz_vt_la] remove wz_vt_la
 tag @a remove wz_vt_moi
 tag @s add wz_vt_moi
 scoreboard players set #vise wz_vt_id 0
+execute as @e[type=interaction,tag=wz_vt_zone,distance=..12] unless score @s wz_vt_id matches 1.. at @s run function {N}:adopter
 execute as @e[type=interaction,tag=wz_vt_zone,distance=..12] run function {N}:reconnait_{sens}
 execute if score #vise wz_vt_id matches 1.. as @e[tag=wz_vt,distance=..14] if score @s wz_vt_id = #vise wz_vt_id run tag @s add wz_vt_la
 execute if entity @s[gamemode=creative] run function {N}:agir_{sens}
@@ -217,20 +219,20 @@ SL = [("head", "armor.head"), ("chest", "armor.chest"), ("legs", "armor.legs"), 
       ("mainhand", "weapon.mainhand"), ("offhand", "weapon.offhand")]
 H = lambda c: f"run return run function {N}:piece_poser " + '{cle:"%s",place:"%s"}' % (c, dict(SL)[c])
 det = [f"execute if items entity @s weapon.mainhand * if predicate {N}:accroupi {H('head')}"]
-det += [f'execute if data entity @s SelectedItem.components."minecraft:equippable"{{slot:"{c}"}} {H(c)}' for c, _ in SL]
+det += [f'execute if data entity @s SelectedItem.components."minecraft:equippable"{{slot:"{c}"}} {H(c)}' for c, _ in SL[:4]]
 det += [f"execute if items entity @s weapon.mainhand #{N}:{t} {H(c)}" for t, c in
-        (("tete", "head"), ("torse", "chest"), ("jambes", "legs"), ("pieds", "feet"), ("main_gauche", "offhand"))]
+        (("tete", "head"), ("torse", "chest"), ("jambes", "legs"), ("pieds", "feet"))]
 DEV = f"data modify entity {MANNEQUIN} DisabledSlots set value 4144896"  # bits 0-5 libres : sinon /item échoue (MC-279908)
 F["agir_armure"] = "\n".join([DEV] + det + [
-    f"execute if items entity @s weapon.mainhand * {H('mainhand')}",
+    f"execute if items entity @s weapon.mainhand * run return run {DIRE('@s', 'Les armes et objets vont dans un présentoir à objet', 'red')}",
     f"execute if predicate {N}:accroupi run return run function {N}:armure_retirer",
+    f"execute if items entity {MANNEQUIN} weapon.* * run return run function {N}:rendre_arme",
     f"execute as {MANNEQUIN} at @s run function {N}:tourne_mannequin"])
 F["piece_poser"] = f"""$function {N}:piece_retirer {{cle:"$(cle)",place:"$(place)"}}
 $item replace entity {MANNEQUIN} $(place) from entity @s weapon.mainhand
 $execute unless items entity {MANNEQUIN} $(place) * run return run {DIRE('@s', 'Cette pièce ne se pose pas ici', 'red')}
 $item modify entity {MANNEQUIN} $(place) {UN}
 execute if entity @s[gamemode=!creative] run item modify entity @s weapon.mainhand {MOINS}
-$execute as {MANNEQUIN} if items entity @s weapon.* * run data modify entity @s ShowArms set value 1b
 # le cartel prend le nom du plastron, ou à défaut celui de la première pièce posée
 scoreboard players set #nom wz_vt 0
 $execute if items entity {MANNEQUIN} armor.chest * store success score #nom wz_vt if data storage {N}:t {{$(cle):1b}}
@@ -250,7 +252,17 @@ $data modify entity @e[type=item,tag=wz_vt_rendu,limit=1] Item set from entity {
 tag @e[type=item,tag=wz_vt_rendu] remove wz_vt_rendu
 $item replace entity {MANNEQUIN} $(place) with minecraft:air"""
 F["armure_retirer"] = "\n".join([DEV] + [f'function {N}:piece_retirer {{cle:"{c}",place:"{p}"}}' for c, p in SL] +
-                                [f"data modify entity {MANNEQUIN} ShowArms set value 0b", f"function {N}:cartel_vider"])
+                                [f"data modify entity {MANNEQUIN} ShowArms set value 0b", f"execute as {MANNEQUIN} at @s run function {N}:bras", f"function {N}:cartel_vider"])
+# les armes se présentent à part : replier le bras décroche l'épaulière, le laisser fait sortir la lame du verre
+F["bras"] = """data modify entity @s ShowArms set value 0b
+data modify entity @s Pose.RightArm set value [-15f,0f,10f]"""
+F["rendre_arme"] = f"""function {N}:piece_retirer {{cle:"mainhand",place:"weapon.mainhand"}}
+function {N}:piece_retirer {{cle:"offhand",place:"weapon.offhand"}}
+execute as {MANNEQUIN} run function {N}:bras
+data modify entity {LIBRE} text set from entity {MANNEQUIN} equipment.chest.components.{NOMC}
+execute as {LIBRE} run function {N}:dorer
+function {N}:tenue
+{DIRE('@s', "L'arme t'est rendue : elle se présente dans un présentoir à objet", 'gold')}"""
 F["tourne_mannequin"] = """# de face, trois quarts gauche, trois quarts droite : au-delà les épaules sortiraient du verre
 scoreboard players add @s wz_vt 1
 execute if score @s wz_vt matches 1 run return run rotate @s ~-25 ~
@@ -273,7 +285,12 @@ execute if entity {LA('interaction', 'wz_vt_armure')} if block ~ ~1 ~ minecraft:
 execute if entity {LA('interaction', 'wz_vt_armure')} if block ~ ~2 ~ minecraft:barrier run setblock ~ ~2 ~ minecraft:air"""
 
 # --- réglages : vitrine la plus proche
-F["viser"] = f"""tag @e[tag=wz_vt_la] remove wz_vt_la
+# vitrine collée par WorldEdit : elle arrive sans numéro, on lui en donne un avec ses pièces (même colonne)
+F["adopter"] = f"""scoreboard players add #suivant wz_vt_id 1
+scoreboard players operation @s wz_vt_id = #suivant wz_vt_id
+execute positioned ~-0.5 ~-0.5 ~-0.5 as @e[tag=wz_vt,type=!interaction,dx=0,dy=3,dz=0] unless score @s wz_vt_id matches 1.. run scoreboard players operation @s wz_vt_id = #suivant wz_vt_id"""
+F["viser"] = f"""execute as @e[type=interaction,tag=wz_vt_zone,distance=..6] unless score @s wz_vt_id matches 1.. at @s run function {N}:adopter
+tag @e[tag=wz_vt_la] remove wz_vt_la
 scoreboard players set #vise wz_vt_id 0
 scoreboard players operation #vise wz_vt_id = @e[type=interaction,tag=wz_vt_zone,distance=..6,sort=nearest,limit=1] wz_vt_id
 execute if score #vise wz_vt_id matches 0 run return run {DIRE('@s', 'Aucune vitrine à moins de 6 blocs', 'red')}
@@ -315,15 +332,11 @@ data modify entity @s text set from storage {N}:t nom
 data modify entity @s transformation.translation[1] set value 0.04f
 tag @s add wz_vt_dore"""
 # deux pièces d'un même ensemble : le cartel prend le nom de l'ensemble (identifiants MMOItems d'Imperia)
-TENUES = {"Tenue des Glaces": "CASQUE_GLACE PLASTRON_GLACE JAMBIERE_GLACE BOTTES_GLACE SABRE_GLACE",
+TENUES = {"Tenue des Glaces": "CASQUE_GLACE PLASTRON_GLACE JAMBIERE_GLACE BOTTES_GLACE",
           "Tenue du Kraken": "JAMBIERE_KRAKEN BOTTES_KRAKEN",
           "Tenue de Noël": "TENUE_NOEL_CASQUE TENUE_NOEL_PLASTRON TENUE_NOEL_PANTALON TENUE_NOEL_BOTTES",
           "Tenue du Père Fouettard": "TENUE_PEREF_CASQUE TENUE_PEREF_PLASTRON TENUE_PEREF_PANTALON TENUE_PEREF_BOTTES",
-          "Tenue de Jack Frost": "TUNIQUE_JACKFROST_PLASTRON TUNIQUE_JACKFROST_JAMBIERE TUNIQUE_JACKFROST_BOTTE BATON_FROST",
-          "Panoplie de l'Ogre": "PLASTRON_OGRE MARTEAU_OGRE",
-          "Panoplie du Vieux Roi": "VIEUX_ROI EPEE_VIEUXROI",
-          "Panoplie de la Faucheuse": "TETE_FAUCHEUSE FAUX_FAUCHEUSE"}
-LIBRE = "@e[type=text_display,tag=wz_vt_la,tag=!wz_vt_fixe,limit=1]"
+          "Tenue de Jack Frost": "TUNIQUE_JACKFROST_PLASTRON TUNIQUE_JACKFROST_JAMBIERE TUNIQUE_JACKFROST_BOTTE"}
 L = []
 for nom, ids in TENUES.items():
     test = "*[" + "|".join('minecraft:custom_data~{MMOITEMS_ITEM_ID:"%s"}' % i for i in ids.split()) + "]"
@@ -337,9 +350,11 @@ F["tenue"] = "\n".join(L)
 F["_nommer"] = f"""tag @e[tag=wz_vt_la] remove wz_vt_la
 scoreboard players operation #vise wz_vt_id = @s wz_vt_id
 execute as @e[tag=wz_vt,distance=..6] if score @s wz_vt_id = #vise wz_vt_id run tag @s add wz_vt_la
+execute unless items entity @s weapon.* * run function {N}:bras
 function {N}:tenue
 tag @e[tag=wz_vt_la] remove wz_vt_la"""
 F["nommer_tenues"] = f"""# présentoirs déjà habillés, partout où le terrain est chargé
+execute as @e[type=interaction,tag=wz_vt_zone] unless score @s wz_vt_id matches 1.. at @s run function {N}:adopter
 execute as @e[type=armor_stand,tag=wz_vt_mannequin] at @s run function {N}:_nommer"""
 F["dorer_tout"] = f"execute as @e[type=text_display,tag=wz_vt_cartel,tag=!wz_vt_dore,tag=!wz_vt_fixe] run function {N}:dorer\nexecute as @e[type=text_display,tag=wz_vt_cartel] run data modify entity @s transformation.translation[1] set value 0.04f"
 F["retirer_tout"] = f"""# 15 blocs autour ; les objets exposés tombent sur place
@@ -359,8 +374,7 @@ J = {"data/minecraft/tags/function/load.json": {"values": [f"{N}:load"]},
      f"data/{N}/tags/item/tete.json": {"values": ["#minecraft:head_armor", "#minecraft:skulls", "minecraft:carved_pumpkin", "minecraft:jack_o_lantern"]},
      f"data/{N}/tags/item/torse.json": {"values": ["#minecraft:chest_armor", "minecraft:elytra"]},
      f"data/{N}/tags/item/jambes.json": {"values": ["#minecraft:leg_armor"]},
-     f"data/{N}/tags/item/pieds.json": {"values": ["#minecraft:foot_armor"]},
-     f"data/{N}/tags/item/main_gauche.json": {"values": ["minecraft:shield", "minecraft:totem_of_undying"]}}
+     f"data/{N}/tags/item/pieds.json": {"values": ["#minecraft:foot_armor"]}}
 for k in ID:
     for pre, trig in (("pose", "placed_block"), ("utilise", "item_used_on_block")):
         J[f"data/{N}/advancement/{pre}_{k}.json"] = {"criteria": {"pose": {"trigger": "minecraft:" + trig, "conditions": {"location": [
@@ -370,6 +384,9 @@ for sens, trig in (("droit", "player_interacted_with_entity"), ("gauche", "playe
     J[f"data/{N}/advancement/clic_{sens}.json"] = {"criteria": {"clic": {"trigger": "minecraft:" + trig, "conditions": {"entity": [
         {"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"type": "minecraft:interaction", "nbt": '{Tags:["wz_vt_zone"]}'}}]}}},
         "rewards": {"function": f"{N}:clic_{sens}"}}
+for c, t in F.items():
+    for l in t.split("\n"):
+        assert l.startswith("$") == ("$(" in l), (c, l)
 meta = {"pack": {"description": "Vitrines du musée de l'Empire", "pack_format": 88, "min_format": 88, "max_format": 88}}
 with zipfile.ZipFile(f"{RACINE}/datapacks/{N}.zip", "w", zipfile.ZIP_DEFLATED) as z:
     z.writestr("pack.mcmeta", json.dumps(meta, ensure_ascii=False, indent=1))
