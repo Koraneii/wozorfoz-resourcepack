@@ -237,7 +237,22 @@ def tex_neige(n=16):
     return _png(np.stack([238 * v, 246 * v, 250 * v], -1))
 
 
+def tex_velours(n=32):
+    """Velours rouge profond, capitonné en losanges."""
+    y, x = np.mgrid[0:n, 0:n]
+    a, b = np.abs(((x + y) % 16) - 8) / 8, np.abs(((x - y) % 16) - 8) / 8
+    v = .74 + .30 * np.minimum(1 - a, 1 - b) ** .5 + _bruit(n, .03, 41)
+    return _png(np.stack([150 * v, 20 * v, 26 * v], -1))
+
+
+def tex_bois_noble(n=32):
+    y, x = np.mgrid[0:n, 0:n]
+    v = .92 + .09 * np.sin(x * .8 + 1.6 * np.sin(y * .22)) + _bruit(n, .035, 42)
+    return _png(np.stack([72 * v, 44 * v, 24 * v], -1))
+
+
 TEXTURES = {
+    "velours": tex_velours, "bois_noble": tex_bois_noble,
     "noir": tex_noir, "metal": tex_metal, "alu": tex_alu, "grille": tex_grille, "woofer": tex_woofer,
     "lentille": tex_lentille, "leds": tex_leds, "ecran": tex_ecran, "or": tex_or, "rouge": tex_rouge,
     "bois": tex_bois, "lampe": tex_lampe, "neon": tex_neon, "panneau_led": tex_panneau_led, "tissu": tex_tissu,
@@ -1007,6 +1022,41 @@ def m_glacons():
         _glacon(x, z, l, r)
 
 
+# ============================================================== couronnement
+
+def m_trone():
+    """Trône consulaire : chêne sombre, velours rouge, l'engrenage au sommet du dossier ; l'or se limite aux filets."""
+    b, v, o = "bois_noble", "velours", "or"
+    box([-10, 0, -8], [10, 1.6, 9], b); box([-10.2, 1.6, -8.2], [10.2, 2.1, 9.2], o)            # socle
+    box([-9.4, 2.1, -7.4], [9.4, 2.4, 8.4], v)
+    for x in (-8.6, 8.6):
+        box([x - 1.3, 2.1, 5.4], [x + 1.3, 13.2, 8], b); box([x - 1.6, 6.6, 5.1], [x + 1.6, 7.4, 8.3], o)      # pieds avant
+        box([x - 1.3, 2.1, -7.4], [x + 1.3, 25.4, -4.6], b)                                             # montants
+        box([x - 1.7, 25.4, -7.8], [x + 1.7, 26.4, -4.2], o); box([x - 1.1, 26.4, -7.1], [x + 1.1, 28.4, -4.9], b)
+        box([x - .9, 26.9, -6.9], [x + .9, 28.0, -5.1], b, rot=(45, "y", (x, 27, -6)))
+        box([x - 1.5, 13.2, -5], [x + 1.5, 14.4, 8.8], b); box([x - 1.1, 14.4, -4], [x + 1.1, 15.1, 6.4], v)     # accoudoirs
+        box([x - 1.9, 12.6, 7.4], [x + 1.9, 15, 9.4], o)
+        box([x - .7, 9.6, -4.6], [x + .7, 10.4, 5.4], b)
+        for z in (-2.6, .4, 3.4):
+            box([x - .5, 10.4, z - .5], [x + .5, 13.2, z + .5], b)
+    box([-7.4, 4.8, -6], [7.4, 7.2, 7.6], b); box([-7.3, 5.6, 7.6], [7.3, 6.3, 7.9], o)                    # ceinture
+    box([-7.3, 7.2, -4.8], [7.3, 9.4, 7.8], v)                                                         # assise
+    box([-7.4, 7.2, -6.8], [7.4, 24, -5.4], b); box([-6.4, 9.4, -5.4], [6.4, 22.6, -4.5], v)                 # dossier
+    for x in (-6.6, 6.6):
+        box([x - .3, 9.4, -5.4], [x + .3, 22.9, -4.3], o)
+    box([-6.9, 22.6, -5.4], [6.9, 23.2, -4.3], o)
+    box([-7.4, 24, -7], [7.4, 25.6, -5], b); box([-5.6, 25.6, -6.9], [5.6, 27, -5.1], b)                   # fronton
+    _disque(3.4, -6.6, -4.6, b, cy=28.6)
+    for i, a in enumerate((0, 22.5, 45, -22.5)):
+        for w, h in ((4.5, .75), (.75, 4.5)):
+            box([-w, 28.6 - h, -6.3 + .02 * i], [w, 28.6 + h, -4.9 - .02 * i], o, rot=(a, "z", (0, 28.6, 0)) if a else None)
+    for i, a in enumerate((0, 22.5, 45, -22.5)):                                                      # les dents de l'engrenage
+        if i % 2 == 0:
+            for w, h in ((5.7, .8), (.8, 5.7)):
+                box([-w, 28.6 - h, -6.2 + .02 * i], [w, 28.6 + h, -5.0 - .02 * i], o, rot=(a, "z", (0, 28.6, 0)) if a else None)
+    _disque(1.5, -6.9, -4.2, o, cy=28.6)
+
+
 # ============================================================== catalogue
 
 # nom : (fonction, libellé, suspendu ?, conseil de pose)
@@ -1055,6 +1105,7 @@ CATALOGUE = {
     "sacs_rang_3": (m_sacs_rang_3, "Rang de sacs de sable (3 blocs)", False, "sur un rebord, même pose que le muret de 3 blocs"),
     "sacs_tas": (m_sacs_tas, "Tas de sacs de sable", False, "au sol, au milieu d'un espace de 2 blocs"),
     "engrenage_gele": (m_engrenage_gele, "Engrenage de l'Empire, gelé (5 blocs)", False, "au centre de l'emplacement, face aux visiteurs"),
+    "trone": (m_trone, "Trône consulaire", False, "au sol ou sur l'estrade, face à l'assemblée"),
     "glacons": (m_glacons, "Glaçons", True, "barrière SOUS le plafond"),
 }
 NEONS = {   # nom : (lettre, hauteur en blocs, libellé)
@@ -1072,6 +1123,7 @@ RANGEMENT = [
     ("neons", "Néons", "magenta", ("neon",)),
     ("tranchee", "Tranchée", "brown", ("radio_", "sacs_")),
     ("glace", "Glace", "cyan", ("engrenage_gele", "glacons")),
+    ("couronnement", "Couronnement", "red", ("trone",)),
 ]
 # modèles annexes (posés automatiquement avec leur objet)
 ANNEXES = {"baton_lumineux": m_baton_lumineux, "lyre_tete": m_lyre_tete, "dj_booth_facade": m_dj_booth_facade, "optique_wash": m_wash_optique, "optique_decoupe": m_decoupe_optique,
