@@ -237,6 +237,7 @@ $execute if items entity {MANNEQUIN} armor.chest * store success score #nom wz_v
 execute if data entity {CARTEL} {{text:""}} run scoreboard players set #nom wz_vt 1
 $execute if score #nom wz_vt matches 1 run data modify entity @e[type=text_display,tag=wz_vt_la,tag=!wz_vt_fixe,limit=1] text set from entity {MANNEQUIN} equipment.$(cle).components.{NOMC}
 execute if score #nom wz_vt matches 1 as @e[type=text_display,tag=wz_vt_la,tag=!wz_vt_fixe] run function {N}:dorer
+function {N}:tenue
 playsound minecraft:item.armor.equip_leather block @a[distance=..16] ~ ~ ~ 1 1"""
 # simplification : pas de stockage, le plastron se reconnaît à sa clé
 F["piece_poser"] = F["piece_poser"].replace(
@@ -311,8 +312,36 @@ data modify storage {N}:t nom.extra[0].color set value {OR}
 data modify storage {N}:t nom.extra[0].extra[].color set value {OR}
 data modify storage {N}:t nom.extra[0].extra[].extra[].color set value {OR}
 data modify entity @s text set from storage {N}:t nom
+data modify entity @s transformation.translation[1] set value 0.04f
 tag @s add wz_vt_dore"""
-F["dorer_tout"] = f"execute as @e[type=text_display,tag=wz_vt_cartel,tag=!wz_vt_dore,tag=!wz_vt_fixe] run function {N}:dorer"
+# deux pièces d'un même ensemble : le cartel prend le nom de l'ensemble (identifiants MMOItems d'Imperia)
+TENUES = {"Tenue des Glaces": "CASQUE_GLACE PLASTRON_GLACE JAMBIERE_GLACE BOTTES_GLACE SABRE_GLACE",
+          "Tenue du Kraken": "JAMBIERE_KRAKEN BOTTES_KRAKEN",
+          "Tenue de Noël": "TENUE_NOEL_CASQUE TENUE_NOEL_PLASTRON TENUE_NOEL_PANTALON TENUE_NOEL_BOTTES",
+          "Tenue du Père Fouettard": "TENUE_PEREF_CASQUE TENUE_PEREF_PLASTRON TENUE_PEREF_PANTALON TENUE_PEREF_BOTTES",
+          "Tenue de Jack Frost": "TUNIQUE_JACKFROST_PLASTRON TUNIQUE_JACKFROST_JAMBIERE TUNIQUE_JACKFROST_BOTTE BATON_FROST",
+          "Panoplie de l'Ogre": "PLASTRON_OGRE MARTEAU_OGRE",
+          "Panoplie du Vieux Roi": "VIEUX_ROI EPEE_VIEUXROI",
+          "Panoplie de la Faucheuse": "TETE_FAUCHEUSE FAUX_FAUCHEUSE"}
+LIBRE = "@e[type=text_display,tag=wz_vt_la,tag=!wz_vt_fixe,limit=1]"
+L = []
+for nom, ids in TENUES.items():
+    test = "*[" + "|".join('minecraft:custom_data~{MMOITEMS_ITEM_ID:"%s"}' % i for i in ids.split()) + "]"
+    L += [f"execute store result score #a wz_vt if items entity {MANNEQUIN} armor.* {test}",
+          f"execute store result score #b wz_vt if items entity {MANNEQUIN} weapon.* {test}",
+          "scoreboard players operation #a wz_vt += #b wz_vt",
+          f'execute if score #a wz_vt matches 2.. run data modify entity {LIBRE} text set value {{text:"{nom}",color:{OR}}}',
+          f"execute if score #a wz_vt matches 2.. run data modify entity {LIBRE} transformation.translation[1] set value 0.04f",
+          f"execute if score #a wz_vt matches 2.. run tag {LIBRE} add wz_vt_dore"]
+F["tenue"] = "\n".join(L)
+F["_nommer"] = f"""tag @e[tag=wz_vt_la] remove wz_vt_la
+scoreboard players operation #vise wz_vt_id = @s wz_vt_id
+execute as @e[tag=wz_vt,distance=..6] if score @s wz_vt_id = #vise wz_vt_id run tag @s add wz_vt_la
+function {N}:tenue
+tag @e[tag=wz_vt_la] remove wz_vt_la"""
+F["nommer_tenues"] = f"""# présentoirs déjà habillés, partout où le terrain est chargé
+execute as @e[type=armor_stand,tag=wz_vt_mannequin] at @s run function {N}:_nommer"""
+F["dorer_tout"] = f"execute as @e[type=text_display,tag=wz_vt_cartel,tag=!wz_vt_dore,tag=!wz_vt_fixe] run function {N}:dorer\nexecute as @e[type=text_display,tag=wz_vt_cartel] run data modify entity @s transformation.translation[1] set value 0.04f"
 F["retirer_tout"] = f"""# 15 blocs autour ; les objets exposés tombent sur place
 execute as @e[type=interaction,tag=wz_vt_zone,distance=..15] at @s run function {N}:retirer"""
 F["boite"] = f"""give @s minecraft:brown_shulker_box[minecraft:item_name={{text:"Vitrines du musée",color:"gold"}},minecraft:container=[{{slot:0,item:{OBJET('objet', 64)}}},{{slot:1,item:{OBJET('armure', 64)}}}]] 1
@@ -321,7 +350,7 @@ AIDE = ["Vitrines du musée", "Poser : face à toi, sur sol ou tapis.", "Clic dr
         "Accroupi, main vide, clic droit : le reprendre.", "Armure : clic droit avec chaque pièce ; accroupi, l'objet va sur la tête.",
         "Étiquette renommée + clic droit : écrire le cartel (cartel_auto pour revenir au nom de l'objet).",
         "Accroupi + clic gauche : démonter. Tout enlever à 15 blocs : /function wz_vitrine:retirer_tout (les objets tombent au sol).",
-        "Cartels déjà posés, en doré : /function wz_vitrine:dorer_tout.", "Réglages : /function wz_vitrine:agrandir, reduire, monter, descendre.",
+        "Cartels déjà posés : /function wz_vitrine:dorer_tout (en doré), puis nommer_tenues (nom de l'ensemble).", "Réglages : /function wz_vitrine:agrandir, reduire, monter, descendre.",
         "Hors créatif, seuls les joueurs avec /tag <joueur> add wz_conservateur peuvent y toucher."]
 F["aide"] = "\n".join("tellraw @s " + json.dumps({"text": t, "color": "gray" if i else "gold"}, ensure_ascii=False) for i, t in enumerate(AIDE))
 
