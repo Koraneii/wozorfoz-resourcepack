@@ -43,6 +43,8 @@ Resource pack serveur (Minecraft Java 1.21.9) : objets cérémoniels et uniforme
 
 Les vitrines du musée (`wozorfoz:vitrine_objet`, `wozorfoz:vitrine_armure`) se posent avec le datapack `wz_vitrine` (généré par `sources/gen_vitrines.py`) : `/function wz_vitrine:boite`, aide : `/function wz_vitrine:aide`.
 
+Les collections du musée (pièces d'Historia et d'Imperia) se donnent avec le datapack `wz_musee`, en boîtes de Shulker : `/function wz_musee:tout`, ou une seule section : `armes`, `armures`, `tresors`, `drapeaux`, `tetes`, `ville`, `tetes_ville`. Les pièces retrouvées sont à part : `/function wz_musee:trouvailles`.
+
 Le matériel de scène se donne avec `/function wz_scene:objets` : une boîte de Shulker par catégorie. Une seule boîte : `/function wz_scene:boite_lumieres` (ou `eclairage`, `pyro`, `son`, `structure`, `neons`). Un seul objet : `/function wz_scene:donner/<objet>`. Aide : `/function wz_scene:aide`.
 
 Les objets se donnent avec le datapack `wz_drapeau` :
