@@ -153,7 +153,7 @@ summon interaction ~ ~ ~ {{Tags:["wz_vt","wz_vt_neuf","wz_vt_zone","wz_vt_objet"
 execute as @e[tag=wz_vt_neuf] run rotate @s ~ ~"""
     else:
         F["monte_armure"] = f"""{meuble}
-summon armor_stand ~ ~0.475 ~ {{Tags:["wz_vt","wz_vt_neuf","wz_vt_mannequin"],NoBasePlate:1b,NoGravity:1b,Invulnerable:1b,Silent:1b,DisabledSlots:4144959}}
+summon armor_stand ~ ~0.475 ~ {{Tags:["wz_vt","wz_vt_neuf","wz_vt_mannequin"],NoBasePlate:1b,NoGravity:1b,Invulnerable:1b,Silent:1b,DisabledSlots:4144896}}
 summon text_display ^ ^0.155 ^0.462 {{Tags:["wz_vt","wz_vt_neuf","wz_vt_cartel"],view_range:0.4f,line_width:170,{TX},{tr(0.25)}}}
 summon interaction ~ ~ ~ {{Tags:["wz_vt","wz_vt_neuf","wz_vt_zone","wz_vt_armure"],width:1.52f,height:3.02f,response:1b}}
 execute as @e[tag=wz_vt_neuf] run rotate @s ~ ~
@@ -204,6 +204,7 @@ data merge entity {CONTENU} {{transformation:{{translation:[0f,0f,0f],scale:[0.7
 execute if items entity {CONTENU} container.0 #minecraft:skulls run data merge entity {CONTENU} {{transformation:{{translation:[0f,-0.1f,0f],scale:[1.1f,1.1f,1.1f]}}}}
 data modify entity @e[type=text_display,tag=wz_vt_la,tag=!wz_vt_fixe,limit=1] text set from entity {CONTENU} item.components."minecraft:item_name"
 data modify entity @e[type=text_display,tag=wz_vt_la,tag=!wz_vt_fixe,limit=1] text set from entity {CONTENU} item.components.{NOMC}
+execute as @e[type=text_display,tag=wz_vt_la,tag=!wz_vt_fixe] run function {N}:dorer
 playsound minecraft:entity.item_frame.add_item block @a[distance=..16] ~ ~ ~ 1 1"""
 F["objet_retirer"] = f"""execute unless items entity {CONTENU} container.0 * run return 0
 summon item ~ ~0.5 ~ {{Tags:["wz_vt_rendu"],PickupDelay:0s,Item:{{id:"minecraft:stone",count:1}}}}
@@ -219,12 +220,14 @@ det = [f"execute if items entity @s weapon.mainhand * if predicate {N}:accroupi 
 det += [f'execute if data entity @s SelectedItem.components."minecraft:equippable"{{slot:"{c}"}} {H(c)}' for c, _ in SL]
 det += [f"execute if items entity @s weapon.mainhand #{N}:{t} {H(c)}" for t, c in
         (("tete", "head"), ("torse", "chest"), ("jambes", "legs"), ("pieds", "feet"), ("main_gauche", "offhand"))]
-F["agir_armure"] = "\n".join(det + [
+DEV = f"data modify entity {MANNEQUIN} DisabledSlots set value 4144896"  # bits 0-5 libres : sinon /item échoue (MC-279908)
+F["agir_armure"] = "\n".join([DEV] + det + [
     f"execute if items entity @s weapon.mainhand * {H('mainhand')}",
     f"execute if predicate {N}:accroupi run return run function {N}:armure_retirer",
     f"execute as {MANNEQUIN} at @s run function {N}:tourne_mannequin"])
 F["piece_poser"] = f"""$function {N}:piece_retirer {{cle:"$(cle)",place:"$(place)"}}
 $item replace entity {MANNEQUIN} $(place) from entity @s weapon.mainhand
+$execute unless items entity {MANNEQUIN} $(place) * run return run {DIRE('@s', 'Cette pièce ne se pose pas ici', 'red')}
 $item modify entity {MANNEQUIN} $(place) {UN}
 execute if entity @s[gamemode=!creative] run item modify entity @s weapon.mainhand {MOINS}
 $execute as {MANNEQUIN} if items entity @s weapon.* * run data modify entity @s ShowArms set value 1b
@@ -233,6 +236,7 @@ scoreboard players set #nom wz_vt 0
 $execute if items entity {MANNEQUIN} armor.chest * store success score #nom wz_vt if data storage {N}:t {{$(cle):1b}}
 execute if data entity {CARTEL} {{text:""}} run scoreboard players set #nom wz_vt 1
 $execute if score #nom wz_vt matches 1 run data modify entity @e[type=text_display,tag=wz_vt_la,tag=!wz_vt_fixe,limit=1] text set from entity {MANNEQUIN} equipment.$(cle).components.{NOMC}
+execute if score #nom wz_vt matches 1 as @e[type=text_display,tag=wz_vt_la,tag=!wz_vt_fixe] run function {N}:dorer
 playsound minecraft:item.armor.equip_leather block @a[distance=..16] ~ ~ ~ 1 1"""
 # simplification : pas de stockage, le plastron se reconnaît à sa clé
 F["piece_poser"] = F["piece_poser"].replace(
@@ -244,7 +248,7 @@ summon item ~ ~0.5 ~ {{Tags:["wz_vt_rendu"],PickupDelay:0s,Item:{{id:"minecraft:
 $data modify entity @e[type=item,tag=wz_vt_rendu,limit=1] Item set from entity {MANNEQUIN} equipment.$(cle)
 tag @e[type=item,tag=wz_vt_rendu] remove wz_vt_rendu
 $item replace entity {MANNEQUIN} $(place) with minecraft:air"""
-F["armure_retirer"] = "\n".join([f'function {N}:piece_retirer {{cle:"{c}",place:"{p}"}}' for c, p in SL] +
+F["armure_retirer"] = "\n".join([DEV] + [f'function {N}:piece_retirer {{cle:"{c}",place:"{p}"}}' for c, p in SL] +
                                 [f"data modify entity {MANNEQUIN} ShowArms set value 0b", f"function {N}:cartel_vider"])
 F["tourne_mannequin"] = """# de face, trois quarts gauche, trois quarts droite : au-delà les épaules sortiraient du verre
 scoreboard players add @s wz_vt 1
@@ -293,16 +297,31 @@ tag {CARTEL} remove wz_vt_fixe
 data modify entity {CARTEL} text set value \"\"
 data modify entity {CARTEL} text set from entity {CONTENU} item.components.{NOMC}
 data modify entity {CARTEL} text set from entity {MANNEQUIN} equipment.chest.components.{NOMC}
+execute as {CARTEL} run function {N}:dorer
 tag @e[tag=wz_vt_la] remove wz_vt_la"""
 F["retirer"] = f"""function {N}:viser
 execute at {LA('interaction')} run function {N}:demonter
 tag @e[tag=wz_vt_la] remove wz_vt_la"""
+OR = '"#F4D98B"'
+F["dorer"] = f"""# nom brut de l'objet, une seule couleur claire : lisible sur la plaque noire
+execute if data entity @s {{text:""}} run return 0
+data modify storage {N}:t nom set value {{text:"",color:{OR},extra:[]}}
+data modify storage {N}:t nom.extra append from entity @s text
+data modify storage {N}:t nom.extra[0].color set value {OR}
+data modify storage {N}:t nom.extra[0].extra[].color set value {OR}
+data modify storage {N}:t nom.extra[0].extra[].extra[].color set value {OR}
+data modify entity @s text set from storage {N}:t nom
+tag @s add wz_vt_dore"""
+F["dorer_tout"] = f"execute as @e[type=text_display,tag=wz_vt_cartel,tag=!wz_vt_dore,tag=!wz_vt_fixe] run function {N}:dorer"
+F["retirer_tout"] = f"""# 15 blocs autour ; les objets exposés tombent sur place
+execute as @e[type=interaction,tag=wz_vt_zone,distance=..15] at @s run function {N}:retirer"""
 F["boite"] = f"""give @s minecraft:brown_shulker_box[minecraft:item_name={{text:"Vitrines du musée",color:"gold"}},minecraft:container=[{{slot:0,item:{OBJET('objet', 64)}}},{{slot:1,item:{OBJET('armure', 64)}}}]] 1
 function {N}:aide"""
 AIDE = ["Vitrines du musée", "Poser : face à toi, sur sol ou tapis.", "Clic droit avec un objet : l'exposer. Main vide : le tourner.",
         "Accroupi, main vide, clic droit : le reprendre.", "Armure : clic droit avec chaque pièce ; accroupi, l'objet va sur la tête.",
         "Étiquette renommée + clic droit : écrire le cartel (cartel_auto pour revenir au nom de l'objet).",
-        "Accroupi + clic gauche : démonter.", "Réglages : /function wz_vitrine:agrandir, reduire, monter, descendre.",
+        "Accroupi + clic gauche : démonter. Tout enlever à 15 blocs : /function wz_vitrine:retirer_tout (les objets tombent au sol).",
+        "Cartels déjà posés, en doré : /function wz_vitrine:dorer_tout.", "Réglages : /function wz_vitrine:agrandir, reduire, monter, descendre.",
         "Hors créatif, seuls les joueurs avec /tag <joueur> add wz_conservateur peuvent y toucher."]
 F["aide"] = "\n".join("tellraw @s " + json.dumps({"text": t, "color": "gray" if i else "gold"}, ensure_ascii=False) for i, t in enumerate(AIDE))
 
