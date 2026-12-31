@@ -49,7 +49,7 @@ Les maquettes des cités d'Imperia (Cayman, Skyrønk, Chumyngrad, Saint-Vivien, 
 
 Les statues des souverains (Voctorus, Hapøléon Ier, Koraneii IV, Hapøléon V) sont des modèles `wzstatues:…_corps` et `wzstatues:…_tete`, posés par paire par schematic.
 
-Les grandes portes (modèles `wzportes:…`) sont animées par le datapack `wz_portes` : clic droit pour ouvrir ou fermer, `/function wz_portes:ouvrir_tout`, `/function wz_portes:fermer_tout`, aide : `/function wz_portes:aide`. Elles se posent par schematic.
+Les grandes portes (modèles `wzportes:…`) sont animées par le datapack `wz_portes` : clic droit pour ouvrir ou fermer, `/function wz_portes:ouvrir_tout`, `/function wz_portes:fermer_tout`, portes de service : `/function wz_portes:ouvrir_soubassement`, `/function wz_portes:fermer_soubassement`, aide : `/function wz_portes:aide`. Elles se posent par schematic.
 
 Le matériel de scène se donne avec `/function wz_scene:objets` : une boîte de Shulker par catégorie. Une seule boîte : `/function wz_scene:boite_lumieres` (ou `eclairage`, `pyro`, `son`, `structure`, `neons`). Un seul objet : `/function wz_scene:donner/<objet>`. Aide : `/function wz_scene:aide`.
 
