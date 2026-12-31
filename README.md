@@ -47,6 +47,8 @@ Les collections du musée (pièces d'Historia et d'Imperia) se donnent avec le d
 
 Les maquettes des cités d'Imperia (Cayman, Skyrønk, Chumyngrad, Saint-Vivien, Historia) sont des modèles `wzmaquettes:imperia_…`, posés dans le musée par schematic.
 
+Les statues des souverains (Voctorus, Hapøléon Ier, Koraneii IV, Hapøléon V) sont des modèles `wzstatues:…_corps` et `wzstatues:…_tete`, posés par paire par schematic.
+
 Le matériel de scène se donne avec `/function wz_scene:objets` : une boîte de Shulker par catégorie. Une seule boîte : `/function wz_scene:boite_lumieres` (ou `eclairage`, `pyro`, `son`, `structure`, `neons`). Un seul objet : `/function wz_scene:donner/<objet>`. Aide : `/function wz_scene:aide`.
 
 Les objets se donnent avec le datapack `wz_drapeau` :
